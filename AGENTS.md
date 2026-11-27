@@ -69,7 +69,7 @@ agent actually fetch something and quote it. `slow_update` and `bulk_update` are
 Under `/platform/` it stands in for data-fair's MCP, the built-in server of every autonomous agent with an
 identity and of the back-office assistant: `privateMcpUrl` in `api/config/development.js` points there. It serves
 the data tools (`list_road_closures`, `closure_stats`, `export_closures`, `export_my_profile`) and one write
-(`set_note`), renamed `platform_*`, and its skills under `skill://platform/` — so the built-in server, which
+(`set_note`), renamed `platform_*`, and its skills under `skill://platform/` (plus a `notes` skill and a `## Notes` section of its instructions naming only that write, which an assistant's prompt leaves out) — so the built-in server, which
 wins a name collision, never shadows a tool of the per-spec fixture, whose call log a spec asserts on. Under
 `/platform/datasets/` it stands in for data-fair's datasets MCP, the portal assistant's built-in server:
 `list_road_closures`, `closure_stats` and `whoami`, renamed `datasets_*`, and `describe_dataset` under its own name (a page tool name the assistants drop for the MCP one). CI starts it too (`reuse-quality.yml`).

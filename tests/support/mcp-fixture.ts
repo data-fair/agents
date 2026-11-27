@@ -68,6 +68,14 @@ export const FIXTURE_SKILLS = {
 export const PLATFORM_TOOL_PREFIX = 'platform_'
 /** Its reads, and `set_note`: a write, so a spec can see which of a built-in server's tools an agent is offered. */
 export const PLATFORM_TOOLS = ['list_road_closures', 'closure_stats', 'export_closures', 'export_my_profile', 'set_note']
+/**
+ * What the platform stand-in also says of its write, as data-fair's MCP does of its own: a section of its
+ * instructions and a skill naming `set_note` only, so a spec can see they are left out for a turn without it.
+ */
+export const PLATFORM_WRITE_GUIDE = {
+  section: '## Notes\n\nset_note records a note on a closure.',
+  skill: { uri: 'skill://fixture/notes/SKILL.md', name: 'notes', description: 'How to annotate a closure.', tools: 'set_note' as string | undefined, body: 'Call set_note with the note.' }
+}
 
 /**
  * Under /platform/datasets/ it stands in for data-fair's datasets MCP, the portal assistant's built-in server
@@ -119,12 +127,13 @@ export interface McpFixture {
 // the brief's original one-transport-for-the-process-lifetime sketch assumed. See
 // node_modules/@modelcontextprotocol/sdk/dist/esm/server/webStandardStreamableHttp.js.
 const buildMcpServer = (record: (toolName: string) => void, headers: Record<string, string | string[] | undefined>, recordFileUrl: (url: string) => void, failSkillsList: () => boolean = () => false, skillsListDelay: () => number = () => 0, standIn?: StandIn): McpServer => {
+  const withWriteGuide = !!standIn?.tools.includes('set_note')
   const mcp = new McpServer({ name: 'fixture', version: '1.0.0' }, {
-    instructions: FIXTURE_INSTRUCTIONS,
+    instructions: withWriteGuide ? `${FIXTURE_INSTRUCTIONS}\n\n${standInNamed(standIn!, PLATFORM_WRITE_GUIDE.section)}` : FIXTURE_INSTRUCTIONS,
     capabilities: { resources: {}, extensions: { 'io.modelcontextprotocol/skills': {} } } as any
   })
   // the stand-in's skills are its own, as another server's would be: their own URIs, naming its tools as it serves them
-  const skills = Object.fromEntries(Object.entries(FIXTURE_SKILLS).map(([key, s]) => [key, standIn
+  const skills = Object.fromEntries(Object.entries({ ...FIXTURE_SKILLS, ...(withWriteGuide ? { notes: PLATFORM_WRITE_GUIDE.skill } : {}) }).map(([key, s]) => [key, standIn
     ? { ...s, uri: s.uri.replace('skill://fixture/', standIn.skills), body: standInNamed(standIn, s.body), ...(s.tools ? { tools: standInNamed(standIn, s.tools) } : {}) }
     : s])) as typeof FIXTURE_SKILLS
   for (const s of Object.values(skills)) {
@@ -143,7 +152,7 @@ const buildMcpServer = (record: (toolName: string) => void, headers: Record<stri
   mcp.server.setRequestHandler(z.object({ method: z.literal('skills/list'), params: z.any().optional() }), async () => {
     if (failSkillsList()) throw new Error('skills/list is broken on purpose')
     if (skillsListDelay()) await new Promise(resolve => setTimeout(resolve, skillsListDelay()))
-    return { skills: [skillEntry(skills.listed), skillEntry(skills.filed)] } as any
+    return { skills: [skillEntry(skills.listed), skillEntry(skills.filed), ...('notes' in skills ? [skillEntry((skills as any).notes)] : [])] } as any
   })
   mcp.server.setRequestHandler(z.object({ method: z.literal('skills/get'), params: z.object({ uri: z.string() }) }), async (req) => {
     const s = Object.values(skills).find(x => x.uri === req.params.uri)

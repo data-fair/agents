@@ -324,6 +324,11 @@ publishes one listed skill and one reachable by URI only.
 - **Bounded** (`GUIDE_LIMITS`, `api/src/mcp-servers/guides.ts`): instructions 8,000 characters per server,
   50 skills, a description 1,024 characters. A skill naming tools (frontmatter `metadata.tools`) is
   hidden when the reference's `toolFilter` removed every one of them: the agent could not follow it.
+- **A personal assistant's, cut to its reads** (`guideForTools`): it is offered a server's reads only, so a
+  skill none of whose tools it has is hidden, and so is a section of the instructions (a `## ` heading, as
+  openapi-mcp renders a tag's guide) that names some of the server's tools and none it was given. Text naming
+  no tool stays. Read in full, data-fair's guides of its writes (publish a reuse, create a page) led it to
+  answer that a change was impossible rather than open the screen whose tools make it.
 - **In the system prompt**, after the agent's persona, instructions and identity clauses and before the
   task note and memory (`buildSystemPrompt`): an "Instructions from tool servers" section, one
   `<server-instructions server="…">` envelope per server, and a "Skills" index with one line per skill —

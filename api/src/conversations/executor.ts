@@ -29,7 +29,7 @@ import { getSettings } from '../settings/service.ts'
 import { resolveRoleModel } from '../models/service.ts'
 import { contextBudget } from '../models/operations.ts'
 import { openAutonomousAgentTools } from '../mcp-servers/client.ts'
-import type { ServerGuide } from '../mcp-servers/guides.ts'
+import { guideForTools, type ServerGuide } from '../mcp-servers/guides.ts'
 import { openExternalMcpTools } from '../mcp-servers/external.ts'
 import { envPublicIps } from '../web/public-lookup.ts'
 import { personSiteCredentials, isBuiltInServerId, platformMcpServer, assistantBuiltInServer, getsPlatformServer, type SiteCredentials } from '../mcp-servers/operations.ts'
@@ -195,8 +195,26 @@ const performTurn = async (run: ConversationRun, abortSignal: AbortSignal, targe
     if (!isPersonalAgentId(autonomousAgent.id) && autonomousAgent.externalMcpServers?.length) {
       external = await openExternalMcpTools(autonomousAgent.externalMcpServers, { publicIps: envPublicIps() })
     }
+    // Every tool a catalog server listed, offered or not: what its guide may name.
+    const serverToolNames = (server: string): string[] => [
+      ...Object.entries(listedTools).filter(([, sourced]) => sourced.server === server).map(([name]) => name),
+      ...[...filteredOut, ...needsFiles].filter(t => t.server === server).map(t => t.name)
+    ]
     const catalog: ToolSet = { ...listedTools, ...external?.tools }
     if (external) skippedServers.push(...external.skippedServers)
+    // THE APPROVAL GATE, on catalog tools: a configured agent's routes (each change reviewed, some then put to
+    // a person), or the personal assistant's read-only tools (it never writes, no reviewer).
+    // Page tools act in the person's own browser, and service tools are the loop's own.
+    const catalogTools = isPersonalAgentId(autonomousAgent.id)
+      ? assistantReadOnlyTools(catalog)
+      : applyApprovalPolicy(catalog, autonomousAgent.approvalRoutes)
+    // A personal assistant reads its servers' guides cut to the reads it was given (guideForTools): a section or a
+    // skill about writes it does not have would only tell it what it cannot do.
+    const offeredGuides = isPersonalAgentId(autonomousAgent.id)
+      ? catalogGuides
+        .map(g => guideForTools(g, serverToolNames(g.server), name => catalogTools[name]?.server === g.server))
+        .filter(g => g.instructions || g.skills.length)
+      : catalogGuides
     // What the turn's servers say about their tools (instructions, skills), catalog first then external, in
     // the agent's order; and one reader routing a skill read to whichever side holds that server.
     // A configured agent's own skills come first (api/src/self-knowledge/operations.ts, agentGuide): the
@@ -207,7 +225,7 @@ const performTurn = async (run: ConversationRun, abortSignal: AbortSignal, targe
     const pageSession = usesPageTools(autonomousAgent.id) ? session : undefined
     const guides = (): ServerGuide[] => {
       const page = pageGuide(pageSession)
-      return [...ownGuide, ...(page ? [page] : []), ...catalogGuides, ...(external?.guides ?? [])]
+      return [...ownGuide, ...(page ? [page] : []), ...offeredGuides, ...(external?.guides ?? [])]
     }
     const readSkill = async (server: string, uri: string): Promise<string> => {
       if (ownGuide.length && server === AGENT_SKILLS_SERVER) return readAgentSkill(uri)
@@ -223,12 +241,6 @@ const performTurn = async (run: ConversationRun, abortSignal: AbortSignal, targe
         if (isBuiltInServerId(id)) log.warn(`a personal assistant could not reach its built-in MCP server "${id}"`, { code: 'assistant-builtin-mcp-unreachable', agentId: autonomousAgent.id, server: id, reason })
       }
     }
-    // THE APPROVAL GATE, on catalog tools: a configured agent's routes (each change reviewed, some then put to
-    // a person), or the personal assistant's read-only tools (it never writes, no reviewer).
-    // Page tools act in the person's own browser, and service tools are the loop's own.
-    const catalogTools = isPersonalAgentId(autonomousAgent.id)
-      ? assistantReadOnlyTools(catalog)
-      : applyApprovalPolicy(catalog, autonomousAgent.approvalRoutes)
 
     // The service's own tools, from the registry (./service-tools.ts): spread LAST, so a catalog tool that
     // happens to share a name cannot stand in for one, and recorded like a catalog call's source.

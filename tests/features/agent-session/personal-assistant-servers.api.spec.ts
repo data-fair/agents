@@ -81,6 +81,19 @@ test.describe('The personal assistants\' built-in servers', () => {
       assert.deepEqual(call.toolSources.select_row, { kind: 'page' })
     })
 
+    test('its server\'s guidance is cut to its reads: a section and a skill naming only a write are left out', async () => {
+      await pointAssistantsAt(ORG, STAND_IN_PLATFORM_MCP_URL)
+      const { conversationId } = await turn(await openAgentSession(await cookieOf(orgAdmin)),
+        { account: ORG, agentId: 'back-office-assistant' }, 'hello')
+      const { run } = await offered(conversationId)
+      // the stand-in's instructions and skills about its reads stay
+      assert.match(run.systemPrompt, /Road closures: always give the district/)
+      assert.match(run.systemPrompt, /skill:\/\/platform\/closures\/SKILL\.md/)
+      // its Notes section and notes skill name platform_set_note only, a write the assistant is not offered
+      assert.doesNotMatch(run.systemPrompt, /## Notes|platform_set_note/)
+      assert.doesNotMatch(run.systemPrompt, /skill:\/\/platform\/notes\//)
+    })
+
     test('an unreachable built-in server is skipped: the turn answers with the page\'s tools', async () => {
       await pointAssistantsAt(ORG, 'http://localhost:1/platform/mcp')
       const warnings = () => apiLogs(2000).match(/could not reach its built-in MCP server "data-fair"/g)?.length ?? 0
