@@ -34,7 +34,7 @@ import { openExternalMcpTools } from '../mcp-servers/external.ts'
 import { envPublicIps } from '../web/public-lookup.ts'
 import { personSiteCredentials, PLATFORM_MCP_SERVER_ID, getsPlatformServer, type SiteCredentials } from '../mcp-servers/operations.ts'
 import { platformMcpUrlOf } from '../mcp-servers/platform-url.ts'
-import { applyApprovalPolicy, personalAssistantTools, unattended } from './approval-policy.ts'
+import { applyApprovalPolicy, assistantReadOnlyTools, unattended } from './approval-policy.ts'
 import { agentSiteCredentials } from '../nhi/service.ts'
 import { notifyMessage } from '../agent-session/registry.ts'
 import { isPersonalAgentId, usesPageTools } from '../agent-session/personal-agent.ts'
@@ -212,10 +212,10 @@ const performTurn = async (run: ConversationRun, abortSignal: AbortSignal, targe
       debug('skipped %d unreachable server(s): %o', skippedServers.length, skippedServers)
     }
     // THE APPROVAL GATE, on catalog tools: a configured agent's routes (each change reviewed, some then put to
-    // a person), or the personal assistant's fixed policy (every change waits for the person, no reviewer).
+    // a person), or the personal assistant's read-only tools (it never writes, no reviewer).
     // Page tools act in the person's own browser, and service tools are the loop's own.
     const catalogTools = isPersonalAgentId(autonomousAgent.id)
-      ? personalAssistantTools(catalog, { anonymous: run.triggeredByRole === 'anonymous' })
+      ? assistantReadOnlyTools(catalog)
       : applyApprovalPolicy(catalog, autonomousAgent.approvalRoutes)
 
     // The service's own tools, from the registry (./service-tools.ts): spread LAST, so a catalog tool that

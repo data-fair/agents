@@ -42,17 +42,17 @@ export const applyApprovalPolicy = (tools: ToolSet, routes?: Partial<ApprovalRou
   return gated
 }
 
+/** A WebMCP page tool editing a form (`form_` prefix): never part of the read-only MCP offer. */
+export const isFormEditorTool = (name: string): boolean => name.startsWith('form_')
+
 /**
- * The personal assistant's catalog tools. It acts as the person, through their own session, so every
- * change it makes is theirs: anything that is not a read waits for their approval, a write as much as a
- * destructive call — unlike a configured agent, whose administrator chose its routes. It has no reviewer.
- * An anonymous visitor is offered reads only, since nobody signed in is there to decide on a card.
+ * The personal assistants' MCP tools: reads only, anonymous or not. The assistant never writes on its own
+ * and no approval card exists for it: the person saves forms themselves. A tool is kept only when it is
+ * annotated `readOnlyHint: true` without `destructiveHint` (destructive wins); a form editor tool is dropped.
  */
-export const personalAssistantTools = (tools: ToolSet, opts: { anonymous: boolean }): ToolSet => {
-  const gated: ToolSet = Object.fromEntries(Object.entries(tools).map(([name, sourced]) =>
-    [name, classifyTool(sourced.annotations) === 'readOnly' ? sourced : { ...sourced, tool: { ...sourced.tool, needsApproval: true } }]))
-  return opts.anonymous ? unattended(gated) : gated
-}
+export const assistantReadOnlyTools = (tools: ToolSet): ToolSet =>
+  Object.fromEntries(Object.entries(tools).filter(([name, sourced]) =>
+    !isFormEditorTool(name) && classifyTool(sourced.annotations) === 'readOnly'))
 
 /**
  * The tool set of an UNATTENDED turn (a planned task's run): every tool needing approval is dropped,
