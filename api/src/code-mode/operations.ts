@@ -224,24 +224,43 @@ export const nameToolResultType = (packageDescription: string, rendered: string)
     .replace('declare const tools: {', `type ${TOOL_RESULT_TYPE} = ${rendered.replace(/\n {2}/g, '\n')};\ndeclare const tools: {`)
 }
 
-export const describeScriptTool = (packageDescription: string, opts: { reviewed?: boolean, timeoutMs?: number, person?: boolean } = {}): string => {
+/**
+ * What the turn offers that code_mode's description speaks of, so it names only what is there: the direct-only
+ * tools of the turn (directOnlyNames), whether a tool asks the person (an approval), and whether it has files
+ * (read_file). A personal assistant's turn has none of these, and its description says nothing of them.
+ */
+export interface ScriptToolOffer {
+  approvals?: boolean
+  files?: boolean
+  directOnly?: string[]
+}
+
+export const describeScriptTool = (packageDescription: string, opts: { reviewed?: boolean, timeoutMs?: number, person?: boolean } & ScriptToolOffer = {}): string => {
   const head = packageDescription.split('\nTool call examples:')[0].trimEnd()
+  const directOnly = [...(opts.approvals && !opts.person ? ['Tools that need approval'] : []), ...(opts.directOnly ?? [])]
   return [
     head,
     PAPA_DECLARATION,
     'console.log output is returned after the result. A tool failure is an exception carrying the tool\'s message.',
-    'What a tool returns: an MCP tool returns its structured result as an object when it has one, otherwise its text as a string (JSON.parse it if it is JSON). A tool whose result carries files returns { text, files: [{ file_path, mimeType, size, sha256, etag?, lastModified? }] }, where `text` only describes the files: read their content with read_file(files[0].file_path). read_file returns the whole text of the file.',
-    'Check what you got before writing or importing it: a parse that yields nothing should throw, not write an empty file.',
-    'Have the script read its data itself (call the tool, read_file the path it returned), never paste in what an earlier call showed you: the script must work on what is there when it runs.',
-    `Everything a script passes to and gets from its tools counts toward ${transferLimit}; a larger file belongs in a tool that takes the file itself.`,
+    opts.files
+      ? 'What a tool returns: an MCP tool returns its structured result as an object when it has one, otherwise its text as a string (JSON.parse it if it is JSON). A tool whose result carries files returns { text, files: [{ file_path, mimeType, size, sha256, etag?, lastModified? }] }, where `text` only describes the files: read their content with read_file(files[0].file_path). read_file returns the whole text of the file.'
+      : 'What a tool returns: an MCP tool returns its structured result as an object when it has one, otherwise its text as a string (JSON.parse it if it is JSON).',
+    ...(opts.files ? ['Check what you got before writing or importing it: a parse that yields nothing should throw, not write an empty file.'] : []),
+    opts.files
+      ? 'Have the script read its data itself (call the tool, read_file the path it returned), never paste in what an earlier call showed you: the script must work on what is there when it runs.'
+      : 'Have the script read its data itself (call the tool), never paste in what an earlier call showed you: the script must work on what is there when it runs.',
+    opts.files
+      ? `Everything a script passes to and gets from its tools counts toward ${transferLimit}; a larger file belongs in a tool that takes the file itself.`
+      : `Everything a script passes to and gets from its tools counts toward ${transferLimit}.`,
     'Dates: a script\'s local time zone is the server\'s, not the task\'s. Work in UTC: a date-only string ("2026-10-21") is UTC midnight, so compare YYYY-MM-DD strings, or give every date-time a trailing Z; new Date("2026-10-14T00:00:00") without Z is the server\'s local midnight.',
-    opts.person
-      ? 'wait_for_user_action, the access and planning requests and read_skill can only be called directly.'
-      : 'Tools that need approval, wait_for_user_action, the access and planning requests and read_skill can only be called directly.',
-    ...(opts.person ? [pausedScriptNote] : []),
+    ...(directOnly.length ? [`${listOf(directOnly)} can only be called directly.`] : []),
+    ...(opts.person && opts.approvals ? [pausedScriptNote] : []),
     ...(opts.reviewed ? [reviewedScriptNote(opts.timeoutMs ?? CODE_MODE_POLICY.timeoutMs)] : [])
   ].join('\n\n')
 }
+
+/** "a", "a and b", "a, b and c". */
+const listOf = (items: string[]) => items.length > 1 ? `${items.slice(0, -1).join(', ')} and ${items.at(-1)}` : items[0]
 
 /**
  * Tools a script may NOT call, whatever the turn offers (spec §6.3, plan 4 decision 4): the handover ends the
@@ -251,6 +270,13 @@ export const describeScriptTool = (packageDescription: string, opts: { reviewed?
  * of the service tools' modules — a unit test pins them against the real constants.
  */
 const DIRECT_ONLY = new Set([WAIT_TOOL_NAME, 'request_web_access', 'request_mcp_access', 'plan_task', 'update_task', 'delete_task', 'read_skill', 'load_tools', CODE_MODE_TOOL_NAME])
+
+/**
+ * The turn's tools a script cannot call, as code_mode's description names them: load_tools and code_mode itself go
+ * without saying. Only those the turn offers — an assistant's turn has no planning nor access request to name.
+ */
+export const directOnlyNames = (names: string[]): string[] =>
+  names.filter(name => DIRECT_ONLY.has(name) && name !== 'load_tools' && name !== CODE_MODE_TOOL_NAME)
 
 /**
  * A script's tool input without the keys that pollute a prototype: `__proto__`, and a `constructor` carrying a

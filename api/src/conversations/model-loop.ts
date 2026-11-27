@@ -13,7 +13,7 @@ import { STEP_LIMIT, repeatedCallGuard, loopGuardPrepareStep, repeatedCallNudge,
 import { toolDefinitionOf, saveToolDefinitions } from './tool-definitions.ts'
 import type { AutonomousAgent, ConversationRun } from '#types'
 import { withCallPath, describeFileArguments, type CallPathContext } from '../files/call-path.ts'
-import { buildSystemPrompt, modelTools, type ToolSet, usageIdentityFor, partsText, withAppendedText, type RunStopReason, type MessagePart } from './operations.ts'
+import { buildSystemPrompt, turnOffersApprovals, modelTools, type ToolSet, usageIdentityFor, partsText, withAppendedText, type RunStopReason, type MessagePart } from './operations.ts'
 import type { TurnTarget, TurnResult } from './turn-target.ts'
 import { recordCall } from './turn-telemetry.ts'
 import { setRunInputs, withholdStoredResult } from './service.ts'
@@ -31,7 +31,7 @@ import { createScriptTool } from '../code-mode/tool.ts'
 import { codeFacingTools, createCodeTrace, createScriptPauses, type TurnCalls } from '../code-mode/code-tools.ts'
 import type { CodeModeApprovalInterrupt } from '@ai-sdk/code-mode'
 import { resumeDecidedScripts } from './script-resume.ts'
-import { CODE_MODE_TOOL_NAME, CODE_MODE_SERVER_ID, CODE_MODE_ANNOTATIONS, codeModeOfferedTo } from '../code-mode/operations.ts'
+import { CODE_MODE_TOOL_NAME, CODE_MODE_SERVER_ID, CODE_MODE_ANNOTATIONS, codeModeOfferedTo, directOnlyNames } from '../code-mode/operations.ts'
 import { waitHandover, repairWaitInput, WAIT_ACCEPTED } from '../agent-session/host-events.ts'
 import { enforceQuotas } from '../usage/enforce.ts'
 import { chargeModelCall } from '../usage/charge.ts'
@@ -116,8 +116,11 @@ export const runModelLoop = async (ctx: ModelLoopContext): Promise<TurnResult> =
   const deferring = deferrableAll.length > 0 && shouldDefer(await definitionsTokens(tools, deferrableAll), entry.contextWindow, config.toolDeferralPercent)
   const deferrable: ReadonlySet<string> = new Set(deferring ? deferrableAll : [])
   const toolCatalog = deferring ? catalogEntries(tools, deferrableAll) : undefined
+  // Whether anything of the turn can ask the person: the prompt and code_mode speak of approvals only then. Page tools
+  // never ask, so the fixed tools say it for the whole turn.
+  const approvals = turnOffersApprovals(tools)
   // Computed ONCE: the prompt the model gets and the prompt recorded on the run must be the same string.
-  const promptFor = () => buildSystemPrompt(autonomousAgent, memory, target.surface, { anonymousOn, unconfirmedOn, guides: guides?.(), timeZone: target.timeZone, ...(toolCatalog ? { toolCatalog } : {}) })
+  const promptFor = () => buildSystemPrompt(autonomousAgent, memory, target.surface, { anonymousOn, unconfirmedOn, guides: guides?.(), timeZone: target.timeZone, approvals, ...(toolCatalog ? { toolCatalog } : {}) })
   const systemPrompt = promptFor()
   // The page's skills as the prompt was built. When they change mid-turn (a tool call mounted a form), the
   // following steps get a prompt rebuilt with them; the run records the turn's first prompt.
@@ -370,7 +373,12 @@ export const runModelLoop = async (ctx: ModelLoopContext): Promise<TurnResult> =
         // The gate is built below, once the map exists; a script runs only after both.
         ...(reviewer ? { review: { reviewNested: (...args) => gate!.reviewNested(...args), noteNested: name => gate!.noteNested(name) } } : {}),
         ...(scriptPauses ? { pauses: scriptPauses } : {})
-      }), { reviewed: !!reviewer, ...(scriptPauses ? { pauses: scriptPauses } : {}) })
+      }), {
+        reviewed: !!reviewer,
+        ...(scriptPauses ? { pauses: scriptPauses } : {}),
+        // What its description speaks of, as this step offers it: no planning, access request or file for an assistant.
+        offer: { approvals, directOnly: directOnlyNames(Object.keys(mainTools)) }
+      })
       const runScript = scriptTool.execute!
       mainTools[CODE_MODE_TOOL_NAME] = modelTools({
         [CODE_MODE_TOOL_NAME]: {

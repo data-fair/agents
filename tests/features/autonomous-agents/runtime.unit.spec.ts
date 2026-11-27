@@ -3,7 +3,7 @@
  */
 import { test } from 'playwright/test'
 import assert from 'node:assert/strict'
-import { runStopReasonMessage, buildSystemPrompt, wrapToolResult, publicErrorDetail, INTERNAL_ERROR_DETAIL, REPLY_STYLE_NOTE, APPROVAL_NOTE } from '../../../api/src/conversations/operations.ts'
+import { runStopReasonMessage, buildSystemPrompt, wrapToolResult, publicErrorDetail, INTERNAL_ERROR_DETAIL, REPLY_STYLE_NOTE, replyStyleNote, turnOffersApprovals, APPROVAL_NOTE } from '../../../api/src/conversations/operations.ts'
 import { compactionSystemPrompt, recapMessage } from '../../../api/src/conversations/compaction-prompt.ts'
 import { STREAM_IDLE_TIMEOUT_MS } from '../../../api/src/conversations/loop-guards.ts'
 import { readFileSync } from 'node:fs'
@@ -58,8 +58,14 @@ test.describe('buildSystemPrompt', () => {
   const agent = { id: 'a1', title: 'Support triage', persona: 'You triage support questions.', instructions: 'Answer in French.', nhi: { clientId: 'c1' } }
 
   test('a chat turn carries the reply-style clause, for an agent with or without an identity', () => {
-    assert.ok(buildSystemPrompt(agent, undefined, 'chat').includes(REPLY_STYLE_NOTE))
-    assert.ok(buildSystemPrompt({ ...agent, nhi: undefined }, undefined, 'chat').includes(REPLY_STYLE_NOTE))
+    assert.ok(buildSystemPrompt(agent, undefined, 'chat', { approvals: true }).includes(REPLY_STYLE_NOTE))
+    assert.ok(buildSystemPrompt({ ...agent, nhi: undefined }, undefined, 'chat').includes(replyStyleNote(false)))
+  })
+
+  test('the reply-style clause speaks of approving only when the turn offers a tool that asks', () => {
+    assert.match(replyStyleNote(true), /before you ask them to approve it/)
+    assert.doesNotMatch(replyStyleNote(false), /approv/)
+    assert.match(replyStyleNote(false), /a correction when they assumed something false/)
   })
 
   test('a task run does not: nobody watches it, so there are no tool calls on screen to refer to', () => {
@@ -69,13 +75,24 @@ test.describe('buildSystemPrompt', () => {
   test('a chat turn says how approvals read from the conversation; a task run, where nothing is approved, does not', () => {
     // Judged runs: the person typed while a call awaited approval, which declines it, and was never told; and
     // the run an approval started wrote « a fresh approval prompt should be waiting » over the call's result.
-    assert.ok(buildSystemPrompt(agent, undefined, 'chat').includes(APPROVAL_NOTE))
+    assert.ok(buildSystemPrompt(agent, undefined, 'chat', { approvals: true }).includes(APPROVAL_NOTE))
     assert.match(APPROVAL_NOTE, /cancelled/)
     assert.match(APPROVAL_NOTE, /result is in front of you/)
     assert.match(APPROVAL_NOTE, /answer in those words rather than by its number/)
     // A judged run announced the action and ended its turn without calling it: the sentence goes WITH the call.
     assert.match(APPROVAL_NOTE, /in the same reply as the call/)
-    assert.ok(!buildSystemPrompt(agent, undefined, 'task').includes(APPROVAL_NOTE))
+    assert.ok(!buildSystemPrompt(agent, undefined, 'task', { approvals: true }).includes(APPROVAL_NOTE))
+  })
+
+  test('a chat turn offering no tool that asks (a personal assistant\'s) says nothing of approvals', () => {
+    assert.doesNotMatch(buildSystemPrompt({ ...agent, nhi: undefined }, undefined, 'chat'), /approv/)
+  })
+
+  test('a turn offers approvals when a tool is reviewed or asks by itself', () => {
+    const plain = { tool: { description: 'x' } } as any
+    assert.equal(turnOffersApprovals({ read: plain }), false)
+    assert.equal(turnOffersApprovals({ read: plain, write: { ...plain, review: { route: 'reviewer', cls: 'write', kind: 'action' } } }), true)
+    assert.equal(turnOffersApprovals({ plan_task: { tool: { description: 'x', needsApproval: true } } as any }), true)
   })
 
   test('the date line asks for dates in the data to be compared with it', () => {
