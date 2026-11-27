@@ -72,7 +72,7 @@ the data tools (`list_road_closures`, `closure_stats`, `export_closures`, `expor
 (`set_note`), renamed `platform_*`, and its skills under `skill://platform/` — so the built-in server, which
 wins a name collision, never shadows a tool of the per-spec fixture, whose call log a spec asserts on. Under
 `/platform/datasets/` it stands in for data-fair's datasets MCP, the portal assistant's built-in server:
-`list_road_closures`, `closure_stats` and `whoami`, renamed `datasets_*`. CI starts it too (`reuse-quality.yml`).
+`list_road_closures`, `closure_stats` and `whoami`, renamed `datasets_*`, and `describe_dataset` under its own name (a page tool name the assistants drop for the MCP one). CI starts it too (`reuse-quality.yml`).
 
 Autonomous agents need it (the personal assistants skip it when it is unreachable). Without it, every agent with an identity fails with a 502 the moment it
 gathers its tools — an agent seeded as dev data can then be read but not used, which is a confusing way to

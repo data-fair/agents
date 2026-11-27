@@ -14,6 +14,7 @@
 import { nanoid } from 'nanoid'
 import type { BrowserToolDescriptor, PageSkillDescriptor, ClientMessage, ServerMessage } from '@agents/shared/agent-session-protocol'
 import { HostEventStore } from './host-events.ts'
+import { withoutSuperseded } from './superseded-page-tools.ts'
 
 /**
  * A socket's sender that can hold back what the turn broadcasts while a page is being caught up.
@@ -242,8 +243,7 @@ export function createAgentSession (options: AgentSessionOptions): AgentSession 
         case 'hello':
           // Idempotent rather than an error: a reconnecting client re-says hello, and the tool set it
           // declares is the authority for the page it is on now.
-          tools = message.tools
-          skills = message.skills ?? []
+          ;({ tools, skills } = withoutSuperseded(message.tools, message.skills ?? []))
           attached = true
           if (message.reviewConsent !== undefined) reviewConsent = message.reviewConsent
           // A re-hello naming a DIFFERENT conversation, or none (a fresh thread), is a reset. The retained
@@ -253,8 +253,9 @@ export function createAgentSession (options: AgentSessionOptions): AgentSession 
           if (!message.conversationId || message.conversationId !== boundTo) hostEvents.clearPending()
           return bind(message.conversationId)
         case 'tools-changed':
-          tools = message.tools
-          skills = message.skills ?? []
+          // The page reads that duplicate an MCP read are dropped here, so every reader of tools() and skills()
+          // (the model loop, code mode, the approval gate) sees the page without them.
+          ;({ tools, skills } = withoutSuperseded(message.tools, message.skills ?? []))
           return
         case 'prompt':
           if (!attached) {

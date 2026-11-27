@@ -127,8 +127,26 @@ test.describe('The personal assistants\' built-in servers', () => {
       const runs = (await user.get(`/api/conversations/user/test_agents_standalone/${conversationId}/runs`)).data.results as any[]
       const call = runs[0].calls.find((c: any) => c.modelRole === 'assistant')
       const builtIn = Object.entries(call.toolSources).filter(([, source]: any) => source.kind === 'platform')
-      assert.deepEqual(builtIn.map(([name]) => name).sort(), ['datasets_closure_stats', 'datasets_list_road_closures', 'datasets_whoami'])
+      assert.deepEqual(builtIn.map(([name]) => name).sort(), ['datasets_closure_stats', 'datasets_list_road_closures', 'datasets_whoami', 'describe_dataset'])
       for (const [, source] of builtIn) assert.deepEqual(source, { kind: 'platform', server: 'data-fair-datasets' })
+    })
+
+    test('a page tool that duplicates an MCP read is dropped, the MCP one answers; another page tool still shadows', async () => {
+      const user = await axiosAuth('test_agents_standalone')
+      await pointAssistantsAt(VISITED, STAND_IN_PLATFORM_MCP_URL)
+      const socket = await openAgentSession(await cookieOf(user))
+      const pageTools = [{ name: 'describe_dataset', description: 'the page\'s copy' }, { name: 'datasets_whoami', description: 'the page\'s own' }]
+      const { frames, end, conversationId } = await turn(socket, { account: VISITED, agentId: 'portal-assistant', tools: pageTools }, 'call tool describe_dataset {}')
+      assert.equal(end.stopReason, 'completed', JSON.stringify(end))
+      // answered by the datasets server: the page was never asked
+      assert.equal(frames.some(f => f.type === 'tool-call'), false)
+      const part = toolPart(frames, 'describe_dataset')
+      assert.equal(part?.state, 'output-available', JSON.stringify(part))
+      assert.match(JSON.stringify(part.output), /the datasets server describes the dataset/)
+      const runs = (await user.get(`/api/conversations/user/test_agents_standalone/${conversationId}/runs`)).data.results as any[]
+      const call = runs[0].calls.find((c: any) => c.modelRole === 'assistant')
+      assert.deepEqual(call.toolSources.describe_dataset, { kind: 'platform', server: 'data-fair-datasets' })
+      assert.deepEqual(call.toolSources.datasets_whoami, { kind: 'page' })
     })
   })
 

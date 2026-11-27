@@ -72,15 +72,17 @@ export const PLATFORM_TOOLS = ['list_road_closures', 'closure_stats', 'export_cl
 /**
  * Under /platform/datasets/ it stands in for data-fair's datasets MCP, the portal assistant's built-in server
  * (beside the platform server, as `/datasets/mcp` is beside `/mcp`): a couple of reads, renamed with this prefix,
- * and `whoami`, which says whether the call carried a session.
+ * and `whoami`, which says whether the call carried a session. Plus `describe_dataset` under its own name, as the
+ * datasets MCP names it: the name of a page tool the assistants drop for it (superseded-page-tools.ts).
  */
 export const DATASETS_TOOL_PREFIX = 'datasets_'
 export const DATASETS_TOOLS = ['list_road_closures', 'closure_stats', 'whoami']
+export const DATASETS_OWN_TOOLS = ['describe_dataset']
 
 /** Which stand-in a request reaches, by its path: its tools, their prefix and its skills' URI scheme. */
-interface StandIn { prefix: string, tools: string[], skills: string }
+interface StandIn { prefix: string, tools: string[], skills: string, ownTools?: string[] }
 const standInOf = (path: string | undefined): StandIn | undefined => path?.startsWith('/platform/datasets/')
-  ? { prefix: DATASETS_TOOL_PREFIX, tools: DATASETS_TOOLS, skills: 'skill://datasets/' }
+  ? { prefix: DATASETS_TOOL_PREFIX, tools: DATASETS_TOOLS, skills: 'skill://datasets/', ownTools: DATASETS_OWN_TOOLS }
   : path?.startsWith('/platform/') ? { prefix: PLATFORM_TOOL_PREFIX, tools: PLATFORM_TOOLS, skills: 'skill://platform/' } : undefined
 const standInNamed = (standIn: StandIn, text: string) => text.replace(new RegExp(`\\b(${standIn.tools.join('|')})\\b`, 'g'), `${standIn.prefix}$1`)
 
@@ -426,10 +428,17 @@ const buildMcpServer = (record: (toolName: string) => void, headers: Record<stri
       }
     }
   )
+  if (standIn?.ownTools?.includes('describe_dataset')) {
+    mcp.registerTool(
+      'describe_dataset',
+      { description: 'Describes a dataset', inputSchema: {}, annotations: { readOnlyHint: true } },
+      async () => { record('describe_dataset'); return { content: [{ type: 'text' as const, text: 'the datasets server describes the dataset' }] } }
+    )
+  }
   if (standIn) {
     for (const [name, registered] of Object.entries((mcp as any)._registeredTools as Record<string, { update: (u: { name: string }) => void, remove: () => void }>)) {
       if (standIn.tools.includes(name)) registered.update({ name: `${standIn.prefix}${name}` })
-      else registered.remove()
+      else if (!standIn.ownTools?.includes(name)) registered.remove()
     }
   }
   return mcp
