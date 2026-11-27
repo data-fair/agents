@@ -3,7 +3,7 @@
  */
 import { test } from 'playwright/test'
 import assert from 'node:assert/strict'
-import { siteOrigin, forwardedSiteHeaders, accountSites } from '../../../api/src/sites/operations.ts'
+import { siteOrigin, forwardedSiteHeaders, accountSites, isSecondarySite } from '../../../api/src/sites/operations.ts'
 
 test.describe('siteOrigin', () => {
   test('drops the path, the default port and the case', () => {
@@ -57,5 +57,22 @@ test.describe('accountSites', () => {
   test('a broken realm chain leaves the site unreachable, never throws', () => {
     const listed = [{ host: 'a.test', authMode: 'onlyOtherSite', authOnlyOtherSite: 'b.test' }, { host: 'b.test', authMode: 'onlyOtherSite', authOnlyOtherSite: 'a.test' }, { host: 'c.test', authMode: 'onlyOtherSite', authOnlyOtherSite: 'unlisted.test' }]
     assert.deepEqual(accountSites('http://main.test', listed).unreachable, ['http://a.test', 'http://b.test', 'http://c.test'])
+  })
+})
+
+test.describe('isSecondarySite', () => {
+  test('a site simple-directory knows by its own host, not the main one, is secondary', () => {
+    assert.equal(isSecondarySite({ host: 'portal.example.org' }, 'https://Portal.example.org'), true)
+  })
+  test('the main site is not', () => {
+    assert.equal(isSecondarySite({ main: true, host: 'admin.example.org' }, 'https://admin.example.org'), false)
+  })
+  test('an unknown host, answered with the main site, is not', () => {
+    assert.equal(isSecondarySite({ main: true, host: 'admin.example.org' }, 'https://unknown.example.org'), false)
+    // a simple-directory without the main flag still answers with the main site's host
+    assert.equal(isSecondarySite({ host: 'admin.example.org' }, 'https://unknown.example.org'), false)
+  })
+  test('no answer is not', () => {
+    assert.equal(isSecondarySite(undefined, 'https://portal.example.org'), false)
   })
 })

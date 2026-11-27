@@ -37,7 +37,8 @@ import { platformMcpUrlOf } from '../mcp-servers/platform-url.ts'
 import { applyApprovalPolicy, assistantReadOnlyTools, unattended } from './approval-policy.ts'
 import { agentSiteCredentials } from '../nhi/service.ts'
 import { notifyMessage } from '../agent-session/registry.ts'
-import { isPersonalAgentId, usesPageTools } from '../agent-session/personal-agent.ts'
+import { isPersonalAgentId, usesPageTools, PORTAL_ASSISTANT_ID } from '../agent-session/personal-agent.ts'
+import { siteIsPortal } from '../sites/service.ts'
 import { pageGuide, readPageSkill, BROWSER_TOOL_SERVER } from '../agent-session/browser-tools.ts'
 import { settlePendingWait } from './waits.ts'
 import { TurnStopped, stopCauseOf, interruptedWaitResult, interruptReason, type StopCause } from './interrupted-turn.ts'
@@ -166,6 +167,14 @@ const performTurn = async (run: ConversationRun, abortSignal: AbortSignal, targe
   const homeHost = sites.homeSite ? new URL(sites.homeSite).host : undefined
   const anonymousOn = sites.home === 'anonymous' ? homeHost : undefined
   const unconfirmedOn = sites.home === 'unconfirmed' ? homeHost : undefined
+  // data-fair's built-in server. A configured agent's, as its own identity: never without one, so never as
+  // the session of whoever instructs an unenrolled agent. A personal assistant's, as the person through their
+  // own session (or anonymously): the platform server in the back office, the datasets server on a portal only.
+  const builtIn = isPersonalAgentId(autonomousAgent.id)
+    ? assistantBuiltInServer(autonomousAgent.id, platformMcpUrlOf(autonomousAgent.id, run.owner), autonomousAgent.id === PORTAL_ASSISTANT_ID && await siteIsPortal(sites.homeSite))
+    : getsPlatformServer(autonomousAgent, platformMcpUrlOf(autonomousAgent.id))
+      ? platformMcpServer(platformMcpUrlOf(autonomousAgent.id))
+      : undefined
   // The personal assistant takes the WHOLE catalog, so an unreachable entry is an availability event rather
   // than a misconfiguration: it is skipped and reported instead of failing the turn. A configured
   // agent's selection is deliberate, so for it a failure still throws.
@@ -173,15 +182,11 @@ const performTurn = async (run: ConversationRun, abortSignal: AbortSignal, targe
     await openAutonomousAgentTools(autonomousAgent, sites, {
       onServerError: isPersonalAgentId(autonomousAgent.id) ? 'skip' : 'throw',
       files: !!files,
-      // data-fair's built-in server. A configured agent's, as its own identity: never without one, so never as
-      // the session of whoever instructs an unenrolled agent. A personal assistant's, as the person through their
-      // own session (or anonymously): the platform server in the back office, the datasets server on a portal.
-      builtIn: isPersonalAgentId(autonomousAgent.id)
-        ? assistantBuiltInServer(autonomousAgent.id, platformMcpUrlOf(autonomousAgent.id, run.owner))
-        : getsPlatformServer(autonomousAgent, platformMcpUrlOf(autonomousAgent.id))
-          ? platformMcpServer(platformMcpUrlOf(autonomousAgent.id))
-          : undefined
+      builtIn
     })
+  // A personal assistant reading no built-in server this turn (the portal assistant off a portal, a server
+  // unreachable) keeps the page's own reads, which the server's would otherwise supersede: they are its data tools.
+  session?.keepPageReads(isPersonalAgentId(autonomousAgent.id) && (!builtIn || skippedServers.some(s => s.id === builtIn.id)))
   // Everything from here on releases the connections however it ends: an open that succeeded and a later
   // step that throws (the service tools, say) must not leave clients and sockets behind.
   let external: Awaited<ReturnType<typeof openExternalMcpTools>> | undefined

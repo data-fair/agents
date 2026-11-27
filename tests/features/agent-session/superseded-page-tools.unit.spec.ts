@@ -46,4 +46,14 @@ test.describe('Superseded page tools', () => {
     session.handle({ type: 'hello', tools: [tool('describe_dataset')] })
     await assert.rejects(session.callBrowserTool('describe_dataset', {}), /does not offer a tool named describe_dataset/)
   })
+
+  test('a turn reading no built-in server keeps the page\'s reads, and the next one drops them again', () => {
+    const session = createAgentSession({ send: () => {} })
+    session.handle({ type: 'hello', tools: [tool('describe_dataset'), tool('navigate')], skills: [skill('query-dataset-data')] })
+    session.keepPageReads(true)
+    assert.deepEqual(session.tools().map(t => t.name), ['describe_dataset', 'navigate'])
+    assert.deepEqual(session.skills().map(s => s.name), ['query-dataset-data'])
+    session.keepPageReads(false)
+    assert.deepEqual(session.tools().map(t => t.name), ['navigate'])
+  })
 })

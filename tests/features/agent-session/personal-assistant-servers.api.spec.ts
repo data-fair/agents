@@ -13,6 +13,7 @@ import { putMockSettings, mockModelRef } from '../../support/settings.ts'
 import { apiLogs } from '../../support/api-logs.ts'
 import { openAgentSession, type AgentSessionClient } from '../../../dev/agent-session-client.ts'
 import { STAND_IN_PLATFORM_MCP_URL } from '../../support/platform-mcp.ts'
+import { createSite, deleteSite, portalHost } from '../../support/sites.ts'
 import { assertGlobalMcpConfig, assistantBuiltInServer, datasetsMcpUrl } from '../../../api/src/mcp-servers/operations.ts'
 
 const admin = await superAdmin
@@ -20,6 +21,7 @@ const orgAdmin = await axiosAuth('test_agents_org1_admin', { org: 'test_agents_o
 
 const ORG = { type: 'organization', id: 'test_agents_org1' } as const
 const VISITED = { type: 'user', id: 'test_agents_standalone' } as const
+const PORTAL = portalHost('test1-assistant-portal')
 const PAGE_TOOL = { name: 'select_row', description: 'selects a row', inputSchema: { type: 'object' } }
 
 const cookieOf = async (ax: any) => await ax.cookieJar.getCookieString(directoryUrl)
@@ -96,6 +98,11 @@ test.describe('The personal assistants\' built-in servers', () => {
   })
 
   test.describe('portal', () => {
+    // the datasets server reads a portal's catalog: the assistant gets it on a portal (a site simple-directory
+    // knows, not the main one), never on the back office or a page of the main site
+    let siteId: string
+    test.beforeAll(async () => { siteId = await createSite(PORTAL, { type: 'organization', id: 'test_agents_org1', name: 'Test 1' }) })
+    test.afterAll(async () => { await deleteSite(siteId) })
     test.beforeEach(async () => {
       await clean()
       await putMockSettings(admin, 'user/test_agents_standalone', {
@@ -106,7 +113,7 @@ test.describe('The personal assistants\' built-in servers', () => {
 
     test('an anonymous visitor\'s assistant reads the datasets server, with no session', async () => {
       await pointAssistantsAt(VISITED, STAND_IN_PLATFORM_MCP_URL)
-      const { frames, end } = await turn(await openAgentSession(),
+      const { frames, end } = await turn(await openAgentSession(undefined, PORTAL),
         { account: VISITED, agentId: 'portal-assistant', anonymousToken: await getAnonymousActionToken() }, 'call tool datasets_whoami {}')
       assert.equal(end.stopReason, 'completed', JSON.stringify(end))
       const part = toolPart(frames, 'datasets_whoami')
@@ -114,14 +121,14 @@ test.describe('The personal assistants\' built-in servers', () => {
       // the call reached the stand-in on the visitor's site, carrying no session
       const seen = JSON.parse(String(part.output).match(/\{.*\}/s)![0])
       assert.equal(seen.userId, null)
-      assert.equal(seen.forwardedHost, `${process.env.DEV_HOST}:${process.env.NGINX_PORT}`)
+      assert.equal(seen.forwardedHost, PORTAL)
     })
 
     test('the portal assistant is offered the datasets server\'s tools, recorded as data-fair-datasets', async () => {
       // a signed-in person's run, readable by them, says which server the tools came from
       const user = await axiosAuth('test_agents_standalone')
       await pointAssistantsAt(VISITED, STAND_IN_PLATFORM_MCP_URL)
-      const { end, conversationId } = await turn(await openAgentSession(await cookieOf(user)),
+      const { end, conversationId } = await turn(await openAgentSession(await cookieOf(user), PORTAL),
         { account: VISITED, agentId: 'portal-assistant' }, 'hello')
       assert.equal(end.stopReason, 'completed', JSON.stringify(end))
       const runs = (await user.get(`/api/conversations/user/test_agents_standalone/${conversationId}/runs`)).data.results as any[]
@@ -131,10 +138,25 @@ test.describe('The personal assistants\' built-in servers', () => {
       for (const [, source] of builtIn) assert.deepEqual(source, { kind: 'platform', server: 'data-fair-datasets' })
     })
 
+    test('off a portal (a page of the main site), it has no datasets server: the page\'s tools are its data tools', async () => {
+      const user = await axiosAuth('test_agents_standalone')
+      await pointAssistantsAt(VISITED, STAND_IN_PLATFORM_MCP_URL)
+      const pageTools = [PAGE_TOOL, { name: 'describe_dataset', description: 'the page\'s own dataset' }]
+      const { end, conversationId } = await turn(await openAgentSession(await cookieOf(user)),
+        { account: VISITED, agentId: 'portal-assistant', tools: pageTools }, 'hello')
+      assert.equal(end.stopReason, 'completed', JSON.stringify(end))
+      const runs = (await user.get(`/api/conversations/user/test_agents_standalone/${conversationId}/runs`)).data.results as any[]
+      const call = runs[0].calls.find((c: any) => c.modelRole === 'assistant')
+      assert.deepEqual(Object.entries(call.toolSources).filter(([, source]: any) => source.kind === 'platform'), [])
+      assert.deepEqual(call.toolSources.select_row, { kind: 'page' })
+      // nothing supersedes the page's own describe_dataset there
+      assert.deepEqual(call.toolSources.describe_dataset, { kind: 'page' })
+    })
+
     test('a page tool that duplicates an MCP read is dropped, the MCP one answers; another page tool still shadows', async () => {
       const user = await axiosAuth('test_agents_standalone')
       await pointAssistantsAt(VISITED, STAND_IN_PLATFORM_MCP_URL)
-      const socket = await openAgentSession(await cookieOf(user))
+      const socket = await openAgentSession(await cookieOf(user), PORTAL)
       const pageTools = [{ name: 'describe_dataset', description: 'the page\'s copy' }, { name: 'datasets_whoami', description: 'the page\'s own' }]
       const { frames, end, conversationId } = await turn(socket, { account: VISITED, agentId: 'portal-assistant', tools: pageTools }, 'call tool describe_dataset {}')
       assert.equal(end.stopReason, 'completed', JSON.stringify(end))
@@ -153,10 +175,12 @@ test.describe('The personal assistants\' built-in servers', () => {
   test('the built-in servers, by assistant', () => {
     assert.equal(datasetsMcpUrl('http://h/mcp-server/mcp'), 'http://h/mcp-server/datasets/mcp')
     assert.equal(datasetsMcpUrl('http://localhost:5/platform/mcp'), 'http://localhost:5/platform/datasets/mcp')
-    assert.deepEqual(assistantBuiltInServer('back-office-assistant', 'http://h/mcp'), { id: 'data-fair', name: 'Data Fair', url: 'http://h/mcp', auth: 'nhi-session' })
-    assert.deepEqual(assistantBuiltInServer('portal-assistant', 'http://h/mcp'), { id: 'data-fair-datasets', name: 'Data Fair datasets', url: 'http://h/datasets/mcp', auth: 'nhi-session' })
-    assert.equal(assistantBuiltInServer('portal-assistant', undefined), undefined)
-    assert.equal(assistantBuiltInServer('some-agent', 'http://h/mcp'), undefined)
+    assert.deepEqual(assistantBuiltInServer('back-office-assistant', 'http://h/mcp', false), { id: 'data-fair', name: 'Data Fair', url: 'http://h/mcp', auth: 'nhi-session' })
+    assert.deepEqual(assistantBuiltInServer('portal-assistant', 'http://h/mcp', true), { id: 'data-fair-datasets', name: 'Data Fair datasets', url: 'http://h/datasets/mcp', auth: 'nhi-session' })
+    // off a portal the datasets server has no catalog to read
+    assert.equal(assistantBuiltInServer('portal-assistant', 'http://h/mcp', false), undefined)
+    assert.equal(assistantBuiltInServer('portal-assistant', undefined, true), undefined)
+    assert.equal(assistantBuiltInServer('some-agent', 'http://h/mcp', true), undefined)
   })
 
   test('data-fair-datasets cannot be a catalog entry', () => {

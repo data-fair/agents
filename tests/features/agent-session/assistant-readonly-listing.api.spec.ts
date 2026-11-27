@@ -84,7 +84,7 @@ test.describe('The back-office assistant\'s read-only listing', () => {
     const cookie = await (person as any).cookieJar.getCookieString(`${site}/simple-directory`)
 
     // the assistant's own server, called as its turn calls it: on the person's site, with their session
-    const server = assistantBuiltInServer('back-office-assistant', deploymentMcp)!
+    const server = assistantBuiltInServer('back-office-assistant', deploymentMcp, false)!
     const transport = new StreamableHTTPClientTransport(new URL(server.url), {
       fetch: async (url, init) => {
         const headers = new Headers(init?.headers)

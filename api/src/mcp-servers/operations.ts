@@ -69,13 +69,15 @@ export function datasetsMcpUrl (privateMcpUrl: string): string {
 
 /**
  * A personal assistant's built-in server, read as the person through their own session (never another token):
- * the back-office assistant reads the platform server, the portal assistant the datasets server. Undefined
- * without `privateMcpUrl`, or for an id that is not a personal assistant's.
+ * the back-office assistant reads the platform server, the portal assistant the datasets server — on a portal
+ * only (`onPortal`, sites/service.ts siteIsPortal): elsewhere (the back office, a page of the main site) that server
+ * has no catalog to read, and the page's own tools are the assistant's data tools. Undefined without
+ * `privateMcpUrl`, or for an id that is not a personal assistant's.
  */
-export function assistantBuiltInServer (agentId: string, privateMcpUrl: string | undefined): GlobalMcpServer | undefined {
+export function assistantBuiltInServer (agentId: string, privateMcpUrl: string | undefined, onPortal: boolean): GlobalMcpServer | undefined {
   if (!privateMcpUrl) return undefined
   if (agentId === BACK_OFFICE_ASSISTANT_ID) return platformMcpServer(privateMcpUrl)
-  if (agentId === PORTAL_ASSISTANT_ID) return { id: PLATFORM_DATASETS_MCP_SERVER_ID, name: 'Data Fair datasets', url: datasetsMcpUrl(privateMcpUrl), auth: 'nhi-session' }
+  if (agentId === PORTAL_ASSISTANT_ID && onPortal) return { id: PLATFORM_DATASETS_MCP_SERVER_ID, name: 'Data Fair datasets', url: datasetsMcpUrl(privateMcpUrl), auth: 'nhi-session' }
   return undefined
 }
 

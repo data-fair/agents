@@ -20,6 +20,19 @@ export function forwardedSiteHeaders (siteUrl: string): { 'x-forwarded-host': st
   return { 'x-forwarded-host': url.host, 'x-forwarded-proto': url.protocol.slice(0, -1) }
 }
 
+/** What simple-directory's `/api/sites/_public` answers for a host: that site, or the main site (`main: true`) for its own host or an unknown one. */
+export interface PublicSiteInfo { host?: string, main?: boolean }
+
+/**
+ * Whether a site is a secondary site (a portal) rather than the main one (the back office): simple-directory
+ * answered with a site of that very host, not flagged main. An unknown host is answered with the main site, whose
+ * host differs, so it is not one either (a simple-directory without the `main` flag still answers that way).
+ */
+export function isSecondarySite (info: PublicSiteInfo | undefined, siteUrl: string): boolean {
+  if (!info?.host || info.main) return false
+  return info.host.toLowerCase() === new URL(siteUrl).host.toLowerCase()
+}
+
 /** A site as simple-directory's public listing gives it: what tells its authentication realm. */
 export interface ListedSite { host: string, authMode?: string, authOnlyOtherSite?: string }
 
