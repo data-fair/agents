@@ -69,6 +69,11 @@ export const personalAgent = (id: string, assistants: PersonalAssistantsConfig):
       // consecutive paragraphs of the prompt. The ceiling is stated once, where it is derived from
       // the identity rather than from a string every persona has to remember to include.
       'You help the person using it with what is on the page in front of them, and with the data they can reach.',
+      // Judged runs after the switch to MCP reads: on a page showing one dataset the assistant asked the platform
+      // tools for it by the page's id (not a catalog dataset there), and in the back office it answered « I can only
+      // read » about rows its edit screen lets it add and correct, never opening that screen.
+      'What the page shows, its state and its records, is read and changed with the page\'s own tools; your other data tools read the rest of the platform.',
+      'To change something, open its screen, such as the edit page a tool result gives (a dataset\'s editPage), whose own tools then appear: never answer that you can only read when such a screen exists.',
       // Every host of these assistants is a data-fair one, so grounding is the product's concern, not a
       // host's: a simulation caught the assistant counting rows against a threshold in its own reply,
       // contradicting itself, and offering a threshold nobody gave as a figure to quote.

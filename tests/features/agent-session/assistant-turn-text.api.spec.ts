@@ -36,6 +36,8 @@ test.describe('What an assistant\'s turn reads', () => {
     return [run.systemPrompt, ...definitions!.tools.map((t: any) => `${t.name}\n${t.description ?? ''}`)].join('\n\n')
   }
   const mentioned = (text: string) => AUTONOMOUS_ONLY.filter(word => text.toLowerCase().includes(word.toLowerCase()))
+  /** The assistants' guidance on their page: what it shows is read and changed with its tools; a change opens its screen. */
+  const pageGuidance = (text: string) => [/read and changed with the page's own tools/.test(text), /open its screen/.test(text)]
 
   test.beforeEach(async () => {
     await clean()
@@ -49,6 +51,7 @@ test.describe('What an assistant\'s turn reads', () => {
     // code_mode is offered (an administrator's turn), and its description is part of what is checked
     assert.match(text, /^code_mode$/m)
     assert.deepEqual(mentioned(text), [])
+    assert.deepEqual(pageGuidance(text), [true, true])
   })
 
   test('the portal assistant\'s turn says nothing of them either', async () => {
@@ -59,7 +62,9 @@ test.describe('What an assistant\'s turn reads', () => {
     })
     await admin.post('/api/test-env/personal-assistants', { owner: { type: 'user', id: 'test_agents_standalone' }, platformMcpUrl: STAND_IN_PLATFORM_MCP_URL })
     const { conversationId } = await runTurn(user, 'user/test_agents_standalone', 'hello', { agentId: 'portal-assistant' })
-    assert.deepEqual(mentioned(await turnText(user, 'user/test_agents_standalone', conversationId)), [])
+    const text = await turnText(user, 'user/test_agents_standalone', conversationId)
+    assert.deepEqual(mentioned(text), [])
+    assert.deepEqual(pageGuidance(text), [true, true])
   })
 
   test('a configured agent\'s chat with an administrator still reads all of them', async () => {
@@ -72,6 +77,9 @@ test.describe('What an assistant\'s turn reads', () => {
       web: { enabled: true, allowedUrls: ['https://example.org/'] }
     })
     const { conversationId } = await runTurn(orgAdmin, 'organization/test_agents_org1', 'hello', { agentId: agent.id })
-    assert.deepEqual(mentioned(await turnText(orgAdmin, 'organization/test_agents_org1', conversationId)), AUTONOMOUS_ONLY)
+    const text = await turnText(orgAdmin, 'organization/test_agents_org1', conversationId)
+    assert.deepEqual(mentioned(text), AUTONOMOUS_ONLY)
+    // it works through MCP only: nothing of a page's tools or screens
+    assert.deepEqual(pageGuidance(text), [false, false])
   })
 })
