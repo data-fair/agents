@@ -4,6 +4,7 @@
 import { test } from 'playwright/test'
 import assert from 'node:assert/strict'
 import { siteOrigin, forwardedSiteHeaders, accountSites, isSecondarySite } from '../../../api/src/sites/operations.ts'
+import { createSiteKindReader } from '../../../api/src/sites/site-kind.ts'
 
 test.describe('siteOrigin', () => {
   test('drops the path, the default port and the case', () => {
@@ -74,5 +75,35 @@ test.describe('isSecondarySite', () => {
   })
   test('no answer is not', () => {
     assert.equal(isSecondarySite(undefined, 'https://portal.example.org'), false)
+  })
+})
+
+test.describe('siteIsPortal', () => {
+  const portal = 'https://portal.example.org'
+  test('a portal simple-directory knows is one, asked once per site', async () => {
+    let calls = 0
+    const read = createSiteKindReader({ directoryUrl: 'http://sd', get: async () => { calls++; return { data: { host: 'portal.example.org' } } } })
+    assert.equal(await read(portal), true)
+    assert.equal(await read(`${portal}/data-fair/`), true)
+    assert.equal(calls, 1)
+    assert.equal(await read(undefined), false)
+  })
+  test('a failed or late answer is not a portal, is reported, and is asked again next time', async () => {
+    const failures: string[] = []
+    let calls = 0
+    let timeout: number | undefined
+    const read = createSiteKindReader({
+      directoryUrl: 'http://sd',
+      timeoutMs: 50,
+      get: async (_url, opts) => { calls++; timeout = opts.timeout; throw new Error('timeout of 50ms exceeded') },
+      onFailure: (siteUrl) => failures.push(siteUrl)
+    })
+    assert.equal(await read(portal), false)
+    // memoizee forgets a rejection on the next tick
+    await new Promise(resolve => setImmediate(resolve))
+    assert.equal(await read(portal), false)
+    assert.equal(calls, 2)
+    assert.equal(timeout, 50)
+    assert.deepEqual(failures, [portal, portal])
   })
 })

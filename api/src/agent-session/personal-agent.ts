@@ -72,7 +72,7 @@ export const personalAgent = (id: string, assistants: PersonalAssistantsConfig):
       // Judged runs after the switch to MCP reads: on a page showing one dataset the assistant asked the platform
       // tools for it by the page's id (not a catalog dataset there), and in the back office it answered « I can only
       // read » about rows its edit screen lets it add and correct, never opening that screen.
-      'What the page shows, its state and its records, is read and changed with the page\'s own tools; your other data tools read the rest of the platform.',
+      'What the page shows, its state and its records, is read and changed with the page\'s own tools; any other data tools you have read the rest of the platform.',
       'To change something, open its screen, such as the edit page a tool result gives (a dataset\'s editPage), whose own tools then appear: never answer that you can only read when such a screen exists.',
       // Every host of these assistants is a data-fair one, so grounding is the product's concern, not a
       // host's: a simulation caught the assistant counting rows against a threshold in its own reply,
