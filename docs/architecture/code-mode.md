@@ -61,7 +61,9 @@ the nested calls are not, since what they return reaches the model only through 
   as an object when it has one, otherwise its text as a string to `JSON.parse`; a result carrying files
   `{ text, files }`; `read_file` the whole text), "check what you got before writing or importing it", which
   tools can only be called directly, and, in a chat, that a call needing the person's approval pauses the script
-  (`pausedScriptNote`). The conventions are there because a script that guesses a shape parses
+  (`pausedScriptNote`). It names only what the turn offers (`ScriptToolOffer`): the direct-only tools it has
+  (`directOnlyNames`), the pause only when a tool can ask the person, the files only when the script has `read_file`
+  — a personal assistant's description says nothing of approvals, planning, access requests or files. The conventions are there because a script that guesses a shape parses
   nothing, silently: in the first simulation of an export-filter-import task, the model guessed `read_file`
   returned `{ text }`, imported an empty table, and needed four scripts.
 - The `js` argument's description is ours too (`SCRIPT_ARGUMENT_DESCRIPTION`): the package's promises the
@@ -204,7 +206,7 @@ trying variants until one is allowed.
 ## A call that needs a person
 
 In a chat, a script's call that needs the person — the reviewer unsure, an allow on the `reviewer+person` route, a
-personal assistant's write (its own `needsApproval`) — **pauses the script**; the person gets a card, and the script
+service tool asking by its own `needsApproval` — **pauses the script**; the person gets a card, and the script
 resumes after the decision, where it stopped. A planned task run has nobody to decide: there such tools stay out of
 the map and an unsure denies, as before.
 
