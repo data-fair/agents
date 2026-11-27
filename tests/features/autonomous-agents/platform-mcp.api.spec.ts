@@ -40,9 +40,9 @@ test.describe('The built-in data-fair server', () => {
     assert.ok(closures, JSON.stringify(data.results.map((t: any) => t.name)))
     assert.equal(closures.server, 'data-fair')
     assert.equal(closures.kind, 'platform')
-    // the stand-in serves its data tools only, all of them prefixed
+    // the stand-in serves its data tools and one write, all of them prefixed
     assert.deepEqual(data.results.filter((t: any) => t.server === 'data-fair').map((t: any) => t.name).sort(),
-      ['platform_closure_stats', 'platform_export_closures', 'platform_export_my_profile', 'platform_list_road_closures'])
+      ['platform_closure_stats', 'platform_export_closures', 'platform_export_my_profile', 'platform_list_road_closures', 'platform_set_note'])
   })
 
   // no identity, no scopes: and data-fair is never reached with the session of whoever instructs it

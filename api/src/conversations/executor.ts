@@ -32,7 +32,7 @@ import { openAutonomousAgentTools } from '../mcp-servers/client.ts'
 import type { ServerGuide } from '../mcp-servers/guides.ts'
 import { openExternalMcpTools } from '../mcp-servers/external.ts'
 import { envPublicIps } from '../web/public-lookup.ts'
-import { personSiteCredentials, PLATFORM_MCP_SERVER_ID, getsPlatformServer, type SiteCredentials } from '../mcp-servers/operations.ts'
+import { personSiteCredentials, isBuiltInServerId, platformMcpServer, assistantBuiltInServer, getsPlatformServer, type SiteCredentials } from '../mcp-servers/operations.ts'
 import { platformMcpUrlOf } from '../mcp-servers/platform-url.ts'
 import { applyApprovalPolicy, assistantReadOnlyTools, unattended } from './approval-policy.ts'
 import { agentSiteCredentials } from '../nhi/service.ts'
@@ -173,11 +173,14 @@ const performTurn = async (run: ConversationRun, abortSignal: AbortSignal, targe
     await openAutonomousAgentTools(autonomousAgent, sites, {
       onServerError: isPersonalAgentId(autonomousAgent.id) ? 'skip' : 'throw',
       files: !!files,
-      // data-fair's built-in server, as the agent's own identity: never without one, so never as the
-      // session of whoever instructs an unenrolled agent.
-      platform: !isPersonalAgentId(autonomousAgent.id) && getsPlatformServer(autonomousAgent, platformMcpUrlOf(autonomousAgent.id))
-        ? platformMcpUrlOf(autonomousAgent.id)
-        : undefined
+      // data-fair's built-in server. A configured agent's, as its own identity: never without one, so never as
+      // the session of whoever instructs an unenrolled agent. A personal assistant's, as the person through their
+      // own session (or anonymously): the platform server in the back office, the datasets server on a portal.
+      builtIn: isPersonalAgentId(autonomousAgent.id)
+        ? assistantBuiltInServer(autonomousAgent.id, platformMcpUrlOf(autonomousAgent.id, run.owner))
+        : getsPlatformServer(autonomousAgent, platformMcpUrlOf(autonomousAgent.id))
+          ? platformMcpServer(platformMcpUrlOf(autonomousAgent.id))
+          : undefined
     })
   // Everything from here on releases the connections however it ends: an open that succeeded and a later
   // step that throws (the service tools, say) must not leave clients and sockets behind.
@@ -210,6 +213,10 @@ const performTurn = async (run: ConversationRun, abortSignal: AbortSignal, targe
     }
     if (skippedServers.length) {
       debug('skipped %d unreachable server(s): %o', skippedServers.length, skippedServers)
+      // A personal assistant losing data-fair is an outage of its data reach, not a catalog entry's: said to the operators.
+      for (const { id, reason } of skippedServers) {
+        if (isBuiltInServerId(id)) log.warn(`a personal assistant could not reach its built-in MCP server "${id}"`, { code: 'assistant-builtin-mcp-unreachable', agentId: autonomousAgent.id, server: id, reason })
+      }
     }
     // THE APPROVAL GATE, on catalog tools: a configured agent's routes (each change reviewed, some then put to
     // a person), or the personal assistant's read-only tools (it never writes, no reviewer).
@@ -247,7 +254,7 @@ const performTurn = async (run: ConversationRun, abortSignal: AbortSignal, targe
     for (const name of Object.keys(tools)) {
       if (name in service.tools) continue
       if (external && name in external.tools) toolOrigins[name] = 'external'
-      else if (name in listedTools) toolOrigins[name] = listedTools[name].server === PLATFORM_MCP_SERVER_ID ? 'platform' : 'catalog'
+      else if (name in listedTools) toolOrigins[name] = isBuiltInServerId(listedTools[name].server) ? 'platform' : 'catalog'
     }
     // What the approval reviewer judges this turn's calls against (api/src/approval-review): a configured
     // agent's only — the personal assistant has no reviewer.

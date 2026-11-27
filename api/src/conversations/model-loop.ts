@@ -506,9 +506,9 @@ export const runModelLoop = async (ctx: ModelLoopContext): Promise<TurnResult> =
     // Signs each approval request when it is issued and verifies it on replay, so a stored
     // `approved: true` that did not come through the decision route fails instead of executing.
     experimental_toolApprovalSecret: securityKey,
-    // A configured agent's review gate, which also denies an approved call whose tool is gone; the personal
-    // assistant's tools ask by their own `needsApproval`, and only that denial is added: the SDK would otherwise
-    // skip such a call silently.
+    // A configured agent's review gate, which also denies an approved call whose tool is gone. The personal
+    // assistant's MCP tools are read-only: only the loop's own service tools can still ask, by their own
+    // `needsApproval`, and only that denial is added: the SDK would otherwise skip such a call silently.
     toolApproval: gate ? gate.toolApproval : denyGoneApprovedTools(history, liveTools),
     stopWhen: [
       isStepCount(STEP_LIMIT),

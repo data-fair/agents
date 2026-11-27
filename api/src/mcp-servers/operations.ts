@@ -7,6 +7,7 @@ import { createHash } from 'node:crypto'
 import { normalizeHttpUrl } from '../web/operations.ts'
 import { forwardedSiteHeaders } from '../sites/operations.ts'
 import { MCP_CODE_OUTPUT_SCHEMA } from '../files/operations.ts'
+import { PORTAL_ASSISTANT_ID, BACK_OFFICE_ASSISTANT_ID } from '@agents/shared/agent-audit'
 
 /**
  * How the MCP client authenticates to a server:
@@ -51,6 +52,34 @@ export function platformMcpServer (url: string | undefined): GlobalMcpServer | u
 }
 
 /**
+ * Data-fair's datasets MCP, the portal assistant's built-in server: the site-scoped catalog of a portal, read
+ * as the person (or anonymously, for a visitor). Beside the platform server, at `/datasets/mcp`.
+ */
+export const PLATFORM_DATASETS_MCP_SERVER_ID = 'data-fair-datasets'
+
+/** The built-in servers' ids: none can be a catalog entry, and their tools are recorded as `platform`. */
+export const isBuiltInServerId = (id: string | undefined): boolean => id === PLATFORM_MCP_SERVER_ID || id === PLATFORM_DATASETS_MCP_SERVER_ID
+
+/** The datasets server's address beside the platform server's: the trailing `/mcp` becomes `/datasets/mcp`. */
+export function datasetsMcpUrl (privateMcpUrl: string): string {
+  const url = new URL(privateMcpUrl)
+  url.pathname = url.pathname.replace(/\/mcp\/?$/, '') + '/datasets/mcp'
+  return url.href
+}
+
+/**
+ * A personal assistant's built-in server, read as the person through their own session (never another token):
+ * the back-office assistant reads the platform server, the portal assistant the datasets server. Undefined
+ * without `privateMcpUrl`, or for an id that is not a personal assistant's.
+ */
+export function assistantBuiltInServer (agentId: string, privateMcpUrl: string | undefined): GlobalMcpServer | undefined {
+  if (!privateMcpUrl) return undefined
+  if (agentId === BACK_OFFICE_ASSISTANT_ID) return platformMcpServer(privateMcpUrl)
+  if (agentId === PORTAL_ASSISTANT_ID) return { id: PLATFORM_DATASETS_MCP_SERVER_ID, name: 'Data Fair datasets', url: datasetsMcpUrl(privateMcpUrl), auth: 'nhi-session' }
+  return undefined
+}
+
+/**
  * Whether an agent gets the built-in server: the deployment has one and the agent an enrolled identity — never
  * without one, so never as the session of whoever instructs an unenrolled agent. The one rule its gathering
  * (executor, the tools route) and its credentials (nhi/service.ts agentSiteCredentials) both follow.
@@ -71,7 +100,7 @@ export function assertGlobalMcpConfig (servers: GlobalMcpServer[]): void {
   const ids = new Set<string>()
   for (const server of servers) {
     if (ids.has(server.id)) throw new Error(`invalid global MCP config: duplicate server id "${server.id}"`)
-    if (server.id === PLATFORM_MCP_SERVER_ID) throw new Error(`invalid global MCP config: server id "${server.id}" is data-fair's built-in server, configured by privateMcpUrl`)
+    if (isBuiltInServerId(server.id)) throw new Error(`invalid global MCP config: server id "${server.id}" is a data-fair built-in server, configured by privateMcpUrl`)
     ids.add(server.id)
 
     let url: URL
