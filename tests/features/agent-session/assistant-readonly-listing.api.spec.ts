@@ -5,7 +5,7 @@
  * so because a service declared it read-only (`x-agent.annotations`) — a person reviews each such override
  * here, so a write marked read-only by mistake fails the build rather than reaching an assistant.
  *
- * Needs the deployment's mcp (PRIVATE_MCP_URL, not the dev stand-in) and the demo accounts of that stack
+ * Needs the deployment's mcp (PRIVATE_MCP_URL, not the dev stand-in) and the demo accounts
  * (test_demo_dev, whose organization owns data on every service): skipped otherwise, with the reason.
  */
 import { test } from 'playwright/test'
@@ -80,7 +80,7 @@ test.describe('The back-office assistant\'s read-only listing', () => {
       directoryUrl: `${site}/simple-directory`,
       globalCookies: true
     }).catch(() => undefined)
-    test.skip(!person, 'needs the demo accounts: load the demo world')
+    test.skip(!person, 'needs the demo accounts (test_demo_dev)')
     const cookie = await (person as any).cookieJar.getCookieString(`${site}/simple-directory`)
 
     // the assistant's own server, called as its turn calls it: on the person's site, with their session

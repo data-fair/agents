@@ -35,7 +35,7 @@ test.describe('What an assistant\'s turn reads', () => {
     assert.ok(definitions?.tools?.length, `no tool definitions under ${run.toolDefinitionsRef}`)
     return [run.systemPrompt, ...definitions!.tools.map((t: any) => `${t.name}\n${t.description ?? ''}`)].join('\n\n')
   }
-  const mentioned = (text: string) => AUTONOMOUS_ONLY.filter(word => text.includes(word))
+  const mentioned = (text: string) => AUTONOMOUS_ONLY.filter(word => text.toLowerCase().includes(word.toLowerCase()))
 
   test.beforeEach(async () => {
     await clean()
