@@ -329,7 +329,7 @@ publishes one listed skill and one reachable by URI only.
   openapi-mcp renders a tag's guide) that names some of the server's tools and none it was given. Text naming
   no tool stays. Read in full, data-fair's guides of its writes (publish a reuse, create a page) led it to
   answer that a change was impossible rather than open the screen whose tools make it.
-- **In the system prompt**, after the agent's persona, instructions and identity clauses and before the
+- **In the system prompt**, after the agent's persona, instructions, platform note and identity clauses and before the
   task note and memory (`buildSystemPrompt`): an "Instructions from tool servers" section, one
   `<server-instructions server="…">` envelope per server, and a "Skills" index with one line per skill —
   server label, name, description and URI, which is what `read_skill` takes. Server text is defused like
