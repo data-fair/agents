@@ -1,10 +1,11 @@
 import { resolve } from 'node:path'
-import { session, errorHandler, createSiteMiddleware, createSpaMiddleware } from '@data-fair/lib-express/index.js'
+import { session, errorHandler, createSiteMiddleware, createSpaMiddleware, createPingHandler } from '@data-fair/lib-express/index.js'
 import express from 'express'
 import helmet from 'helmet'
 import { uiConfig } from './ui-config.ts'
 import settingsRouter from './settings/router.ts'
 import adminRouter from './admin/router.ts'
+import { ownChecks } from './admin/health.ts'
 import modelsRouter from './models/router.ts'
 import catalogRouter from './catalog/router.ts'
 import memoryRouter from './memory/router.ts'
@@ -59,7 +60,7 @@ app.use('/api/memory', memoryRouter)
 app.use('/api/files', filesRouter)
 app.use('/api/moderation', moderationRouter)
 app.use('/api/v1/limits', limitsRouter)
-app.use('/api/ping', (req, res) => res.send('ok'))
+app.get('/api/ping', createPingHandler(ownChecks))
 
 if (process.env.NODE_ENV === 'development') app.use('/api/test-env', createTestEnvRouter())
 
