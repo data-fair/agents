@@ -164,7 +164,9 @@ export class AgentsMongo {
         // the boot sweep that marks orphaned runs interrupted
         'status-keys': [{ status: 1 }, {}],
         'task-keys': [{ taskId: 1, startedAt: -1 }, {}],
-        'agent-keys': [{ agentId: 1, startedAt: -1 }, {}]
+        'agent-keys': [{ agentId: 1, startedAt: -1 }, {}],
+        // The open follow-ups of an account (api/src/tasks/operations.ts OPEN_FOLLOW_UP): the dashboard's count.
+        'follow-up-keys': [{ 'owner.type': 1, 'owner.id': 1, kind: 1, 'outcome.status': 1, handled: 1 }, {}]
       },
       'script-pauses': {
         // One paused script per code_mode call of a conversation, replaced when it pauses again.

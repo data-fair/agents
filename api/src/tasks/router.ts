@@ -13,9 +13,9 @@ import { httpError, reqSessionAuthenticated } from '@data-fair/lib-express'
 import log from '@data-fair/lib-node/log.js'
 import { ownerLogFields } from '../log-fields.ts'
 import * as writeReqBody from '#doc/autonomous-agents/task-write-req/index.ts'
-import { reqAgent } from '../autonomous-agents/service.ts'
+import { reqAgent, reqAgentOwner } from '../autonomous-agents/service.ts'
 import mongo from '#mongo'
-import { listTasks, getTask, listRuns, getRun, type RunFilters, createTask, updateTask, deleteTask } from './service.ts'
+import { listTasks, getTask, listRuns, getRun, markRunHandled, countFollowUps, type RunFilters, createTask, updateTask, deleteTask } from './service.ts'
 import { buildConversationExport } from '../review/operations.ts'
 import { runAsMessages } from './run-messages.ts'
 import { startTaskRun, isTaskRunning, PREVIOUS_RUN_STILL_RUNNING } from './execution.ts'
@@ -60,7 +60,8 @@ router.get('/:type/:id/:agentId/runs', async (req, res, next) => {
       taskId: str('taskId'),
       status: str('status'),
       outcome: str('outcome'),
-      since: str('since')
+      since: str('since'),
+      followUp: str('followUp')
     }, {
       page: Math.max(parseInt(String(q.page ?? '1'), 10) || 1, 1),
       size: parseInt(String(q.size ?? '20'), 10) || 20
@@ -69,7 +70,37 @@ router.get('/:type/:id/:agentId/runs', async (req, res, next) => {
   } catch (err) { next(err) }
 })
 
-// One run WITH its content: a task run's content as the two `messages` the chat components render (and
+// The open follow-ups of the account (task runs that need attention and were not handled), for the dashboard's
+// entry. Whole-account: an organization admin only, a department admin has no role on the root account.
+// `size` asks for the per-agent rows as well (most follow-ups first); without it only the count is read.
+// Declared here, in the router mounted first, so `follow-ups` is never taken for an `:agentId`.
+router.get('/:type/:id/follow-ups', async (req, res, next) => {
+  try {
+    const { owner } = reqAgentOwner(req, 'admin')
+    const size = Math.min(Math.max(parseInt(String(req.query.size ?? '0'), 10) || 0, 0), 100)
+    const { count, results } = await countFollowUps(owner)
+    if (!size) return res.json({ count, results: [] })
+    const agents = await mongo.autonomousAgents.find({ 'owner.type': owner.type, 'owner.id': owner.id, id: { $in: results.map(r => r.agentId) } }, { projection: { _id: 0, id: 1, title: 1 } }).toArray()
+    const titles = new Map(agents.map(agent => [agent.id, agent.title]))
+    res.json({ count, results: results.filter(r => titles.has(r.agentId)).slice(0, size).map(r => ({ agentId: r.agentId, title: titles.get(r.agentId), count: r.count })) })
+  } catch (err) { next(err) }
+})
+
+// An admin closes a follow-up without continuing it: it leaves the dashboard of every admin of the account.
+router.post('/:type/:id/:agentId/runs/:runId/dismiss', async (req, res, next) => {
+  try {
+    const { owner, agent } = await reqAgent(req, 'admin')
+    const run = await getRun(owner, agent.id, req.params.runId)
+    const session = reqSessionAuthenticated(req)
+    if (!await markRunHandled(run.id, 'dismissed', { id: session.user.id, name: session.user.name })) {
+      throw httpError(400, 'this run is not an open follow-up')
+    }
+    log.info('follow-up dismissed', { code: 'agents.run.dismiss', runId: run.id, agentId: agent.id, ...ownerLogFields(owner) })
+    res.json({ handled: (await getRun(owner, agent.id, run.id)).handled })
+  } catch (err) { next(err) }
+})
+
+// One run WITH its content:a task run's content as the two `messages` the chat components render (and
 // only so — its `prompt` and `parts` would carry it twice, as in the export); a conversation run's
 // metadata, which points at its `conversationId` for the content.
 router.get('/:type/:id/:agentId/runs/:runId', async (req, res, next) => {

@@ -57,6 +57,9 @@ export const minGapSeconds = (rules: Scheduling[], from: Date, samples = 50): nu
   return min
 }
 
+/** The runs an admin still has to follow up: a task run that needs attention and was neither continued nor dismissed. */
+export const OPEN_FOLLOW_UP: Record<string, unknown> = { kind: 'task', 'outcome.status': 'needs-attention', handled: { $exists: false } }
+
 export type TaskOutcome = NonNullable<ConversationRun['outcome']>
 export const TASK_OUTCOME_STATUSES: TaskOutcome['status'][] = ['done', 'nothing-to-do', 'needs-attention']
 // Short, as a notification or a commit subject is: it is what people are notified with and what an

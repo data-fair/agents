@@ -32,6 +32,8 @@ export const sdFixtures = (env: Record<string, string | undefined> = process.env
     person('org1_admin', 'Org1', 'Admin'),
     person('org1_contrib', 'Org1', 'Contrib'),
     person('org1_user', 'Org1', 'User'),
+    // an admin of the department dep1 only: a department session has no role on the organization's root
+    person('org1_dep_admin', 'Org1', 'DepAdmin'),
     // a member of another organization than test_agents_org1
     person('org2_user', 'Org2', 'User'),
     // The identities of the autonomous agents of test_agents_org1. Each subject pins the agent id
@@ -52,10 +54,12 @@ export const sdFixtures = (env: Record<string, string | undefined> = process.env
     {
       id: `${prefix}org1`,
       name: 'Test Organization 1',
+      departments: [{ id: 'dep1', name: 'Department 1' }],
       members: [
         { id: `${prefix}org1_admin`, role: 'admin' },
         { id: `${prefix}org1_contrib`, role: 'contrib' },
         { id: `${prefix}org1_user`, role: 'user' },
+        { id: `${prefix}org1_dep_admin`, role: 'admin', department: 'dep1' },
         { id: `${prefix}org1_agent_nhi`, role: 'contrib' },
         { id: `${prefix}org1_scoped_agent_nhi`, role: 'contrib' }
       ]
