@@ -83,9 +83,12 @@ test.describe('Autonomous agent conversations', () => {
   })
 
   test('listing without an agentId returns this person\'s usable threads', async () => {
+    await putMockSettings(admin, 'organization/test_agents_org1')
     const agent = await createAgent()
-    const { conversationId } = await turnOverSocket(orgAdmin, { agentId: agent.id, title: 'Used' }, 'hello')
+    await turnOverSocket(orgAdmin, { agentId: agent.id, title: 'Configured' }, 'hello')
+    const { conversationId } = await turnOverSocket(orgAdmin, { agentId: 'back-office-assistant', title: 'Used' }, 'hello')
 
+    // the chat's history is the personal assistants' threads: a configured agent's have their own page
     const list = await orgAdmin.get('/api/conversations/organization/test_agents_org1')
     assert.equal(list.status, 200)
     assert.deepEqual(list.data.results.map((c: any) => c.id), [conversationId])
@@ -124,29 +127,21 @@ test.describe('Autonomous agent conversations', () => {
     assert.equal(oneAgent.results.some((c: any) => c.id === theirs.conversationId), false)
   })
 
-  test('the agents list offers the personal assistant and the enabled autonomous agents this person may instruct', async () => {
+  test('mine offers the enabled autonomous agents this person may instruct', async () => {
     await putMockSettings(admin, 'organization/test_agents_org1')
     const agent = await createAgent({ instructors: [{ mode: 'member', type: 'user', id: 'test_agents_org1_user' }] })
     await createAgent({ title: 'Disabled', enabled: false })
     await createAgent({ title: 'Hidden' })
 
-    const adminList = (await orgAdmin.get('/api/conversations/organization/test_agents_org1/agents')).data.results
-    // The personal assistant is offered because the mock settings grant every role a model quota; it
-    // is exactly the gate conversation creation applies.
-    assert.ok(adminList.some((a: any) => a.id === 'back-office-assistant'))
+    const adminList = (await orgAdmin.get('/api/autonomous-agents/organization/test_agents_org1/mine')).data.results
     assert.ok(adminList.some((a: any) => a.id === agent.id))
-    assert.deepEqual(Object.keys(adminList[0]).sort(), ['id', 'title'], 'an entry is an id and a title, nothing more')
     assert.ok(adminList.some((a: any) => a.title === 'Hidden'), 'an account admin may instruct every enabled agent')
     assert.ok(!adminList.some((a: any) => a.title === 'Disabled'), 'a disabled agent must not be offered')
 
     // A listed instructor sees their agent, not the agents they were not granted: being able to
-    // enumerate every configured agent is itself a disclosure. The personal assistant is absent for
-    // them here because defaultQuotas grants no `user` quota — the same gate that would refuse their
-    // first personal-assistant message, so the picker not offering it is the honest answer.
-    const memberList = (await orgMember.get('/api/conversations/organization/test_agents_org1/agents')).data.results
-    assert.ok(memberList.some((a: any) => a.id === agent.id))
-    assert.ok(!memberList.some((a: any) => a.id === 'back-office-assistant'))
-    assert.ok(!memberList.some((a: any) => a.title === 'Hidden'))
+    // enumerate every configured agent is itself a disclosure.
+    const memberList = (await orgMember.get('/api/autonomous-agents/organization/test_agents_org1/mine')).data.results
+    assert.deepEqual(memberList.map((a: any) => a.id), [agent.id])
   })
 
   test('prompting a conversation appends the message and bumps the seq', async () => {

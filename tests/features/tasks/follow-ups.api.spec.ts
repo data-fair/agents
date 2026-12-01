@@ -75,6 +75,7 @@ test.describe('Follow-ups of task runs', () => {
     const rows = (await orgAdmin.get(`${base}/follow-ups`, { params: { size: 10 } })).data
     assert.equal(rows.count, 3)
     assert.deepEqual(rows.results.map((r: any) => [r.agentId, r.title, r.count]), [[a.id, 'Alpha', 2], [b.id, 'Beta', 1]])
+    assert.equal(rows.results[0].avatarUrl, '/simple-directory/api/avatars/user/dev-fixture-nhi/avatar.png')
     assert.equal((await orgAdmin.get(`${base}/follow-ups`, { params: { size: 1 } })).data.results.length, 1)
   })
 

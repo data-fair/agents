@@ -7,7 +7,7 @@
 import { Router, type Request } from 'express'
 import { nanoid } from 'nanoid'
 import mongo from '#mongo'
-import { httpError, reqSiteUrl } from '@data-fair/lib-express'
+import { httpError, reqSiteUrl, reqSessionAuthenticated, type AccountKeys } from '@data-fair/lib-express'
 import log from '@data-fair/lib-node/log.js'
 import { ownerLogFields } from '../log-fields.ts'
 import { getAccountRole } from '@data-fair/lib-common-types/session/index.js'
@@ -15,7 +15,10 @@ import * as writeReqBody from '#doc/autonomous-agents/autonomous-agent-write-req
 import writeReqSchema from '#doc/autonomous-agents/autonomous-agent-write-req/schema.js'
 import { reqAgent, reqAgentOwner, getMcpServerCatalog, describeAutonomousAgentSession, assertEnrolmentWorks, describeAutonomousAgentTools, forgetAgentSessions, assertMcpServerRefs, deleteAutonomousAgentData } from './service.ts'
 import { nhiIssuerUrl } from '../nhi/operations.ts'
-import { buildNhi, type StoredNhi } from './operations.ts'
+import { buildNhi, withAvatar, agentAvatarUrl, type StoredNhi } from './operations.ts'
+import { talkRefusal } from '../conversations/service.ts'
+import { getSettings } from '../settings/service.ts'
+import { countFollowUps } from '../tasks/service.ts'
 import { abortRunsOfAgent } from '../conversations/live-runs.ts'
 import { normalizeAllowedUrls } from '../web/operations.ts'
 import { normalizeExternalMcpServers } from '../mcp-servers/operations.ts'
@@ -87,7 +90,7 @@ router.get('/:type/:id', async (req, res, next) => {
       .find({ 'owner.type': owner.type, 'owner.id': owner.id }, { projection: { _id: 0 } })
       .sort({ updatedAt: -1 })
       .toArray()
-    res.json({ results, count: results.length })
+    res.json({ results: results.map(withAvatar), count: results.length })
   } catch (err) { next(err) }
 })
 
@@ -113,7 +116,40 @@ router.post('/:type/:id', async (req, res, next) => {
     await mongo.autonomousAgents.insertOne({ ...autonomousAgent })
 
     log.info('autonomous agent created', { code: 'agents.autonomous-agent.create', agentId: autonomousAgent.id, ...ownerLogFields(owner) })
-    res.json(autonomousAgent)
+    res.json(withAvatar(autonomousAgent))
+  } catch (err) { next(err) }
+})
+
+/**
+ * The agents this person may instruct on the account: the chat's and the menus' list, readable by any
+ * authenticated person since the people who may run an agent are exactly the non-admin instructors, which
+ * the admin-gated list cannot serve. An agent is listed when `talkRefusal` has nothing against it, the rule a
+ * new thread passes, so the list never offers an agent the caller would be refused. `followUps` (the open
+ * follow-ups of each agent) only for an organization admin, on the rule of the follow-ups route. Declared
+ * before `/:agentId`, or `mine` would be taken for an agent id.
+ */
+router.get('/:type/:id/mine', async (req, res, next) => {
+  try {
+    const session = reqSessionAuthenticated(req)
+    const owner = { type: req.params.type, id: req.params.id } as AccountKeys
+    // Configured agents are organizations only: nothing to list on a personal account.
+    if (owner.type !== 'organization') { res.json({ results: [], count: 0 }); return }
+    const settings = await getSettings(owner)
+    const agents = await mongo.autonomousAgents
+      .find({ 'owner.type': owner.type, 'owner.id': owner.id }, { projection: { _id: 0, id: 1, title: 1, owner: 1, instructors: 1, enabled: 1, nhi: 1 } })
+      .sort({ title: 1 })
+      .toArray()
+    const mine = agents.filter(agent => !talkRefusal(agent.id, agent, owner, session, settings))
+    const counts = getAccountRole(session, owner) === 'admin'
+      ? new Map((await countFollowUps(owner)).results.map(r => [r.agentId, r.count]))
+      : undefined
+    const results = mine.map(agent => ({
+      id: agent.id,
+      title: agent.title,
+      ...(agentAvatarUrl(agent) ? { avatarUrl: agentAvatarUrl(agent) } : {}),
+      ...(counts ? { followUps: counts.get(agent.id) ?? 0 } : {})
+    }))
+    res.json({ results, count: results.length })
   } catch (err) { next(err) }
 })
 
@@ -136,8 +172,10 @@ router.get('/:type/:id/:agentId', async (req, res, next) => {
     const { session, owner, agent: autonomousAgent } = await reqAgent(req, 'instruct')
     // The account's own rule, department included: an admin of one department of the organization is
     // not an admin of an agent owned by the organization itself (the same reason as in canInstruct).
-    if (getAccountRole(session, owner) === 'admin') { res.json(autonomousAgent); return }
-    const { nhi, instructors, ...instructable } = autonomousAgent
+    const withUrl = withAvatar(autonomousAgent)
+    if (getAccountRole(session, owner) === 'admin') { res.json(withUrl); return }
+    // the avatar is computed before the projection drops the identity it derives from
+    const { nhi, instructors, ...instructable } = withUrl
     res.json(instructable)
   } catch (err) { next(err) }
 })
@@ -203,7 +241,7 @@ router.put('/:type/:id/:agentId', async (req, res, next) => {
     }
 
     log.info('autonomous agent updated', { code: 'agents.autonomous-agent.update', agentId: existing.id, ...ownerLogFields(owner) })
-    res.json(updated)
+    res.json(withAvatar(updated))
   } catch (err) { next(err) }
 })
 

@@ -57,3 +57,16 @@ export function buildNhi (clientId: string | undefined, existing: StoredNhi | un
   }
   return { clientId, ...capture() }
 }
+
+/**
+ * The avatar of an autonomous agent: the one simple-directory serves for its identity (an NHI is a user there),
+ * as a site-relative path. Absent while the agent has no identity.
+ */
+export const agentAvatarUrl = (agent: { nhi?: { clientId?: string } }): string | undefined =>
+  agent.nhi?.clientId ? `/simple-directory/api/avatars/user/${encodeURIComponent(agent.nhi.clientId)}/avatar.png` : undefined
+
+/** The agent as the API returns it: with its avatar when it has an identity. */
+export const withAvatar = <A extends { nhi?: { clientId?: string } }>(agent: A): A & { avatarUrl?: string } => {
+  const avatarUrl = agentAvatarUrl(agent)
+  return avatarUrl ? { ...agent, avatarUrl } : agent
+}

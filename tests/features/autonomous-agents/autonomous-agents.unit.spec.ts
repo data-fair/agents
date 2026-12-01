@@ -3,7 +3,7 @@
  */
 import { test } from 'playwright/test'
 import assert from 'node:assert/strict'
-import { canInstruct, type InstructableAgent } from '../../../api/src/autonomous-agents/operations.ts'
+import { canInstruct, agentAvatarUrl, type InstructableAgent } from '../../../api/src/autonomous-agents/operations.ts'
 import type { AccessRef } from '@data-fair/lib-common-types/access-ref/index.js'
 import type { SessionStateAuthenticated, User } from '@data-fair/lib-common-types/session/index.js'
 
@@ -90,5 +90,16 @@ test.describe('canInstruct', () => {
     // department as "all departments" and grant this.
     const departmentAdmin = session({ account: { type: 'organization', id: 'test_agents_org1', name: 'Test 1', department: 'd1' }, accountRole: 'admin' })
     assert.equal(canInstruct(listedAgent, departmentAdmin), false)
+  })
+})
+
+test.describe('agentAvatarUrl', () => {
+  test('is the directory avatar of the agent\'s identity', () => {
+    assert.equal(agentAvatarUrl({ nhi: { clientId: 'abc123' } }), '/simple-directory/api/avatars/user/abc123/avatar.png')
+  })
+
+  test('is absent without an identity', () => {
+    assert.equal(agentAvatarUrl({}), undefined)
+    assert.equal(agentAvatarUrl({ nhi: {} }), undefined)
   })
 })
