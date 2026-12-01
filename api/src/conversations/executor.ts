@@ -29,15 +29,16 @@ import { getSettings } from '../settings/service.ts'
 import { resolveRoleModel } from '../models/service.ts'
 import { contextBudget } from '../models/operations.ts'
 import { openAutonomousAgentTools } from '../mcp-servers/client.ts'
-import type { ServerGuide } from '../mcp-servers/guides.ts'
+import { guideForTools, type ServerGuide } from '../mcp-servers/guides.ts'
 import { openExternalMcpTools } from '../mcp-servers/external.ts'
 import { envPublicIps } from '../web/public-lookup.ts'
-import { personSiteCredentials, PLATFORM_MCP_SERVER_ID, getsPlatformServer, type SiteCredentials } from '../mcp-servers/operations.ts'
+import { personSiteCredentials, isBuiltInServerId, platformMcpServer, assistantBuiltInServer, getsPlatformServer, type SiteCredentials } from '../mcp-servers/operations.ts'
 import { platformMcpUrlOf } from '../mcp-servers/platform-url.ts'
-import { applyApprovalPolicy, personalAssistantTools, unattended } from './approval-policy.ts'
+import { applyApprovalPolicy, assistantReadOnlyTools, unattended } from './approval-policy.ts'
 import { agentSiteCredentials } from '../nhi/service.ts'
 import { notifyMessage } from '../agent-session/registry.ts'
-import { isPersonalAgentId, usesPageTools } from '../agent-session/personal-agent.ts'
+import { isPersonalAgentId, usesPageTools, PORTAL_ASSISTANT_ID } from '../agent-session/personal-agent.ts'
+import { siteIsPortal } from '../sites/service.ts'
 import { pageGuide, readPageSkill, BROWSER_TOOL_SERVER } from '../agent-session/browser-tools.ts'
 import { settlePendingWait } from './waits.ts'
 import { TurnStopped, stopCauseOf, interruptedWaitResult, interruptReason, type StopCause } from './interrupted-turn.ts'
@@ -166,6 +167,14 @@ const performTurn = async (run: ConversationRun, abortSignal: AbortSignal, targe
   const homeHost = sites.homeSite ? new URL(sites.homeSite).host : undefined
   const anonymousOn = sites.home === 'anonymous' ? homeHost : undefined
   const unconfirmedOn = sites.home === 'unconfirmed' ? homeHost : undefined
+  // data-fair's built-in server. A configured agent's, as its own identity: never without one, so never as
+  // the session of whoever instructs an unenrolled agent. A personal assistant's, as the person through their
+  // own session (or anonymously): the platform server in the back office, the datasets server on a portal only.
+  const builtIn = isPersonalAgentId(autonomousAgent.id)
+    ? assistantBuiltInServer(autonomousAgent.id, platformMcpUrlOf(autonomousAgent.id, run.owner), autonomousAgent.id === PORTAL_ASSISTANT_ID && await siteIsPortal(sites.homeSite))
+    : getsPlatformServer(autonomousAgent, platformMcpUrlOf(autonomousAgent.id))
+      ? platformMcpServer(platformMcpUrlOf(autonomousAgent.id))
+      : undefined
   // The personal assistant takes the WHOLE catalog, so an unreachable entry is an availability event rather
   // than a misconfiguration: it is skipped and reported instead of failing the turn. A configured
   // agent's selection is deliberate, so for it a failure still throws.
@@ -173,12 +182,11 @@ const performTurn = async (run: ConversationRun, abortSignal: AbortSignal, targe
     await openAutonomousAgentTools(autonomousAgent, sites, {
       onServerError: isPersonalAgentId(autonomousAgent.id) ? 'skip' : 'throw',
       files: !!files,
-      // data-fair's built-in server, as the agent's own identity: never without one, so never as the
-      // session of whoever instructs an unenrolled agent.
-      platform: !isPersonalAgentId(autonomousAgent.id) && getsPlatformServer(autonomousAgent, platformMcpUrlOf(autonomousAgent.id))
-        ? platformMcpUrlOf(autonomousAgent.id)
-        : undefined
+      builtIn
     })
+  // A personal assistant reading no built-in server this turn (the portal assistant off a portal, a server
+  // unreachable) keeps the page's own reads, which the server's would otherwise supersede: they are its data tools.
+  session?.keepPageReads(isPersonalAgentId(autonomousAgent.id) && (!builtIn || skippedServers.some(s => s.id === builtIn.id)))
   // Everything from here on releases the connections however it ends: an open that succeeded and a later
   // step that throws (the service tools, say) must not leave clients and sockets behind.
   let external: Awaited<ReturnType<typeof openExternalMcpTools>> | undefined
@@ -187,8 +195,26 @@ const performTurn = async (run: ConversationRun, abortSignal: AbortSignal, targe
     if (!isPersonalAgentId(autonomousAgent.id) && autonomousAgent.externalMcpServers?.length) {
       external = await openExternalMcpTools(autonomousAgent.externalMcpServers, { publicIps: envPublicIps() })
     }
+    // Every tool a catalog server listed, offered or not: what its guide may name.
+    const serverToolNames = (server: string): string[] => [
+      ...Object.entries(listedTools).filter(([, sourced]) => sourced.server === server).map(([name]) => name),
+      ...[...filteredOut, ...needsFiles].filter(t => t.server === server).map(t => t.name)
+    ]
     const catalog: ToolSet = { ...listedTools, ...external?.tools }
     if (external) skippedServers.push(...external.skippedServers)
+    // THE APPROVAL GATE, on catalog tools: a configured agent's routes (each change reviewed, some then put to
+    // a person), or the personal assistant's read-only tools (it never writes, no reviewer).
+    // Page tools act in the person's own browser, and service tools are the loop's own.
+    const catalogTools = isPersonalAgentId(autonomousAgent.id)
+      ? assistantReadOnlyTools(catalog)
+      : applyApprovalPolicy(catalog, autonomousAgent.approvalRoutes)
+    // A personal assistant reads its servers' guides cut to the reads it was given (guideForTools): a section or a
+    // skill about writes it does not have would only tell it what it cannot do.
+    const offeredGuides = isPersonalAgentId(autonomousAgent.id)
+      ? catalogGuides
+        .map(g => guideForTools(g, serverToolNames(g.server), name => catalogTools[name]?.server === g.server))
+        .filter(g => g.instructions || g.skills.length)
+      : catalogGuides
     // What the turn's servers say about their tools (instructions, skills), catalog first then external, in
     // the agent's order; and one reader routing a skill read to whichever side holds that server.
     // A configured agent's own skills come first (api/src/self-knowledge/operations.ts, agentGuide): the
@@ -199,7 +225,7 @@ const performTurn = async (run: ConversationRun, abortSignal: AbortSignal, targe
     const pageSession = usesPageTools(autonomousAgent.id) ? session : undefined
     const guides = (): ServerGuide[] => {
       const page = pageGuide(pageSession)
-      return [...ownGuide, ...(page ? [page] : []), ...catalogGuides, ...(external?.guides ?? [])]
+      return [...ownGuide, ...(page ? [page] : []), ...offeredGuides, ...(external?.guides ?? [])]
     }
     const readSkill = async (server: string, uri: string): Promise<string> => {
       if (ownGuide.length && server === AGENT_SKILLS_SERVER) return readAgentSkill(uri)
@@ -210,13 +236,11 @@ const performTurn = async (run: ConversationRun, abortSignal: AbortSignal, targe
     }
     if (skippedServers.length) {
       debug('skipped %d unreachable server(s): %o', skippedServers.length, skippedServers)
+      // A personal assistant losing data-fair is an outage of its data reach, not a catalog entry's: said to the operators.
+      for (const { id, reason } of skippedServers) {
+        if (isBuiltInServerId(id)) log.warn(`a personal assistant could not reach its built-in MCP server "${id}"`, { code: 'assistant-builtin-mcp-unreachable', agentId: autonomousAgent.id, server: id, reason })
+      }
     }
-    // THE APPROVAL GATE, on catalog tools: a configured agent's routes (each change reviewed, some then put to
-    // a person), or the personal assistant's fixed policy (every change waits for the person, no reviewer).
-    // Page tools act in the person's own browser, and service tools are the loop's own.
-    const catalogTools = isPersonalAgentId(autonomousAgent.id)
-      ? personalAssistantTools(catalog, { anonymous: run.triggeredByRole === 'anonymous' })
-      : applyApprovalPolicy(catalog, autonomousAgent.approvalRoutes)
 
     // The service's own tools, from the registry (./service-tools.ts): spread LAST, so a catalog tool that
     // happens to share a name cannot stand in for one, and recorded like a catalog call's source.
@@ -247,7 +271,7 @@ const performTurn = async (run: ConversationRun, abortSignal: AbortSignal, targe
     for (const name of Object.keys(tools)) {
       if (name in service.tools) continue
       if (external && name in external.tools) toolOrigins[name] = 'external'
-      else if (name in listedTools) toolOrigins[name] = listedTools[name].server === PLATFORM_MCP_SERVER_ID ? 'platform' : 'catalog'
+      else if (name in listedTools) toolOrigins[name] = isBuiltInServerId(listedTools[name].server) ? 'platform' : 'catalog'
     }
     // What the approval reviewer judges this turn's calls against (api/src/approval-review): a configured
     // agent's only — the personal assistant has no reviewer.

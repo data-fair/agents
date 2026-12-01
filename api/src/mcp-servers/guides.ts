@@ -59,6 +59,30 @@ export function visibleSkills (skills: GuideSkill[], kept: (toolName: string) =>
   return skills.filter(s => !s.tools?.length || s.tools.some(kept))
 }
 
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+/**
+ * A server's guide cut to the tools a turn was given (`kept`), among the tools the server listed (`serverTools`):
+ * a skill none of whose tools it has is hidden (visibleSkills), and so is a section of the instructions (a `## `
+ * heading, as openapi-mcp renders a tag's guide) that names some of the server's tools and none it has. Text naming
+ * no tool stays. Otherwise a turn offered a server's reads only reads how to use its writes, and concludes it
+ * cannot do what another route (its page, an edit screen) does.
+ */
+export function guideForTools (guide: ServerGuide, serverTools: string[], kept: (toolName: string) => boolean): ServerGuide {
+  const patterns = serverTools.map(name => ({ name, pattern: new RegExp(`(?<![A-Za-z0-9_])${escapeRegExp(name)}(?![A-Za-z0-9_])`) }))
+  const followed = (text: string) => {
+    const named = patterns.filter(p => p.pattern.test(text)).map(p => p.name)
+    return !named.length || named.some(kept)
+  }
+  const instructions = guide.instructions
+    ?.split(/^(?=## )/m)
+    .filter(followed)
+    .map(section => section.trim())
+    .filter(Boolean)
+    .join('\n\n')
+  return { server: guide.server, ...(instructions ? { instructions } : {}), skills: visibleSkills(guide.skills, kept) }
+}
+
 const attributeSafe = (value: string): string => value.replace(/[^a-zA-Z0-9._/:-]/g, '') || 'unknown'
 /**
  * Every envelope whose shape the model is taught to read: a tool result (data), server instructions and a

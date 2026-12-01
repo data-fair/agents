@@ -13,7 +13,7 @@ import { fileArgumentsOf, withResourceLinks, resourceLinksOf, hideLinkUris } fro
 import { checkedArgumentsOf } from '../approval-review/operations.ts'
 import { httpError } from '@data-fair/lib-express'
 import Debug from 'debug'
-import { callHeaders, listingKey, scopedListingIdentity, connectionKey, codeOutputSchemaFor, platformMcpServer, type SiteCredentials, type SiteCredential, type GlobalMcpServer, type McpServerRef } from './operations.ts'
+import { callHeaders, listingKey, scopedListingIdentity, connectionKey, codeOutputSchemaFor, type SiteCredentials, type SiteCredential, type GlobalMcpServer, type McpServerRef } from './operations.ts'
 import { formatMcpToolResult, scriptViewOfMedia } from '@agents/shared/tool-result'
 import { credentialScopes } from '../nhi/operations.ts'
 import { toolDescription } from '@agents/shared/tool-description'
@@ -172,9 +172,10 @@ const listServer = async (server: GlobalMcpServer, siteUrl: string | undefined, 
 export const openAutonomousAgentTools = async (
   autonomousAgent: AutonomousAgentForTools,
   sites: SiteCredentials,
-  // `platform`: the address of data-fair's built-in server, gathered too (operations.ts, platformMcpServer) — for an
-  // agent with an identity only, whose scopes are what it may do there.
-  opts?: { onServerError?: 'throw' | 'skip', fresh?: boolean, files?: boolean, platform?: string }
+  // `builtIn`: a data-fair built-in server, gathered too and chosen by the caller — the platform server for an
+  // agent with an identity, whose scopes are what it may do there (operations.ts, platformMcpServer), or a
+  // personal assistant's, read as the person (operations.ts, assistantBuiltInServer).
+  opts?: { onServerError?: 'throw' | 'skip', fresh?: boolean, files?: boolean, builtIn?: GlobalMcpServer }
 ): Promise<OpenAutonomousAgentTools> => {
   const filesOn = opts?.files ?? !!config.files
   const needsFiles: { name: string, server: string }[] = []
@@ -210,11 +211,12 @@ export const openAutonomousAgentTools = async (
   }
 
   // The agent's references, then data-fair's built-in server: LAST, so on a name collision its tool is the
-  // one kept (below) and no catalog entry can stand in for a platform tool. No toolFilter: its scopes are the filter.
-  const platform = platformMcpServer(opts?.platform)
+  // one kept (below) and no catalog entry can stand in for a platform tool. No toolFilter: its scopes (or the
+  // person's permissions) are the filter.
+  const builtIn = opts?.builtIn
   const entries = [
     ...refs.map(ref => ({ ref, server: catalog.find(s => s.id === ref.serverId) })),
-    ...(platform ? [{ ref: { serverId: platform.id } as McpServerRef, server: platform }] : [])
+    ...(builtIn ? [{ ref: { serverId: builtIn.id } as McpServerRef, server: builtIn }] : [])
   ]
   // Listed together: a turn waits for its slowest server, not for the sum of them.
   const listed = await Promise.all(entries.map(async ({ ref, server }) => {
@@ -356,7 +358,7 @@ export interface McpToolDescriptor {
 export const listAutonomousAgentToolDescriptors = async (
   autonomousAgent: AutonomousAgentForTools,
   sites: SiteCredentials,
-  opts?: { platform?: string }
+  opts?: { builtIn?: GlobalMcpServer }
 ): Promise<{ descriptors: McpToolDescriptor[] }> => {
   const { tools, close } = await openAutonomousAgentTools(autonomousAgent, sites, { fresh: true, ...opts })
   await close()

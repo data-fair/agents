@@ -194,7 +194,7 @@ data-fair's MCP is **not** a catalog entry: it is built in (`PRIVATE_MCP_URL`, b
 data-fair's MCP endpoint as this service reaches it, like `PRIVATE_DIRECTORY_URL` and `PRIVATE_EVENTS_URL`
 for the stack's other services. data-fair's deployment: `http://data-fair-mcp:8080/mcp-server/mcp`.
 
-Every configured autonomous agent **with an enrolled identity** calls it, without referencing it: it is not in
+The personal assistants call it too, as the person (see [`PERSONAL_ASSISTANTS`](#personal_assistants)). Every configured autonomous agent **with an enrolled identity** calls it, without referencing it: it is not in
 `MCP_SERVERS`, an agent's `mcpServers` cannot name it, and it has no `toolFilter`. What an agent may do there
 is its identity's **scopes** and nothing else: the server lists by the scopes of the session it receives (the
 non-human identity's maximum scopes in simple-directory) and data-fair enforces them on every call. Two
@@ -207,18 +207,18 @@ after the agent's catalog references, so on a name collision its tool is kept; t
 source kind `platform` ("Data Fair" in the tool lists). An agent without an identity does not get it: it has
 no scopes, and data-fair must never be reached with the session of whoever instructs it.
 
-Unset (the default), there is no built-in server and boot says so: agents have their catalog servers only.
+Unset (the default), there is no built-in server and boot says so: agents and assistants have their catalog servers only.
 In dev, `api/config/development.js` points it at the mcp pane's `/platform/` stand-in (see AGENTS.md).
 
 ### `PERSONAL_ASSISTANTS`
 
-JSON object: the servers of the two built-in personal assistants, `portal` (`portal-assistant`, what a front-office embed talks to) and `backOffice` (`back-office-assistant`, what a back-office embed with `agents` talks to). Each is `{ "mcpServers": [{ "serverId": "…" }] }` (with an optional `"toolFilter"`), references into `MCP_SERVERS` exactly like a configured agent's. data-fair's deployment leaves it unset: its assistants use their page's WebMCP tools only, and moving them to data-fair's MCP is a later step. Example, with a catalog publishing a read-only server for both:
+JSON object: the servers of the two built-in personal assistants, `portal` (`portal-assistant`, what a front-office embed talks to) and `backOffice` (`back-office-assistant`, what a back-office embed with `agents` talks to). Each is `{ "mcpServers": [{ "serverId": "…" }] }` (with an optional `"toolFilter"`), references into `MCP_SERVERS` exactly like a configured agent's: servers beside the one each assistant always has, data-fair's built-in server ([`PRIVATE_MCP_URL`](#private_mcp_url)) — the platform server (`/mcp`) for the back-office assistant, the datasets server beside it (`/datasets/mcp`, server id `data-fair-datasets`) for the portal assistant on a portal (not on the main site, where it has no catalog to read), both called as the person. data-fair's deployment leaves it unset. Example, with a catalog publishing a read-only server for both:
 
 ```json
 { "portal": { "mcpServers": [{ "serverId": "docs-search" }] }, "backOffice": { "mcpServers": [{ "serverId": "docs-search" }] } }
 ```
 
-Unset, an assistant has **no** catalog servers: the catalog is shared with configured agents, which need write tools, so an assistant never takes it whole. An unknown `serverId` fails the boot (`assertPersonalAssistantsConfig`). The built-in data-fair server is never a personal assistant's. Whatever is configured, an assistant's calls that are not read-only wait for the person's approval (see [the approval gate](./autonomous-agents.md#the-approval-gate)).
+Unset, an assistant has **no** catalog servers beside its built-in one: the catalog is shared with configured agents, which need write tools, so an assistant never takes it whole. An unknown `serverId` fails the boot (`assertPersonalAssistantsConfig`). Whatever is configured, built-in server included, an assistant is offered **read-only tools only** (`readOnlyHint` without `destructiveHint`, no `form_*` editor tool: see [MCP tools](./mcp-tools.md#6-catalog-mcp-tools-server-side)): it never writes on the server, so no approval card exists for it, and the person saves on their page. An unreachable built-in server is skipped with a warning (`assistant-builtin-mcp-unreachable`), and that turn has no platform reads: deploy mcp, with its datasets server, before agents.
 
 In dev, `api/config/development.js` gives both assistants the four dev catalog entries. node-config merges this variable's JSON over that config, so `{}` changes nothing there: a dev environment that wants production's assistants sets `{ "portal": { "mcpServers": [] }, "backOffice": { "mcpServers": [] } }`. A spec whose assistant turns call the dev servers does not rely on either: it names them for its own account through the test seam `POST /api/test-env/personal-assistants` (`tests/support/personal-assistants.ts`).
 

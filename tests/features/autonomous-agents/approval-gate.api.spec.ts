@@ -423,9 +423,6 @@ test.describe('Deciding over the socket', () => {
     throw new Error('never happened')
   }
 
-  const messageAt = async (conversationId: string, seq: number) =>
-    (await orgAdmin.get(`/api/test-env/conversations/organization/test_agents_org1/${conversationId}/messages`)).data.results.find((m: any) => m.seq === seq)
-
   test('the frame decides; a socket bound to another conversation cannot', async () => {
     const agent = await createGatedAgent()
     const other = { id: (await turn({ agentId: agent.id }, 'hello')).conversationId }
@@ -454,62 +451,21 @@ test.describe('Deciding over the socket', () => {
   })
 
   // A wait hands a page over, so only an agent that works through its page has one (usesPageTools): the
-  // back-office assistant, given the dev servers with the gated fixture in beforeEach, and whose
-  // non-read-only calls always wait for approval.
-  test('acting on the page a wait handed over rejects a call stopped beside it', async () => {
-    // The handover wins the step, so the turn ends `waiting` with a call awaiting approval beside the
-    // wait. The person acting on the page continues without it — as writing would — rather than leave a
-    // card that, approved later, could never run.
+  // personal assistants. Their MCP tools are read-only, so no call of theirs can stand beside a wait asking for
+  // approval: the wait hands over alone, and the gated write is never offered.
+  test('the back-office assistant\'s wait hands over alone: the gated write is not offered', async () => {
     const socket = await openAgentSession(await orgAdmin.cookieJar.getCookieString(directoryUrl))
     socket.send(newThreadHello('organization/test_agents_org1', { agentId: BACK_OFFICE_ASSISTANT_ID }))
     await socket.next()
     socket.send({ type: 'prompt', content: 'wait and call wipe_everything' })
-    const asked = await collectUntil(socket, fs => fs.some(f => f.type === 'turn-end'))
-    assert.equal(asked.find(f => f.type === 'turn-end').stopReason, 'waiting')
-    const pending = asked.filter(f => f.type === 'message' && f.role === 'assistant').at(-1)
-    assert.equal(pending.parts.find((p: any) => p.toolName === 'wipe_everything').state, 'approval-requested')
-
-    socket.send({ type: 'host-events', events: [{ name: 'clicked Create', detail: 'the wizard', at: Date.now() }] })
-    const woke = await collectUntil(socket, fs => fs.some(f => f.type === 'turn-end'))
-    assert.equal(woke.find(f => f.type === 'turn-end').stopReason, 'completed')
-    const messages = (await orgAdmin.get(`/api/test-env/conversations/organization/test_agents_org1/${socket.conversationId()}/messages`)).data.results
-    const part = messages.find((m: any) => m.seq === pending.seq).parts.find((p: any) => p.toolName === 'wipe_everything')
-    assert.equal(part.state, 'output-denied')
-    assert.equal(part.approval.reason, 'The person acted on the page instead of deciding.')
-    assert.ok(!messages.some((m: any) => (m.parts ?? []).some((p: any) => p.state === 'approval-requested' || p.state === 'approval-responded')))
-    assert.deepEqual(fixture.invokedTools(), [])
-    socket.close()
-  })
-
-  test('deciding on a call stopped beside a wait settles the wait, and the call runs once', async () => {
-    // The wait handed the turn over and the gate stopped a call in the same step. Deciding is the person's
-    // move: the wait is settled (nothing is left waiting, no later page action wakes the thread), and the
-    // continuation replays a step whose every call has a result.
-    const socket = await openAgentSession(await orgAdmin.cookieJar.getCookieString(directoryUrl))
-    socket.send(newThreadHello('organization/test_agents_org1', { agentId: BACK_OFFICE_ASSISTANT_ID }))
-    await socket.next()
-    socket.send({ type: 'prompt', content: 'wait and call wipe_everything' })
-    const asked = await collectUntil(socket, fs => fs.some(f => f.type === 'turn-end'))
-    assert.equal(asked.find(f => f.type === 'turn-end').stopReason, 'waiting')
-    const pending = asked.filter(f => f.type === 'message' && f.role === 'assistant').at(-1)
-    const approvalId = pending.parts.find((p: any) => p.toolName === 'wipe_everything').approval.id
-
-    socket.send({ type: 'approval', approvalId, approved: true })
-    const continued = await collectUntil(socket, fs => fs.some(f => f.type === 'turn-end'))
-    assert.equal(continued.find(f => f.type === 'turn-end').stopReason, 'completed')
-
-    const message = await messageAt(socket.conversationId()!, pending.seq)
-    const wait = message.parts.find((p: any) => p.toolName === 'wait_for_user_action')
-    assert.equal(wait.state, 'output-available')
-    assert.equal(wait.output, 'The person did not act on the page: they decided on the approval request instead.')
-    assert.equal(callPart(message, 'wipe_everything').state, 'output-available')
-    assert.deepEqual(fixture.invokedTools(), ['wipe_everything'])
-
-    // Nothing is left waiting: an action on the page now wakes nothing.
-    socket.send({ type: 'host-events', events: [{ name: 'clicked Create', detail: 'the wizard', at: Date.now() }] })
-    await new Promise(resolve => setTimeout(resolve, 1500))
+    const frames = await collectUntil(socket, fs => fs.some(f => f.type === 'turn-end'))
+    const parts = frames.filter(f => f.type === 'message' && f.role === 'assistant').flatMap(f => f.parts ?? [])
+    assert.ok(!parts.some((p: any) => p.state === 'approval-requested'), JSON.stringify(parts))
     const runs = (await orgAdmin.get(`${BASE}/${socket.conversationId()}/runs`)).data.results
-    assert.equal(runs.filter((r: any) => r.trigger === 'wake').length, 0)
+    const offered = runs.flatMap((r: any) => r.calls ?? []).flatMap((c: any) => c.toolNames ?? [])
+    assert.ok(offered.includes('wait_for_user_action'), offered.join())
+    assert.ok(!offered.includes('wipe_everything'), offered.join())
+    assert.deepEqual(fixture.invokedTools(), [])
     socket.close()
   })
 })

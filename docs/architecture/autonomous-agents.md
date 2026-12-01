@@ -395,14 +395,15 @@ reviewer's denial of a grant is final in the chat too; the administrator keeps t
 allowlist, the servers and the tasks are edited directly. The service's other tools and page tools are not
 reviewed.
 
-The **personal assistant** has no routes and no reviewer (`personalAssistantTools`): every catalog call that is
-not read-only waits for the person, a write as much as a destructive one. It acts as the person, so a change it
-makes is theirs; in the page the convention is that the assistant prepares and the person saves, and approving
-each change keeps that convention for tools that save on the server. Its cards are rare: data-fair's MCP
-(openapi-mcp) marks every GET read-only, and its catalog is only the servers a deployment lists in
-`PERSONAL_ASSISTANTS`. An anonymous visitor is offered reads only, as nobody signed in can decide. The person
-deciding is the conversation's owner; for a configured agent the decider must also be allowed to instruct it
-(`canInstruct`), since approving borrows its identity.
+The **personal assistants** no longer reach the gate: they have no routes and no reviewer, and are offered
+read-only MCP tools only (`assistantReadOnlyTools`, see [MCP tools](./mcp-tools.md#6-catalog-mcp-tools-server-side)),
+none of the service tools that ask (planning, access requests), and page tools, which never ask. In the page the
+convention is that the assistant prepares and the person saves, and it now holds on the server too: nothing of
+theirs ever raises a card. What a turn reads follows what it offers, not the agent's kind: the system prompt's
+notes on approvals (`APPROVAL_NOTE`, `turnOffersApprovals`) and code_mode's description of pausing scripts, of
+direct-only tools and of files are left out of a turn that offers none, so an assistant's turn reads nothing written
+for autonomous agents. The person deciding a configured agent's card is the conversation's owner, who must also be
+allowed to instruct it (`canInstruct`), since approving borrows its identity.
 
 ### The reviewer in the gate
 
@@ -544,13 +545,13 @@ the conversion keeps such a call, and a call with no result is a 400 from the pr
 
 A **new message** from the person rejects every pending approval (`rejectPendingApprovals`, reason
 `PENDING_APPROVAL_SUPERSEDED`, and it settles approved calls of a superseded step the same way). So does a **wake**:
-when the model called `wait_for_user_action` and a gated tool in one step, the handover wins and the turn ends
+when the model called `wait_for_user_action` and a gated tool in one step (no longer possible for a new turn, see below), the handover wins and the turn ends
 `waiting` with the request beside it; the person acting on the page rejects it (`PENDING_APPROVAL_ACTED`) before the
 wait is settled. To the reviewer such a call is `undecided-by-person` among the earlier calls ("refused by nobody, it
 did not run"), never the reviewer's refusal: read as one, a judged portals run's relaunch was allowed as "asked again
 after the refusal", and ran without the card the person had said she would approve. And **the same call relaunched**
 (same tool, arguments equal as values) goes to a person again whatever the reviewer now says (`personAgain` on its
-record, `createReviewGate`): who is asked must not depend on how the reviewer happens to judge a relaunch. Two guards keep this true: a turn answering a message (`user` run) rejects pending approvals again when it starts, so a rejection cannot be lost to the asking turn's last writes; and `decideAndContinue` settles a wait handed over in the same step as the gated call with `WAIT_SUPERSEDED_BY_DECISION`. A pending approval is therefore always the conversation's latest step, so no undecided call can be
+record, `createReviewGate`): who is asked must not depend on how the reviewer happens to judge a relaunch. Two guards keep this true: a turn answering a message (`user` run) rejects pending approvals again when it starts, so a rejection cannot be lost to the asking turn's last writes; and `decideAndContinue` settles a wait handed over in the same step as the gated call with `WAIT_SUPERSEDED_BY_DECISION`. (Only an agent that works through its page has a wait, and the personal assistants raise no card any more: these two paths now serve conversations recorded before that, with a card still pending beside a wait.) A pending approval is therefore always the conversation's latest step, so no undecided call can be
 compacted away or approved out of order, and the compaction policy needs no guard for it.
 
 An approved call's result, settled on its original part by the next run, keeps `toolMetadata.truncated` when it was

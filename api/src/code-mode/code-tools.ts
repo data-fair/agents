@@ -203,7 +203,7 @@ export const codeFacingTools = (opts: { names: string[], fixed: ToolSet, page: R
     if (!base?.execute || !codeCallable(name, sourced?.tool ?? base, { person })) continue
     const execute = base.execute
     // Who decides this tool's calls when a person can: the reviewer first for a reviewed tool, the person for a tool
-    // asking by its own needsApproval (the personal assistant's writes).
+    // asking by its own needsApproval (the loop's own service tools; the personal assistant's MCP tools are read-only).
     const asksFirst = person && (sourced?.review || (sourced?.tool ?? base).needsApproval)
     out[name] = {
       ...base,

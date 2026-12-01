@@ -25,7 +25,8 @@ if (!Number.isInteger(port) || port <= 0) {
 }
 const fixture = await startMcpFixture(port)
 console.log(`dev MCP server listening on http://localhost:${port}/mcp`)
-console.log(`data-fair's stand-in (privateMcpUrl) on http://localhost:${port}/platform/mcp: list_road_closures, closure_stats and the exports, prefixed platform_`)
+console.log(`data-fair's stand-in (privateMcpUrl) on http://localhost:${port}/platform/mcp: list_road_closures, closure_stats, the exports and set_note, prefixed platform_`)
+console.log(`data-fair's datasets stand-in (the portal assistant's) on http://localhost:${port}/platform/datasets/mcp: list_road_closures, closure_stats and whoami, prefixed datasets_, and describe_dataset`)
 console.log('tools: echo, get_schema, ignored, list_road_closures, closure_stats (structuredContent: an object for a code_mode script, text for the model), import_table (takes a file), export_closures and export_my_profile (return a file link), set_note and delete_note (a write and a destructive call that do nothing, for the approval reviewer); files at /exports/')
 
 const stop = async (signal: string) => {

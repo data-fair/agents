@@ -66,8 +66,33 @@ export const FIXTURE_SKILLS = {
  * shadow a tool the same fixture serves at /mcp, which the built-in server would otherwise win.
  */
 export const PLATFORM_TOOL_PREFIX = 'platform_'
-export const PLATFORM_TOOLS = ['list_road_closures', 'closure_stats', 'export_closures', 'export_my_profile']
-const platformNamed = (text: string) => text.replace(new RegExp(`\\b(${PLATFORM_TOOLS.join('|')})\\b`, 'g'), `${PLATFORM_TOOL_PREFIX}$1`)
+/** Its reads, and `set_note`: a write, so a spec can see which of a built-in server's tools an agent is offered. */
+export const PLATFORM_TOOLS = ['list_road_closures', 'closure_stats', 'export_closures', 'export_my_profile', 'set_note']
+/**
+ * What the platform stand-in also says of its write, as data-fair's MCP does of its own: a section of its
+ * instructions and a skill naming `set_note` only, so a spec can see they are left out for a turn without it.
+ */
+export const PLATFORM_WRITE_GUIDE = {
+  section: '## Notes\n\nset_note records a note on a closure.',
+  skill: { uri: 'skill://fixture/notes/SKILL.md', name: 'notes', description: 'How to annotate a closure.', tools: 'set_note' as string | undefined, body: 'Call set_note with the note.' }
+}
+
+/**
+ * Under /platform/datasets/ it stands in for data-fair's datasets MCP, the portal assistant's built-in server
+ * (beside the platform server, as `/datasets/mcp` is beside `/mcp`): a couple of reads, renamed with this prefix,
+ * and `whoami`, which says whether the call carried a session. Plus `describe_dataset` under its own name, as the
+ * datasets MCP names it: the name of a page tool the assistants drop for it (superseded-page-tools.ts).
+ */
+export const DATASETS_TOOL_PREFIX = 'datasets_'
+export const DATASETS_TOOLS = ['list_road_closures', 'closure_stats', 'whoami']
+export const DATASETS_OWN_TOOLS = ['describe_dataset']
+
+/** Which stand-in a request reaches, by its path: its tools, their prefix and its skills' URI scheme. */
+interface StandIn { prefix: string, tools: string[], skills: string, ownTools?: string[] }
+const standInOf = (path: string | undefined): StandIn | undefined => path?.startsWith('/platform/datasets/')
+  ? { prefix: DATASETS_TOOL_PREFIX, tools: DATASETS_TOOLS, skills: 'skill://datasets/', ownTools: DATASETS_OWN_TOOLS }
+  : path?.startsWith('/platform/') ? { prefix: PLATFORM_TOOL_PREFIX, tools: PLATFORM_TOOLS, skills: 'skill://platform/' } : undefined
+const standInNamed = (standIn: StandIn, text: string) => text.replace(new RegExp(`\\b(${standIn.tools.join('|')})\\b`, 'g'), `${standIn.prefix}$1`)
 
 export interface McpFixture {
   port: number
@@ -101,14 +126,15 @@ export interface McpFixture {
 // constructed with `sessionIdGenerator: undefined` is shared across requests — unlike what
 // the brief's original one-transport-for-the-process-lifetime sketch assumed. See
 // node_modules/@modelcontextprotocol/sdk/dist/esm/server/webStandardStreamableHttp.js.
-const buildMcpServer = (record: (toolName: string) => void, headers: Record<string, string | string[] | undefined>, recordFileUrl: (url: string) => void, failSkillsList: () => boolean = () => false, skillsListDelay: () => number = () => 0, platform = false): McpServer => {
+const buildMcpServer = (record: (toolName: string) => void, headers: Record<string, string | string[] | undefined>, recordFileUrl: (url: string) => void, failSkillsList: () => boolean = () => false, skillsListDelay: () => number = () => 0, standIn?: StandIn): McpServer => {
+  const withWriteGuide = !!standIn?.tools.includes('set_note')
   const mcp = new McpServer({ name: 'fixture', version: '1.0.0' }, {
-    instructions: FIXTURE_INSTRUCTIONS,
+    instructions: withWriteGuide ? `${FIXTURE_INSTRUCTIONS}\n\n${standInNamed(standIn!, PLATFORM_WRITE_GUIDE.section)}` : FIXTURE_INSTRUCTIONS,
     capabilities: { resources: {}, extensions: { 'io.modelcontextprotocol/skills': {} } } as any
   })
   // the stand-in's skills are its own, as another server's would be: their own URIs, naming its tools as it serves them
-  const skills = Object.fromEntries(Object.entries(FIXTURE_SKILLS).map(([key, s]) => [key, platform
-    ? { ...s, uri: s.uri.replace('skill://fixture/', 'skill://platform/'), body: platformNamed(s.body), ...(s.tools ? { tools: platformNamed(s.tools) } : {}) }
+  const skills = Object.fromEntries(Object.entries({ ...FIXTURE_SKILLS, ...(withWriteGuide ? { notes: PLATFORM_WRITE_GUIDE.skill } : {}) }).map(([key, s]) => [key, standIn
+    ? { ...s, uri: s.uri.replace('skill://fixture/', standIn.skills), body: standInNamed(standIn, s.body), ...(s.tools ? { tools: standInNamed(standIn, s.tools) } : {}) }
     : s])) as typeof FIXTURE_SKILLS
   for (const s of Object.values(skills)) {
     mcp.registerResource(s.name, s.uri, { mimeType: 'text/markdown' }, async () => ({
@@ -126,7 +152,7 @@ const buildMcpServer = (record: (toolName: string) => void, headers: Record<stri
   mcp.server.setRequestHandler(z.object({ method: z.literal('skills/list'), params: z.any().optional() }), async () => {
     if (failSkillsList()) throw new Error('skills/list is broken on purpose')
     if (skillsListDelay()) await new Promise(resolve => setTimeout(resolve, skillsListDelay()))
-    return { skills: [skillEntry(skills.listed), skillEntry(skills.filed)] } as any
+    return { skills: [skillEntry(skills.listed), skillEntry(skills.filed), ...('notes' in skills ? [skillEntry((skills as any).notes)] : [])] } as any
   })
   mcp.server.setRequestHandler(z.object({ method: z.literal('skills/get'), params: z.object({ uri: z.string() }) }), async (req) => {
     const s = Object.values(skills).find(x => x.uri === req.params.uri)
@@ -411,10 +437,17 @@ const buildMcpServer = (record: (toolName: string) => void, headers: Record<stri
       }
     }
   )
-  if (platform) {
+  if (standIn?.ownTools?.includes('describe_dataset')) {
+    mcp.registerTool(
+      'describe_dataset',
+      { description: 'Describes a dataset', inputSchema: {}, annotations: { readOnlyHint: true } },
+      async () => { record('describe_dataset'); return { content: [{ type: 'text' as const, text: 'the datasets server describes the dataset' }] } }
+    )
+  }
+  if (standIn) {
     for (const [name, registered] of Object.entries((mcp as any)._registeredTools as Record<string, { update: (u: { name: string }) => void, remove: () => void }>)) {
-      if (PLATFORM_TOOLS.includes(name)) registered.update({ name: `${PLATFORM_TOOL_PREFIX}${name}` })
-      else registered.remove()
+      if (standIn.tools.includes(name)) registered.update({ name: `${standIn.prefix}${name}` })
+      else if (!standIn.ownTools?.includes(name)) registered.remove()
     }
   }
   return mcp
@@ -466,7 +499,7 @@ export const startMcpFixture = async (port: number): Promise<McpFixture> => {
     }
     lastHeaders = req.headers
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined })
-    const mcp = buildMcpServer(name => invoked.push(name), req.headers, url => fileUrls.push(url), () => failSkills, () => skillsDelay, req.url?.startsWith('/platform/'))
+    const mcp = buildMcpServer(name => invoked.push(name), req.headers, url => fileUrls.push(url), () => failSkills, () => skillsDelay, standInOf(req.url))
     // The body is read here, to count methods, and handed to the transport already parsed.
     const chunks: Buffer[] = []
     req.on('data', chunk => chunks.push(chunk))

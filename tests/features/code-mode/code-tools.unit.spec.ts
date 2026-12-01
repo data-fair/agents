@@ -231,7 +231,8 @@ test.describe('the trace of a script', () => {
     const declared = { type: 'object', properties: { count: { type: 'number' } } }
     assert.equal(codeOutputSchemaFor(declared), declared)
     const fixed: any = { export_closures: { tool: plain(async () => ''), server: 'dev', codeOutputSchema: codeOutputSchemaFor(undefined) } }
-    const description = String(createScriptTool(codeFacingTools({ names: ['export_closures'], fixed, page: {}, callPath: {}, trace: trace() })).description)
+    // a turn with files (a configured agent's): the description says how a script reads them
+    const description = String(createScriptTool(codeFacingTools({ names: ['export_closures'], fixed, page: {}, callPath: {}, trace: trace() }), { offer: { files: true } }).description)
     assert.match(description, /export_closures: \(input: \{[^}]*\}\) => Promise<ToolResult>;/)
     // Named once, declared in the tools' own block, not written out in every signature.
     const alias = description.slice(description.indexOf('type ToolResult = '), description.indexOf('declare const tools'))

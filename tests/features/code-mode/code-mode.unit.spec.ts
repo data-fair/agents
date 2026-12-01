@@ -7,7 +7,7 @@ import assert from 'node:assert/strict'
 import { tool, jsonSchema } from 'ai'
 import { CodeModeToolError } from '@ai-sdk/code-mode'
 import { createScriptTool } from '../../../api/src/code-mode/tool.ts'
-import { describeScriptTool, wrapScript, SCRIPT_RESULT_CHARS } from '../../../api/src/code-mode/operations.ts'
+import { describeScriptTool, directOnlyNames, wrapScript, SCRIPT_RESULT_CHARS } from '../../../api/src/code-mode/operations.ts'
 
 const echo = tool({
   description: 'Echoes a value',
@@ -159,8 +159,22 @@ test.describe('code_mode engine', () => {
     const t = createScriptTool({ echo })
     assert.match(String(t.description), /echo: \(input: \{/)
     assert.doesNotMatch(String(t.description), /Tool call examples/)
-    assert.match(String(t.description), /can only be called directly/)
     assert.equal(describeScriptTool('Head\n\nTool call examples:\n```ts\nx\n```'), describeScriptTool('Head'))
+  })
+
+  test('the description names only what the turn offers: direct-only tools, approvals, files', () => {
+    // A personal assistant's turn: no planning, no access request, no approval, no file
+    const bare = describeScriptTool('Head', { person: true, directOnly: directOnlyNames(['wait_for_user_action', 'read_skill', 'load_tools', 'code_mode', 'echo']) })
+    assert.match(bare, /wait_for_user_action and read_skill can only be called directly/)
+    for (const word of ['approval', 'plan_task', 'request_web_access', 'read_file', 'write_file']) assert.ok(!bare.includes(word), word)
+    // A configured agent's chat with an administrator
+    const full = describeScriptTool('Head', { person: true, approvals: true, files: true, directOnly: directOnlyNames(['request_web_access', 'plan_task', 'update_task', 'read_skill', 'echo']) })
+    assert.match(full, /request_web_access, plan_task, update_task and read_skill can only be called directly/)
+    assert.match(full, /pauses the script/)
+    assert.match(full, /read_file\(files\[0\]\.file_path\)/)
+    // A task run: a tool that needs approval cannot be called from a script, and the description says so
+    assert.match(describeScriptTool('Head', { approvals: true, directOnly: [] }), /^Tools that need approval can only be called directly\.$/m)
+    assert.doesNotMatch(describeScriptTool('Head'), /can only be called directly/)
   })
 })
 

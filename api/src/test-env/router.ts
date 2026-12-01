@@ -29,7 +29,7 @@ import { forgetAgentSessions } from '../nhi/service.ts'
 import { listScopeFiles, signScopeFileUrl, sweepFiles, removeTestOwnersFiles } from '../files/service.ts'
 import { isValidScope } from '../files/operations.ts'
 import { liveAgentSessions } from '../agent-session/service.ts'
-import { choosePlatformMcpUrl, forgetPlatformMcpUrlsOf } from '../mcp-servers/platform-url.ts'
+import { choosePlatformMcpUrl, chooseAssistantsMcpUrl, forgetPlatformMcpUrlsOf } from '../mcp-servers/platform-url.ts'
 import { choosePersonalAssistants, forgetPersonalAssistantsOf } from '../agent-session/personal-servers.ts'
 import { assertPersonalAssistantsConfig } from '../mcp-servers/operations.ts'
 
@@ -217,13 +217,16 @@ export const createTestEnvRouter = () => {
    * The personal assistants' servers for one account, in place of the deployment's `personalAssistants`
    * (`personalAssistants` absent or null: back to the deployment's). A spec that needs catalog servers on an
    * assistant names them here, after its reset (which forgets the choice), so it passes whichever servers the
-   * deployment gives the assistants.
+   * deployment gives the assistants. `platformMcpUrl` likewise chooses the address of their built-in server
+   * (data-fair's MCP, the datasets server beside it): a URL, null for none, absent for the deployment's.
    */
   router.post('/personal-assistants', async (req, res) => {
     const { owner, personalAssistants } = req.body ?? {}
     if (!owner?.type || !owner?.id) throw httpError(400, 'owner { type, id } is required')
     if (personalAssistants != null) assertPersonalAssistantsConfig(personalAssistants, config.mcpServers ?? [])
     choosePersonalAssistants(owner, personalAssistants ?? undefined)
+    // their built-in server's address (a URL, null for none; absent: the deployment's), as for a configured agent
+    chooseAssistantsMcpUrl(owner, req.body.platformMcpUrl)
     res.status(204).send()
   })
   // Make the per-conversation serialisation testable deterministically: with an in-process executor the

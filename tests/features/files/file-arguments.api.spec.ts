@@ -72,6 +72,7 @@ test.describe('File arguments', () => {
   test('the personal assistant (files off) is offered no tool that takes a file, and fetch_url has no saveAs', async () => {
     const { run } = await turnOverSocket(orgAdmin, { agentId: 'portal-assistant' }, 'hello')
     assert.ok(!offered(run).includes('import_table'), offered(run).join())
-    assert.ok(offered(run).includes('echo'), 'the rest of the catalog is offered')
+    // its reads are offered (its MCP tools are read-only: a write like echo never is)
+    assert.ok(offered(run).includes('list_road_closures'), 'the rest of the catalog is offered')
   })
 })

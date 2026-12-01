@@ -16,7 +16,7 @@ import {
   experimental_isCodeModeApprovalInterrupt as isCodeModeApprovalInterrupt,
   type CodeModeOptions
 } from '@ai-sdk/code-mode'
-import { CODE_MODE_POLICY, withoutPrototypeKeys, MAX_BRACKET_DEPTH, SCRIPT_ARGUMENT_DESCRIPTION, bracketDepth, bracketDepthMessage, WRAPPER_BYTES, wrapScript, renderScriptResult, scriptErrorMessage, describeScriptTool, PAUSED_SCRIPT_MAX_AGE_MS, SCRIPT_RESUME_FAILED_MESSAGE, scriptPauseTooLargeMessage, nameToolResultType, type CodeModePolicy } from './operations.ts'
+import { CODE_MODE_POLICY, withoutPrototypeKeys, MAX_BRACKET_DEPTH, SCRIPT_ARGUMENT_DESCRIPTION, bracketDepth, bracketDepthMessage, WRAPPER_BYTES, wrapScript, renderScriptResult, scriptErrorMessage, describeScriptTool, PAUSED_SCRIPT_MAX_AGE_MS, SCRIPT_RESUME_FAILED_MESSAGE, scriptPauseTooLargeMessage, nameToolResultType, type CodeModePolicy, type ScriptToolOffer } from './operations.ts'
 import { codeOutputSchemaFor } from '../mcp-servers/operations.ts'
 import { noScriptSpent, type ScriptPauses } from './code-tools.ts'
 import { LoopSignal } from '../conversations/operations.ts'
@@ -50,8 +50,10 @@ export class ScriptPausedError extends LoopSignal {
  * `reviewed`: the turn's writes pass the approval reviewer, whose time counts in the script's (describeScriptTool).
  * `pauses`: a person can decide in this turn (a chat): a call needing one pauses the script (the package's
  * interrupt mode), and a decided pause is resumed instead of run afresh.
+ * `offer`: what the turn offers that the description speaks of (ScriptToolOffer); unless said, its files are whether
+ * the script can call read_file, its approvals whether one of the script's tools asks.
  */
-export const createScriptTool = (tools: Record<string, Tool>, opts: { policy?: Partial<CodeModePolicy>, reviewed?: boolean, pauses?: ScriptPauses } = {}): Tool => {
+export const createScriptTool = (tools: Record<string, Tool>, opts: { policy?: Partial<CodeModePolicy>, reviewed?: boolean, pauses?: ScriptPauses, offer?: ScriptToolOffer } = {}): Tool => {
   const policy = { ...CODE_MODE_POLICY, ...opts.policy }
   const pauses = opts.pauses
   // The source limit is the model's: what wrapScript adds (the console, papaparse) is checked here, not counted there.
@@ -84,7 +86,7 @@ export const createScriptTool = (tools: Record<string, Tool>, opts: { policy?: P
     }
   }
   return tool({
-    description: describeScriptTool(nameToolResultType(inner.description, renderedToolResult), { reviewed: opts.reviewed, timeoutMs: policy.timeoutMs, person: !!pauses }),
+    description: describeScriptTool(nameToolResultType(inner.description, renderedToolResult), { files: 'read_file' in tools, approvals: Object.values(tools).some(t => !!t.needsApproval), ...opts.offer, reviewed: opts.reviewed, timeoutMs: policy.timeoutMs, person: !!pauses }),
     // The package's own input, `{ js }`, with our description of it (SCRIPT_ARGUMENT_DESCRIPTION).
     inputSchema: jsonSchema<{ js: string }>({
       type: 'object',

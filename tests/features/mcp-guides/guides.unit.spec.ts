@@ -2,7 +2,7 @@
 import { test } from 'playwright/test'
 import assert from 'node:assert/strict'
 import { resolveSkillUri, readServerSkill } from '../../../api/src/mcp-servers/skills-client.ts'
-import { skillsFromList, boundGuide, visibleSkills, renderGuidesBlock, skillEnvelope, GUIDE_LIMITS } from '../../../api/src/mcp-servers/guides.ts'
+import { skillsFromList, boundGuide, visibleSkills, guideForTools, renderGuidesBlock, skillEnvelope, GUIDE_LIMITS } from '../../../api/src/mcp-servers/guides.ts'
 
 test.describe('skills/list parsing', () => {
   test('reads name, description, uri and metadata.tools; skips malformed entries', () => {
@@ -52,6 +52,35 @@ test.describe('toolFilter', () => {
   ]
   test('a skill whose every tool was filtered out is hidden; one naming no tools stays', () => {
     assert.deepEqual(visibleSkills(skills, name => name === 't2').map(s => s.name), ['a', 'c'])
+  })
+})
+
+test.describe('a guide cut to the tools a turn was given', () => {
+  const serverTools = ['portals_list_reuses', 'portals_update_reuse', 'portals_publish_reuse', 'portals_get_page', 'portals_create_page']
+  const reads = new Set(['portals_list_reuses', 'portals_get_page'])
+  const guide = {
+    server: 'data-fair',
+    instructions: 'Portals and their content.\n\n## Reuses\n\nportals_update_reuse edits the draft, portals_publish_reuse puts it live.\n\n## Pages\n\nportals_get_page reads a page; portals_create_page creates one.\n\n## Images\n\nImages are uploaded by the person.',
+    skills: [
+      { name: 'publish', description: '', uri: 'skill://s/publish/SKILL.md', tools: ['portals_publish_reuse'] },
+      { name: 'read', description: '', uri: 'skill://s/read/SKILL.md', tools: ['portals_get_page', 'portals_create_page'] },
+      { name: 'general', description: '', uri: 'skill://s/general/SKILL.md' }
+    ]
+  }
+  test('a section naming only tools it was not given is left out; one naming a tool it has, or none, stays', () => {
+    const cut = guideForTools(guide, serverTools, name => reads.has(name))
+    assert.equal(cut.instructions, 'Portals and their content.\n\n## Pages\n\nportals_get_page reads a page; portals_create_page creates one.\n\n## Images\n\nImages are uploaded by the person.')
+  })
+  test('a skill naming only tools it was not given is hidden', () => {
+    assert.deepEqual(guideForTools(guide, serverTools, name => reads.has(name)).skills.map(s => s.name), ['read', 'general'])
+  })
+  test('a name is matched whole, not as part of a longer one', () => {
+    const cut = guideForTools({ server: 's', instructions: '## A\n\nset_note_draft is a page word.', skills: [] }, ['set_note'], () => false)
+    assert.equal(cut.instructions, '## A\n\nset_note_draft is a page word.')
+  })
+  test('instructions naming only absent tools are left out whole', () => {
+    const cut = guideForTools({ server: 's', instructions: 'Use set_note to annotate.', skills: [] }, ['set_note', 'get_note'], name => name === 'get_note')
+    assert.equal(cut.instructions, undefined)
   })
 })
 

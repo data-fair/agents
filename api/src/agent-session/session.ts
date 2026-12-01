@@ -14,6 +14,7 @@
 import { nanoid } from 'nanoid'
 import type { BrowserToolDescriptor, PageSkillDescriptor, ClientMessage, ServerMessage } from '@agents/shared/agent-session-protocol'
 import { HostEventStore } from './host-events.ts'
+import { withoutSuperseded } from './superseded-page-tools.ts'
 
 /**
  * A socket's sender that can hold back what the turn broadcasts while a page is being caught up.
@@ -139,10 +140,19 @@ export interface AgentSession {
    * end is the only thing that could have answered.
    */
   callBrowserTool: (name: string, input: unknown) => Promise<unknown>
-  /** The page's current contextual tools. Replaced wholesale by `tools-changed`. */
+  /**
+   * The page's current contextual tools. Replaced wholesale by `tools-changed`. Without the page reads an MCP
+   * read supersedes (./superseded-page-tools.ts), unless `keepPageReads` said the turn has no such server.
+   */
   tools: () => BrowserToolDescriptor[]
-  /** The page's skills, declared with its tools and replaced with them. */
+  /** The page's skills, declared with its tools and replaced with them; superseded ones as for `tools`. */
   skills: () => PageSkillDescriptor[]
+  /**
+   * Whether the coming turns keep the page's reads that data-fair's MCP supersedes: set by the turn, true when it
+   * reads no built-in server (the portal assistant off a portal, an unreachable server), so the page's own reads
+   * are its data tools. False until said.
+   */
+  keepPageReads: (keep: boolean) => void
   attached: () => boolean
   /** Fail everything in flight. Called when the socket closes. */
   close: (reason: string) => void
@@ -168,8 +178,11 @@ export function createAgentSession (options: AgentSessionOptions): AgentSession 
   // NEXT TURN rather than on the next page load. No answer is no consent.
   let reviewConsent = false
   let boundTo: string | undefined
+  // As the page declared them; superseded reads are dropped when read (keepPageReads).
   let tools: BrowserToolDescriptor[] = []
   let skills: PageSkillDescriptor[] = []
+  let pageReadsKept = false
+  const current = () => pageReadsKept ? { tools, skills } : withoutSuperseded(tools, skills)
   let attached = false
   let closed: string | undefined
   const pending = new Map<string, PendingCall>()
@@ -225,8 +238,9 @@ export function createAgentSession (options: AgentSessionOptions): AgentSession 
     send,
     hostEvents,
     chatFactKeys,
-    tools: () => [...tools],
-    skills: () => [...skills],
+    tools: () => [...current().tools],
+    skills: () => [...current().skills],
+    keepPageReads: (keep: boolean) => { pageReadsKept = keep },
     attached: () => attached,
     sessionCookie: () => options.sessionCookie,
     siteUrl: () => options.siteUrl,
@@ -253,6 +267,8 @@ export function createAgentSession (options: AgentSessionOptions): AgentSession 
           if (!message.conversationId || message.conversationId !== boundTo) hostEvents.clearPending()
           return bind(message.conversationId)
         case 'tools-changed':
+          // The page reads that duplicate an MCP read are dropped by tools() and skills(), so every reader of them
+          // (the model loop, code mode, the approval gate) sees the page without them.
           tools = message.tools
           skills = message.skills ?? []
           return
@@ -304,7 +320,7 @@ export function createAgentSession (options: AgentSessionOptions): AgentSession 
       // Only what the page actually advertises. A model that invents a tool name, or a tool that was
       // removed by a navigation between the model's decision and this call, must fail here rather than
       // be sent to a browser that will never answer.
-      if (!tools.some(tool => tool.name === name)) {
+      if (!current().tools.some(tool => tool.name === name)) {
         throw new Error(`the page does not offer a tool named ${name}`)
       }
       const callId = nanoid()

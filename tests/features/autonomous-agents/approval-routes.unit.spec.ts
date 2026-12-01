@@ -6,7 +6,7 @@ import { test } from 'playwright/test'
 import assert from 'node:assert/strict'
 import { tool, jsonSchema } from 'ai'
 import { routeFor, DEFAULT_APPROVAL_ROUTES } from '../../../shared/approval-policy.ts'
-import { applyApprovalPolicy, classifyTool, personalAssistantTools, unattended } from '../../../api/src/conversations/approval-policy.ts'
+import { applyApprovalPolicy, classifyTool, unattended } from '../../../api/src/conversations/approval-policy.ts'
 
 const t = () => tool({ description: 'x', inputSchema: jsonSchema({ type: 'object', properties: {} }), execute: async () => 'ok' })
 
@@ -54,25 +54,5 @@ test.describe('classifyTool', () => {
     // Most hand-written servers declare nothing: treating that as read-only would leave the common case ungated.
     assert.equal(classifyTool(undefined), 'write')
     assert.equal(classifyTool({}), 'write')
-  })
-})
-
-test.describe('personalAssistantTools', () => {
-  const tools = {
-    read: { tool: t(), server: 's', annotations: { readOnlyHint: true } },
-    write: { tool: t(), server: 's' },
-    wipe: { tool: t(), server: 's', annotations: { destructiveHint: true } }
-  }
-
-  test('everything but a read waits for the person: the assistant acts for them, so they approve each change', () => {
-    const gated = personalAssistantTools(tools, { anonymous: false })
-    assert.deepEqual(Object.keys(gated), ['read', 'write', 'wipe'])
-    assert.equal(gated.read.tool.needsApproval, undefined)
-    assert.equal(gated.write.tool.needsApproval, true)
-    assert.equal(gated.wipe.tool.needsApproval, true)
-  })
-
-  test('an anonymous visitor is offered reads only: nobody signed in can decide on a card', () => {
-    assert.deepEqual(Object.keys(personalAssistantTools(tools, { anonymous: true })), ['read'])
   })
 })
