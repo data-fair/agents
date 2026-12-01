@@ -145,7 +145,12 @@ export class AgentsMongo {
         // The admin review list: one account's consented threads, newest activity first.
         'review-keys': [{ 'owner.type': 1, 'owner.id': 1, consentedToReview: 1, lastMessageAt: -1 }, {}],
         // The archive sweep, which runs daily over the whole collection and would otherwise scan it.
-        'archive-keys': [{ archivedAt: 1, lastMessageAt: 1 }, {}]
+        'archive-keys': [{ archivedAt: 1, lastMessageAt: 1 }, {}],
+        // One ACTIVE continuation of a task run per person: the backstop of continueRun against concurrent calls.
+        // An archived one (archivedAt set) no longer collides, so the person may continue the run again after deleting it.
+        'from-run-active-keys': [{ fromRunId: 1, userId: 1, archivedAt: 1 }, { unique: true, partialFilterExpression: { fromRunId: { $exists: true } } }],
+        // DROPPED (null drops it at startup when present): the first version, which counted archived threads too.
+        'from-run-keys': null
       },
       messages: {
         // The read path: one conversation's messages in order. Unique so a duplicate seq

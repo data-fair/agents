@@ -19,6 +19,8 @@ import type { MessagePart } from '@agents/shared/message-parts'
 import { PENDING_APPROVAL_SUPERSEDED, PENDING_APPROVAL_ACTED } from '@agents/shared/approval-cancel'
 import { withheldErrorText, webhookIndexOf, WITHHELD_RESULT, WITHHELD_LATE_RESULT, type TripRecord } from '../tripwire/operations.ts'
 import { replaceWebhookPayload } from '../tasks/operations.ts'
+import { markRunHandled } from '../tasks/service.ts'
+import { runAsMessages } from '../tasks/run-messages.ts'
 import { canInstruct, type InstructableAgent } from '../autonomous-agents/operations.ts'
 import type { SessionStateAuthenticated } from '@data-fair/lib-common-types/session/index.js'
 import { getAutonomousAgent, assertOrganizationOwner, assertCanOwnAgent } from '../autonomous-agents/service.ts'
@@ -815,4 +817,41 @@ export const saveCompaction = async (
     { id: conversationId },
     { $set: { compaction: { ...compaction, createdAt: new Date().toISOString() } } }
   )
+}
+
+/**
+ * Continue a task run as the person's own conversation: its two messages (the task's prompt, what the agent
+ * produced) seed a thread the person then talks in. One conversation per run and person: a second call answers
+ * the same one. The caller has checked the person is an organization admin of the owner.
+ *
+ * `fromRunId` is written LAST: the unique { fromRunId, userId } index then makes a concurrent call lose after
+ * seeding its own copy, which it removes, and the winner is never seen half-seeded.
+ */
+export const continueRun = async (
+  owner: AccountKeys,
+  runId: string,
+  session: SessionStateAuthenticated,
+  siteUrl?: string
+): Promise<{ conversation: Conversation, created: boolean }> => {
+  const run = await mongo.runs.findOne({ id: runId, kind: 'task', 'owner.type': owner.type, 'owner.id': owner.id }, { projection: { _id: 0 } })
+  if (!run) throw httpError(404, 'unknown run')
+  const existing = async () => mongo.conversations.findOne({ fromRunId: run.id, userId: session.user.id, archivedAt: { $exists: false } }, { projection: { _id: 0 } })
+  const found = await existing()
+  if (found) return { conversation: found, created: false }
+
+  const conversation = await createConversation(owner, run.agentId, { kind: 'person', session }, run.taskTitle, siteUrl)
+  for (const message of runAsMessages(run)) {
+    await appendMessage(conversation, { role: message.role, parts: message.parts, ...(message.runId ? { runId: message.runId } : {}) })
+  }
+  try {
+    await mongo.conversations.updateOne({ id: conversation.id }, { $set: { fromRunId: run.id } })
+  } catch (err: any) {
+    if (err?.code !== 11000) throw err
+    await purgeConversation(conversation.id)
+    const winner = await existing()
+    if (!winner) throw err
+    return { conversation: winner, created: false }
+  }
+  await markRunHandled(run.id, 'continued', { id: session.user.id, name: session.user.name })
+  return { conversation: await requireConversation(owner, conversation.id), created: true }
 }

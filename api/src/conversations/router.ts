@@ -7,11 +7,11 @@
 import { isAuditedAgentId } from '@agents/shared/agent-audit'
 import { Router } from 'express'
 import mongo from '#mongo'
-import { type AccountKeys, httpError, reqSessionAuthenticated } from '@data-fair/lib-express'
+import { type AccountKeys, httpError, reqOrigin, reqSessionAuthenticated } from '@data-fair/lib-express'
 import log from '@data-fair/lib-node/log.js'
 import { ownerLogFields } from '../log-fields.ts'
-import { getAutonomousAgent } from '../autonomous-agents/service.ts'
-import { assertMayStartConversation, assertOwnsConversation, requireAutonomousAgent, requireConversation, archiveConversation, purgeConversation, talkRefusal } from './service.ts'
+import { getAutonomousAgent, reqAgentOwner } from '../autonomous-agents/service.ts'
+import { assertMayStartConversation, assertOwnsConversation, requireAutonomousAgent, requireConversation, continueRun, archiveConversation, purgeConversation, talkRefusal } from './service.ts'
 import { abortRunsOfConversation } from './live-runs.ts'
 import { withinRetention } from '../retention.ts'
 import { BACK_OFFICE_ASSISTANT_ID, isPersonalAgentId, personalAgentTitle } from '../agent-session/personal-agent.ts'
@@ -110,6 +110,16 @@ router.get('/:type/:id/agents', async (req, res, next) => {
  * personal account), and it must not be asked, because a conversation whose agent was deleted or
  * whose grant was revoked is no longer the caller's to see.
  */
+// An organization admin of the owner continues a task run in a conversation of their own (the same gate as the
+// run routes: a department admin is refused). 201 when created, 200 when the person already had it.
+router.post('/:type/:id/from-run/:runId', async (req, res, next) => {
+  try {
+    const { owner, session } = reqAgentOwner(req, 'admin')
+    const { conversation, created } = await continueRun(owner, String(req.params.runId), session, reqOrigin(req, { optional: true }))
+    res.status(created ? 201 : 200).json(conversation)
+  } catch (err) { next(err) }
+})
+
 /** How many threads the chat's history lists, newest first. */
 const HISTORY_LIMIT = 50
 
