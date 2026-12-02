@@ -4,12 +4,11 @@
 
 import { expect, type Page } from '@playwright/test'
 import { test } from '../../fixtures/login.ts'
-import { axiosAuth, clean, superAdmin } from '../../support/axios.ts'
+import { clean, superAdmin } from '../../support/axios.ts'
 import { putMockSettings } from '../../support/settings.ts'
 import { exampleFields } from '../../../ui/src/utils/autonomous-agent-examples.ts'
 
 const admin = await superAdmin
-const orgAdmin = await axiosAuth('test_agents_org1_admin', { org: 'test_agents_org1' })
 
 // The unified chat's composer. The wrapper carries the test id; v-textarea with auto-grow renders a
 // second aria-hidden sizer textarea beside the real control.
@@ -345,7 +344,7 @@ test.describe('Autonomous agent chat', () => {
   // A listed instructor who is NOT an admin posting in this chat: agent-page.e2e.spec.ts.
 })
 
-test.describe('Agent switcher and conversation history', () => {
+test.describe('Conversation history of an agent\'s chat', () => {
   let agentId: string
 
   test.beforeEach(async () => {
@@ -361,20 +360,16 @@ test.describe('Agent switcher and conversation history', () => {
   // The account's own admin, not the superadmin: quota roles are resolved against the ACTIVE account,
   // so a superadmin in admin mode on someone else's org counts as `external` and the personal
   // assistant is (correctly) not offered there.
-  const openBackOfficeChat = async (goToWithAuth: any) =>
-    await goToWithAuth(`/agents/organization/test_agents_org1/chat?agentId=${agentId}&agents=1`, 'test_agents_org1_admin', { org: 'test_agents_org1' })
+  const openAgentChat = async (goToWithAuth: any) =>
+    await goToWithAuth(`/agents/organization/test_agents_org1/chat?agentId=${agentId}`, 'test_agents_org1_admin', { org: 'test_agents_org1' })
 
   test('a new conversation starts empty, threads are listed and resuming one restores it', async ({ page, goToWithAuth }) => {
-    await openBackOfficeChat(goToWithAuth)
-    // The picker is the proof the agents list came back with more than the agent named in the url:
-    // it renders only when there is a choice, and the personal assistant is the other entry.
-    await expect(page.getByTestId('agent-chat-agent-picker')).toBeVisible({ timeout: 20000 })
-
+    await openAgentChat(goToWithAuth)
     await fillAndSend(page, 'hello')
     await expect(page.getByTestId('agent-chat-transcript')).toContainText('world', { timeout: 15000 })
 
     // A fresh conversation must not show the first one's messages.
-    await page.getByTestId('agent-chat-new-conversation').click()
+    await page.getByTestId('agent-chat-reset').click()
     await expect(page.getByTestId('agent-chat-transcript')).toHaveCount(0)
 
     await fillAndSend(page, 'hello')
@@ -388,68 +383,32 @@ test.describe('Agent switcher and conversation history', () => {
     await expect(page.getByTestId('agent-chat-transcript')).toContainText('world', { timeout: 15000 })
   })
 
-  test('switching agent starts a new conversation with it, earlier ones are in the history, and the first message goes to THAT agent', async ({ page, goToWithAuth }) => {
-    await openBackOfficeChat(goToWithAuth)
-    await expect(page.getByTestId('agent-chat-agent-picker')).toBeVisible({ timeout: 20000 })
+  test('the history lists this agent\'s threads, the back office\'s lists the assistants\'', async ({ page, goToWithAuth }) => {
+    const openBackOffice = async () => await goToWithAuth('/agents/organization/test_agents_org1/chat?agentId=back-office-assistant', 'test_agents_org1_admin', { org: 'test_agents_org1' })
+    await openBackOffice()
     await fillAndSend(page, 'hello')
     await expect(page.getByTestId('agent-chat-transcript')).toContainText('world', { timeout: 15000 })
 
-    const pick = async (name: string) => {
-      // The previous menu's content must be gone before reopening: clicking through its closing
-      // transition aims at a list item that is about to be detached.
-      await expect(page.getByTestId('agent-chat-agent-option')).toHaveCount(0)
-      await page.getByTestId('agent-chat-agent-picker').click()
-      await page.getByTestId('agent-chat-agent-option').filter({ hasText: name }).click()
-    }
-
-    await pick('Back-office assistant')
-    await expect(page.getByTestId('agent-chat-transcript')).toHaveCount(0)
-    await expect(page.getByTestId('agent-chat-agent-picker')).toContainText('Back-office assistant')
-
-    // Back to the autonomous agent: a new conversation, as picking a project or a GPT does elsewhere.
-    await pick('History agent')
-    await expect(page.getByTestId('agent-chat-agent-picker')).toContainText('History agent')
-    await expect(page.getByTestId('agent-chat-transcript')).toHaveCount(0)
-    // Its earlier conversation is one click away, in the history.
+    await openAgentChat(goToWithAuth)
+    await fillAndSend(page, 'hello')
+    await expect(page.getByTestId('agent-chat-transcript')).toContainText('world', { timeout: 15000 })
     await page.getByTestId('agent-chat-history').click()
-    await page.getByTestId('agent-chat-conversation').filter({ hasText: 'History agent' }).click()
-    await expect(page.getByTestId('agent-chat-transcript')).toContainText('world', { timeout: 15000 })
+    await expect(page.getByTestId('agent-chat-conversation')).toHaveCount(1)
+    await page.keyboard.press('Escape')
 
-    // The switch leaves nothing bound until the first send creates the thread. A stale binding sent that
-    // message into the previous agent's thread instead.
-    await pick('Back-office assistant')
+    // The back-office chat opens a new thread with its assistant, not the agent's conversation the tab
+    // was in, and its history has the assistant's thread only.
+    await openBackOffice()
+    await page.getByTestId('agent-chat-input').waitFor({ state: 'visible', timeout: 20000 })
     await expect(page.getByTestId('agent-chat-transcript')).toHaveCount(0)
-    await fillAndSend(page, 'hello')
-    await expect(page.getByTestId('agent-chat-transcript')).toContainText('world', { timeout: 15000 })
-
-    const threadsOf = async (id: string) => (await orgAdmin.get(`/api/conversations/organization/test_agents_org1?agentId=${id}`)).data.results
-    expect((await threadsOf('back-office-assistant')).length).toBe(1)
-    const [agentThread] = await threadsOf(agentId)
-    const agentMessages = (await orgAdmin.get(`/api/test-env/conversations/organization/test_agents_org1/${agentThread.id}/messages`)).data.results
-    expect(agentMessages.filter((m: any) => m.role === 'user')).toHaveLength(1)
-  })
-
-  test('a back office that names no agent reopens the last conversation, whatever agent it was with', async ({ page, goToWithAuth }) => {
-    // The data-fair back office embeds the chat without an agent: a reload used to open an empty thread
-    // with the back-office assistant even when the person had just been talking to an autonomous agent.
-    const openUnnamed = async () => await goToWithAuth('/agents/organization/test_agents_org1/chat?agents=1', 'test_agents_org1_admin', { org: 'test_agents_org1' })
-    await openUnnamed()
-    await expect(page.getByTestId('agent-chat-agent-picker')).toContainText('Back-office assistant', { timeout: 20000 })
-    await page.getByTestId('agent-chat-agent-picker').click()
-    await page.getByTestId('agent-chat-agent-option').filter({ hasText: 'History agent' }).click()
-    await fillAndSend(page, 'hello')
-    await expect(page.getByTestId('agent-chat-transcript')).toContainText('world', { timeout: 15000 })
-
-    await openUnnamed()
-    await expect(page.getByTestId('agent-chat-agent-picker')).toContainText('History agent', { timeout: 20000 })
-    await expect(page.getByTestId('agent-chat-transcript')).toContainText('world', { timeout: 15000 })
+    await page.getByTestId('agent-chat-history').click()
+    await expect(page.getByTestId('agent-chat-conversation')).toHaveCount(1)
   })
 
   test('a reopened conversation shows its latest exchange', async ({ page, goToWithAuth }) => {
     await page.setViewportSize({ width: 600, height: 500 })
-    const openUnnamed = async () => await goToWithAuth('/agents/organization/test_agents_org1/chat?agents=1', 'test_agents_org1_admin', { org: 'test_agents_org1' })
-    await openBackOfficeChat(goToWithAuth)
-    await expect(page.getByTestId('agent-chat-agent-picker')).toBeVisible({ timeout: 20000 })
+    await openAgentChat(goToWithAuth)
+    await page.getByTestId('agent-chat-input').waitFor({ state: 'visible', timeout: 20000 })
     for (const answers of [1, 2, 3]) {
       await fillAndSend(page, 'long answer')
       await expect(page.getByTestId('agent-chat-transcript').getByText('deliberately long answer', { exact: false })).toHaveCount(answers, { timeout: 15000 })
@@ -458,7 +417,7 @@ test.describe('Agent switcher and conversation history', () => {
     await fillAndSend(page, 'hello')
     await expect(page.getByTestId('agent-chat-transcript')).toContainText('world', { timeout: 15000 })
 
-    await openUnnamed()
+    await openAgentChat(goToWithAuth)
     const transcript = page.getByTestId('agent-chat-transcript')
     await expect(transcript).toContainText('world', { timeout: 15000 })
     // Long enough to scroll, and opened at its bottom rather than its top.

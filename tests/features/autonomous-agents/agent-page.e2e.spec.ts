@@ -298,8 +298,8 @@ test.describe('Autonomous agent page', () => {
     await expect(page.getByTestId('chat-panel-notice')).toContainText('open the chat panel', { timeout: 20000 })
     await expect(page.getByRole('textbox', { name: 'Name' })).toHaveCount(0)
 
-    // The chat the panel loads, with this agent picked.
-    await page.goto(`/agents/organization/test_agents_org1/chat?agentId=${agentId}&agents=1`)
+    // The chat bound to this agent.
+    await page.goto(`/agents/organization/test_agents_org1/chat?agentId=${agentId}`)
     await page.getByTestId('agent-chat-input').waitFor({ state: 'visible', timeout: 20000 })
     await expect(page.getByTestId('agent-chat-error')).toBeHidden()
     await page.getByTestId('agent-chat-input').locator('textarea:not([aria-hidden="true"])').fill('hello')

@@ -4,8 +4,9 @@
       :is-admin="debugEnabled"
       :title="chatTitle"
       :agent-id="agentId"
+      :conversation-id="conversationId || undefined"
       :narrow-viewport="narrowViewport"
-      :multi-agent="multiAgent"
+      :back-office="backOffice"
       :account-type="accountType"
       :account-id="accountId"
     />
@@ -32,12 +33,14 @@ const chatTitle = useStringSearchParam('title')
 // instruction problem, since it needed no host application at all. An unknown id is refused by the
 // server rather than resolved here.
 const agentId = useStringSearchParam('agentId')
+// One of the person's threads with that agent; the server refuses one that is not theirs.
+const conversationId = useStringSearchParam('conversationId')
 
-// The back-office asks for the switcher; the front-office does not and keeps the mono-agent shape.
-// A query parameter rather than a route of its own, because the two are the same chat: same socket,
-// same transcript, same composer — only the window's chrome differs.
+// `?agents=1` is what the embeddable components of earlier versions add in the back office. It no
+// longer offers other agents: it only says which personal assistant answers when none is named, so a
+// host not yet naming `back-office-assistant` keeps it.
 const agentsParam = useStringSearchParam('agents')
-const multiAgent = computed(() => agentsParam.value === '1' || agentsParam.value === 'true')
+const backOffice = computed(() => agentsParam.value === '1' || agentsParam.value === 'true')
 
 const narrowViewport = ref(window.innerWidth < 500)
 onMounted(() => {

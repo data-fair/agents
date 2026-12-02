@@ -7,17 +7,13 @@
       :is-admin="isAdmin"
       :title="chatTitle"
       :elevated="headerElevated"
-      :agents="agents"
-      :agent-picker-enabled="multiAgent"
-      :active-agent-id="chat.activeAgentId.value"
+      :avatar-url="agentAvatarUrl"
       :conversations="conversations"
       :active-conversation-id="chat.conversationId.value"
       :history-enabled="signedIn"
       @show-debug="showDebugDialog = true"
       @reset="handleReset"
-      @select-agent="handleSelectAgent"
       @select-conversation="handleSelectConversation"
-      @new-conversation="handleNewConversation"
     />
 
     <!-- Not dismissible: it states a standing fact about every message sent here (shared/agent-audit.ts).
@@ -81,6 +77,7 @@
       :action-visible-prompt="actionVisiblePrompt"
       mermaid-enabled
       :agent-path="agentPath"
+      :avatar-url="agentAvatarUrl"
       @navigate="url => sendDFrameMessage({ type: 'navigate', url })"
       @fix-mermaid="handleFixMermaid"
       @mermaid-error="handleMermaidError"
@@ -226,6 +223,8 @@ fr:
   displaced: Cette conversation se poursuit dans un autre onglet.
   continueHere: Continuer ici
   thisAgent: cet agent
+  portalAssistant: l'assistant du portail
+  backOfficeAssistant: l'assistant du back-office
 en:
   auditedShort: Conversation not private
   details: Details
@@ -247,6 +246,8 @@ en:
   displaced: This conversation continues in another tab.
   continueHere: Continue here
   thisAgent: this agent
+  portalAssistant: the portal assistant
+  backOfficeAssistant: the back-office assistant
 </i18n>
 
 <script lang="ts" setup>
@@ -270,7 +271,7 @@ import AgentChatDebugDialog from './agent-chat/AgentChatDebugDialog.vue'
 import ReviewConsentSheet from './agent-chat/ReviewConsentSheet.vue'
 import AgentMemoryDialog from './AgentMemoryDialog.vue'
 import { canSendNow } from '~/composables/chat-send'
-import type { AgentOption, ConversationSummary } from '~/utils/chat-agents'
+import type { ConversationSummary } from '~/utils/chat-agents'
 import { $apiPath, $fetch } from '~/context'
 
 const props = defineProps<{
@@ -278,21 +279,28 @@ const props = defineProps<{
   title?: string
   /**
    * Which agent to talk to: a personal assistant (`portal-assistant`, `back-office-assistant`) or a
-   * configured agent's id. Unset: the back-office assistant in back-office mode, the portal one otherwise.
+   * configured agent's id. Unset: the back-office assistant when `backOffice`, the portal one otherwise.
    * The server resolves its persona and instructions.
    */
   agentId?: string
+  /** The conversation to open, one of the person's threads with this agent (an agent's page opens the
+   * one picked in its list). Unset: the tab's own conversation with the agent, else a new one. */
+  conversationId?: string
+  /** The agent's avatar, in the header and beside its answers. Unset: the configured agent's own, read
+   * with its title; the robot icon for a personal assistant. */
+  avatarUrl?: string
   narrowViewport?: boolean
   initialMessages?: ChatMessage[]
   accountType: string
   accountId: string
-  /**
-   * Back-office mode: offer the agent switcher and the person's conversation history.
-   *
-   * The host sets it (the embeddable components carry an `agents` prop that lands here as a query
-   * parameter). Front-office embeds leave it off and stay exactly as they were: one agent, one thread.
-   */
-  multiAgent?: boolean
+  /** Which personal assistant answers when no agent is named: the back-office one, not the portal's. */
+  backOffice?: boolean
+}>()
+
+const emit = defineEmits<{
+  /** The conversation the chat is bound to, when a thread starts or another is opened; undefined when
+   * the chat leaves it for a new one (nothing exists until its first message). */
+  conversation: [id: string | undefined]
 }>()
 
 // Initial configuration written by the host page (drawer/menu) before this iframe
@@ -308,8 +316,7 @@ const session = useSession()
  * The name of the agent this chat was opened on, read from the server.
  *
  * Without it a page pointed at an autonomous agent still says "Assistant": the header had only the
- * host's window title, and the back-office picker's titles come from a list only the multi-agent mode
- * loads. The title is not merely cosmetic — it is how a person confirms WHICH agent answered.
+ * host's window title. The title is not merely cosmetic — it is how a person confirms WHICH agent answered.
  *
  * Precedence stays host-first (`initConfig.title`, then `?title=`), because a host that named its
  * window meant it; only when nobody named it does the agent name the chat.
@@ -317,10 +324,8 @@ const session = useSession()
 const resolvedAgentTitle = ref<string | null>(null)
 // `||`, not `??`: the page's search-param helper yields '' when the parameter is absent, so a nullish
 // check would stop at an empty host title and never reach the agent's name.
-const chatTitle = computed(() => {
-  const named = initConfig?.title?.trim() || props.title?.trim()
-  return named || resolvedAgentTitle.value || t('defaultTitle')
-})
+const hostTitle = computed(() => initConfig?.title?.trim() || props.title?.trim())
+const chatTitle = computed(() => hostTitle.value || resolvedAgentTitle.value || t('defaultTitle'))
 
 /**
  * Facts about this surface, in ENGLISH and not through i18n.
@@ -381,13 +386,12 @@ const chat = useSessionChat({
   // talked to the personal assistant whatever agent its host had named.
   // Unnamed (the page passes `''` without `?agentId=`), the office decides which personal assistant: the
   // host cannot, as the back office is a path on the main portal's domain.
-  agentId: props.agentId || initConfig?.agentId || (props.multiAgent ? BACK_OFFICE_ASSISTANT_ID : PORTAL_ASSISTANT_ID),
-  // In the back office, a reload reopens the last conversation even when it was with another agent.
-  resumeAnyAgent: !!props.multiAgent && !props.agentId && !initConfig?.agentId,
+  agentId: props.agentId || initConfig?.agentId || (props.backOffice ? BACK_OFFICE_ASSISTANT_ID : PORTAL_ASSISTANT_ID),
+  ...(props.conversationId ? { conversationId: props.conversationId } : {}),
   initialMessages: props.initialMessages,
-  // The picker's own conversations are titled by the date; a host chat title would name every
-  // thread of an agent identically, which is exactly what a history list cannot afford.
-  ...(chatTitle.value && !props.multiAgent ? { title: chatTitle.value } : {}),
+  // A host-named chat titles its threads; otherwise they are titled by the date, which is what tells
+  // them apart in the history.
+  ...(hostTitle.value ? { title: hostTitle.value } : {}),
   anonymous: !session.state.user,
   // Main's #74 quota sentences, and the moderation refusal, in the chat's language. The server stores
   // the English text beside these fields, so anything this cannot phrase stays readable.
@@ -406,7 +410,7 @@ const audited = computed(() => isAuditedAgentId(chat.activeAgentId.value))
 const memoryDialog = ref(false)
 const memoryAgent = computed(() => {
   const id = chat.activeAgentId.value
-  return id ? { id, title: agents.value.find(agent => agent.id === id)?.title ?? chatTitle.value } : null
+  return id ? { id, title: chatTitle.value } : null
 })
 // Where an approval card reads the task a planning call would change. The personal assistant has no tasks.
 const agentPath = computed(() => isPersonalAgentId(chat.activeAgentId.value)
@@ -414,78 +418,65 @@ const agentPath = computed(() => isPersonalAgentId(chat.activeAgentId.value)
   : `${$apiPath}/autonomous-agents/${props.accountType}/${props.accountId}/${chat.activeAgentId.value}`)
 
 /**
- * The header's agent list and the person's conversation history.
+ * The person's conversation history: their threads with the configured agent this chat is bound to,
+ * or with the personal assistants (the API's history without an agent).
  *
- * History is offered to every signed-in person, front office included: it costs nothing to a visitor
- * who never opens it, and "where was I with this agent" is the same question whatever the embed. The
- * PICKER stays back-office — portals keep the mono-agent shape.
- *
- * Both are conveniences over the chat itself: a failure to read either leaves the chat usable, so
- * neither is allowed to surface as the chat's error.
+ * Offered to every signed-in person, front office included: it costs nothing to a visitor who never
+ * opens it, and "where was I with this agent" is the same question whatever the embed. A convenience
+ * over the chat itself: a failure to read it leaves the chat usable, so it never surfaces as the
+ * chat's error.
  */
-const agents = ref<AgentOption[]>([])
 const conversations = ref<ConversationSummary[]>([])
 
 // History is for people, not visitors: an anonymous thread lives only as long as its socket, so
-// there is never one to list. The agent list doubles as the history's label source.
+// there is never one to list.
 const signedIn = computed(() => !!session.state.user)
+
+// The configured agent this chat was opened on, if any (not a personal assistant).
+const configuredAgentId = (() => {
+  const agentId = props.agentId || initConfig?.agentId
+  return agentId && !isPersonalAgentId(agentId) ? agentId : undefined
+})()
+
+const HISTORY_SIZE = 50
 
 const loadConversations = async () => {
   if (!signedIn.value) return
   try {
     const res = await $fetch<{ results: ConversationSummary[] }>(
       `${$apiPath}/conversations/${props.accountType}/${props.accountId}`,
-      { credentials: 'include' })
+      { credentials: 'include', ...(configuredAgentId ? { query: { agentId: configuredAgentId, size: HISTORY_SIZE } } : {}) })
     conversations.value = res.results ?? []
   } catch { /* history is convenience, not a gate */ }
 }
 
-const loadAgents = async () => {
-  if (!signedIn.value) return
-  try {
-    const res = await $fetch<{ results: AgentOption[] }>(
-      `${$apiPath}/conversations/${props.accountType}/${props.accountId}/agents`,
-      { credentials: 'include' })
-    agents.value = res.results ?? []
-    // The chat may have been opened naming an agent the caller can no longer use (a revoked grant, a
-    // host link built by an admin). With no conversation open yet, land on one that is actually
-    // offered rather than letting the first message fail on a creation the picker said was possible.
-    // A conversation already resumed from the server names its own agent and must not be relabelled.
-    const active = chat.activeAgentId.value
-    if (props.multiAgent && !chat.conversationId.value && agents.value.length && !agents.value.some(agent => agent.id === active)) {
-      chat.setActiveAgent(agents.value[0].id)
-    }
-  } catch { /* the single agent the chat was opened with stays the fallback */ }
-}
-
 /**
- * Who was this chat opened on?
+ * Who was this chat opened on, and its face?
  *
- * The picker's list carries titles too, but only for the agents it offers — a chat may have been
- * pointed at one disabled agent (the admin's Open link), which still has a name even though it must
- * not run, and the list drops it. The configured-agent route answers for both. The personal assistant
- * has no document there; its name is the built-in one the fallback title uses, so it is not asked.
+ * The configured-agent route answers even for a disabled agent (the admin's Open link), which still has
+ * a name and an avatar even though it must not run. The personal assistant has no document there; its
+ * name is the built-in one the fallback title uses, and it has no avatar, so it is not asked.
  */
-const resolveAgentTitle = async () => {
-  const agentId = props.agentId ?? initConfig?.agentId
-  if (!agentId || isPersonalAgentId(agentId) || !session.state.user) return
+const resolvedAvatarUrl = ref<string | undefined>()
+const agentAvatarUrl = computed(() => props.avatarUrl || resolvedAvatarUrl.value)
+const resolveAgent = async () => {
+  if (!configuredAgentId || !session.state.user) return
   try {
-    const agent = await $fetch<{ title: string }>(
-      `${$apiPath}/autonomous-agents/${props.accountType}/${props.accountId}/${agentId}`,
+    const agent = await $fetch<{ title: string, avatarUrl?: string }>(
+      `${$apiPath}/autonomous-agents/${props.accountType}/${props.accountId}/${configuredAgentId}`,
       { credentials: 'include' })
     resolvedAgentTitle.value = agent.title
-  } catch { /* not a configured agent on this account, or not ours to read: the default stands */ }
+    resolvedAvatarUrl.value = agent.avatarUrl
+  } catch { /* not a configured agent on this account, or not ours to read: the defaults stand */ }
 }
 
-const handleSelectAgent = async (agentId: string) => {
-  await chat.switchAgent(agentId)
-  await loadConversations()
-}
-
-const handleNewConversation = async () => {
-  await chat.reset()
-  await loadConversations()
-}
+// The host follows the thread (an agent's page keeps it in its url), and may name another one.
+watch(() => chat.conversationId.value, id => emit('conversation', id))
+watch(() => props.conversationId, id => {
+  if (id === chat.conversationId.value) return
+  if (id) chat.openConversation(chat.activeAgentId.value, id)
+  else handleReset()
+})
 
 const handleSelectConversation = (conversation: ConversationSummary) => {
   chat.openConversation(conversation.agentId, conversation.id)
@@ -543,9 +534,8 @@ onMounted(() => {
     }, 200)
   }
   if (signedIn.value) {
-    loadAgents()
     loadConversations()
-    resolveAgentTitle()
+    resolveAgent()
   }
 })
 
@@ -609,10 +599,14 @@ onUnmounted(() => {
  * conversation the chat only resumed by itself is left without asking (actionLeavesConversation).
  */
 const heldAction = ref<{ visiblePrompt: string, hiddenContext: string } | null>(null)
-const agentTitle = (id: string | undefined) => agents.value.find(agent => agent.id === id)?.title
+// The thread on screen can be another personal assistant's, opened from the history.
+const agentTitle = (id: string | undefined) => {
+  if (id === PORTAL_ASSISTANT_ID) return t('portalAssistant')
+  if (id === BACK_OFFICE_ASSISTANT_ID) return t('backOfficeAssistant')
+}
 const heldAssistantTitle = computed(() => agentTitle(chat.assistantId) ?? t('defaultTitle'))
 const heldAgentTitle = computed(() => agentTitle(chat.activeAgentId.value) ?? t('thisAgent'))
-// Any other move of the chat (the picker, the history, a reset) answers the question by itself.
+// Any other move of the chat (the history, a reset) answers the question by itself.
 watch([() => chat.activeAgentId.value, () => chat.conversationId.value], () => { heldAction.value = null })
 
 async function startActionSession (visiblePrompt: string, hiddenContext: string) {

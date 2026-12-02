@@ -1,7 +1,8 @@
 /**
- * stateful E2E test: with no agent named, the office decides which personal assistant answers — the
- * back-office one in back-office mode (`agents`), the portal one otherwise. The client says, because the
- * host cannot: the back office is a path on the main portal's domain.
+ * stateful E2E test: which personal assistant answers. The back office names it (`back-office-assistant`,
+ * as data-fair does); the `?agents=1` of earlier embedding components still means the back office; with
+ * nothing named, the portal assistant. The client says, because the server cannot: the back office is a
+ * path on the main portal's domain.
  */
 import { expect } from '@playwright/test'
 import { test } from '../../fixtures/login.ts'
@@ -17,7 +18,7 @@ test.describe('The personal assistant of each office', () => {
     await putMockSettings(admin, 'organization/test_agents_org1')
   })
 
-  for (const [query, expected] of [['', 'portal-assistant'], ['?agents=1', 'back-office-assistant']]) {
+  for (const [query, expected] of [['', 'portal-assistant'], ['?agentId=back-office-assistant', 'back-office-assistant'], ['?agents=1', 'back-office-assistant']]) {
     test(`a chat opened with "${query || 'nothing'}" talks to ${expected}`, async ({ page, goToWithAuth }) => {
       await goToWithAuth(`/agents/organization/test_agents_org1/chat${query}`, 'test_agents_org1_admin', { org: 'test_agents_org1' })
       await page.getByTestId('agent-chat-input').locator('textarea:not([aria-hidden="true"])').fill('hello')
