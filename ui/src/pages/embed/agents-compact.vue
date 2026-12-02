@@ -101,8 +101,10 @@ const account = computed(() => session.state.account)
 const canCreate = useCanCreateAgents(account)
 
 // Configured agents belong to organizations: a personal account lists none, and the API is not asked.
+// The embed says it failed inline (loadError): no notification on top of it, in the frame or its host.
 const agentsFetch = useFetch<{ results: Array<{ id: string, title: string, avatarUrl?: string, followUps?: number }> }>(
-  () => account.value?.type === 'organization' ? `${$apiPath}/autonomous-agents/organization/${account.value.id}/mine` : null
+  () => account.value?.type === 'organization' ? `${$apiPath}/autonomous-agents/organization/${account.value.id}/mine` : null,
+  { notifError: false }
 )
 const agents = computed(() => {
   if (account.value && account.value.type !== 'organization') return []
