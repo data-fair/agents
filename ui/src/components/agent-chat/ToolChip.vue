@@ -3,6 +3,7 @@
     :color="color"
     :data-state="failed ? 'failed' : invocation.state"
     :append-icon="expandable ? (open ? mdiChevronUp : mdiChevronDown) : undefined"
+    :link="expandable"
     size="small"
     variant="outlined"
     class="mr-1 mb-1"

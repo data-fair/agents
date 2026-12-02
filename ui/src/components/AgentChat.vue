@@ -146,7 +146,7 @@
     <div
       v-if="audited"
       data-testid="agent-chat-audited-notice"
-      class="d-flex align-center ga-1 px-3 pb-2 text-body-small text-medium-emphasis text-no-wrap"
+      class="d-flex align-center justify-center ga-1 px-3 pb-2 text-body-medium text-medium-emphasis text-no-wrap"
     >
       <v-icon
         :icon="mdiEyeOutline"
@@ -155,6 +155,7 @@
       <span class="text-truncate">{{ t('auditedShort') }}</span>
       <v-menu
         location="top"
+        transition="fade-transition"
         max-width="320"
       >
         <template #activator="{ props: menuProps }">

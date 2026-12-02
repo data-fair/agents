@@ -6,7 +6,7 @@
     data-testid="approval-card"
   >
     <v-card-title
-      class="text-body-large"
+      class="text-body-large text-wrap"
       data-testid="approval-title"
     >
       {{ access ? t(access.heading) : t('heading', { name: heading }) }}
