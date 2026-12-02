@@ -41,6 +41,13 @@
         :to="{ query: { view: 'run', run: run.id } }"
         data-testid="agent-run"
       >
+        <template #prepend>
+          <agent-avatar
+            :avatar-url="agent.avatarUrl"
+            :size="28"
+            class="mr-3"
+          />
+        </template>
         <v-list-item-title class="text-body-2">
           <v-icon
             v-if="isOpenFollowUp(run)"
@@ -91,6 +98,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { mdiFlagOutline } from '@mdi/js'
 import { useFetch } from '@data-fair/lib-vue/fetch.js'
+import AgentAvatar from '~/components/AgentAvatar.vue'
 import RunSummary from '~/components/agent-page/RunSummary.vue'
 import { runStatuses, runStatusLabel } from '~/utils/run-statuses'
 import { isOpenFollowUp } from '~/utils/follow-ups'

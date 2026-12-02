@@ -19,6 +19,13 @@
     :text="syncError"
   />
 
+  <agent-avatar-field
+    v-if="agent.nhi?.clientId && agent.avatarUrl"
+    :agent="agent"
+    class="mb-2"
+    @changed="emit('changed')"
+  />
+
   <df-section-tabs
     id="autonomous-agent-configuration"
     v-model="tab"
@@ -223,6 +230,7 @@ import VjsfAutonomousAgentFormTools from '~/components/vjsf/vjsf-autonomous-agen
 import VjsfAutonomousAgentFormSecurity from '~/components/vjsf/vjsf-autonomous-agent-form-security.vue'
 import VjsfAutonomousAgentFormMemory from '~/components/vjsf/vjsf-autonomous-agent-form-memory.vue'
 import AgentMemoryPanel from '~/components/AgentMemoryPanel.vue'
+import AgentAvatarField from '~/components/agent-page/AgentAvatarField.vue'
 import FormActions from '~/components/FormActions.vue'
 import NhiScopesField from '~/components/agent-page/NhiScopesField.vue'
 import { sameScopes, scopesPatchValue, type ScopeRow } from '~/utils/nhi-scopes'

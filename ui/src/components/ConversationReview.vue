@@ -74,10 +74,15 @@
       <!-- Who the conversation was between: the agent, and the person who wrote to it. -->
       <div
         v-if="participants"
-        class="px-3 pt-2 text-body-2"
+        class="px-3 pt-2 text-body-2 d-flex align-center ga-2"
         data-testid="review-participants"
       >
-        {{ participants }}
+        <agent-avatar
+          v-if="participantAvatar"
+          :avatar-url="participantAvatar"
+          :size="24"
+        />
+        <span>{{ participants }}</span>
       </div>
 
       <!-- The conversation, through the SAME renderer the chat uses. There is one way to display a
@@ -493,6 +498,8 @@ import { useI18n } from 'vue-i18n'
 import { useLocaleDayjs } from '@data-fair/lib-vue/locale-dayjs.js'
 import { useSession } from '@data-fair/lib-vue/session.js'
 import { mdiDownload } from '@mdi/js'
+import AgentAvatar from '~/components/AgentAvatar.vue'
+import { useAgentAvatars } from '~/composables/use-agent-avatars'
 import AgentChatMessages from '~/components/agent-chat/AgentChatMessages.vue'
 import ToolGroupList from '~/components/agent-chat/ToolGroupList.vue'
 import { groupTools, turnTools, type SourcedTools } from '~/utils/tool-groups'
@@ -590,6 +597,10 @@ const turns = computed(() => runs.value.map((run, i) => {
     sameTools: !!previous && tools.names.length > 0 && toolsKey(tools) === toolsKey(turnTools(previous))
   }
 }))
+
+// The agent's face, when it has one: the review route names the agent but does not carry its avatar.
+const avatars = useAgentAvatars(() => props.owner)
+const participantAvatar = computed(() => conversation.value?.agentId ? avatars.value.get(conversation.value.agentId) : undefined)
 
 const formatDate = (date: string) => dayjs(date).format('lll')
 // A task run's page says its agent and trigger itself; a conversation says it here.
