@@ -7,12 +7,6 @@ export default [
   ...dfLibRecommended,
   ...pluginVue.configs['flat/recommended'],
   ...pluginVuetify.configs['flat/recommended'],
-  ...neostandard({ ts: true }),
-  {
-    rules: {
-      'vue/multi-word-component-names': 'off'
-    }
-  },
   {
     files: ['**/*.vue'],
     languageOptions: {
@@ -21,10 +15,13 @@ export default [
       }
     }
   },
+  ...neostandard({ ts: true }),
   {
     rules: {
+      'vue/require-default-prop': 'off',
+      'vue/multi-word-component-names': 'off',
       'no-undef': 'off' // typescript takes care of this with autoImport support
     }
   },
-  { ignores: ['dist/*', 'dts/*', 'src/components/vjsf/*', 'node_modules/*', 'components.d.ts'] },
+  { ignores: ['dist/*', 'dts/*', 'src/components/vjsf/*'] },
 ]
