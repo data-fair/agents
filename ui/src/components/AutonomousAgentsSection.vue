@@ -109,11 +109,11 @@ import { useI18n } from 'vue-i18n'
 import { mdiRobotOutline } from '@mdi/js'
 import DfSectionTabs from '@data-fair/lib-vuetify/section-tabs.vue'
 import { useFetch } from '@data-fair/lib-vue/fetch.js'
-import { useSession } from '@data-fair/lib-vue/session.js'
 import AgentAvatar from '~/components/AgentAvatar.vue'
 import AutonomousAgentCreateDialog from '~/components/AutonomousAgentCreateDialog.vue'
 import AutonomousAgentStateChips from '~/components/AutonomousAgentStateChips.vue'
-import { $apiPath, $uiConfig } from '~/context'
+import { useCanCreateAgents } from '~/composables/use-can-create-agents'
+import { $apiPath } from '~/context'
 
 const props = defineProps<{
   id: string
@@ -122,21 +122,12 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
-const session = useSession()
 
 const tab = ref('list')
 const tabs = computed(() => [{ key: 'list', title: t('list'), icon: mdiRobotOutline }])
 
-/**
- * Whether this session may CONFIGURE an autonomous agent.
- *
- * The write routes sit behind the progressive rollout gate, which requires superadmin admin mode
- * while it is on. Offering the form to an org admin would be offering a form whose every save the
- * API refuses, so the section explains the rollout instead of pretending.
- */
-const canConfigure = computed(() =>
-  !$uiConfig.autonomousAgentsRequireAdminMode || !!session.state.user?.adminMode
-)
+// The rollout gate and the admin role, one rule shared with the compact embed (see the composable).
+const canConfigure = useCanCreateAgents(() => ({ type: props.accountType, id: props.accountId }))
 
 const apiBase = computed(() => `${$apiPath}/autonomous-agents/${props.accountType}/${props.accountId}`)
 const agentsFetch = useFetch<{ results: any[] }>(apiBase)
