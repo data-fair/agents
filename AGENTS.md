@@ -133,6 +133,8 @@ The two `test_agents_org1_*_agent_nhi` users are non-human identities an autonom
 
 Tests are separated in playwright projects: unit (pure functions), api (stateful API endpoints through HTTP) and e2e (UI with playwright browser instrumentation).
 
+e2e sessions come from simple-directory's API through the shared login helper of `@data-fair/lib-node/playwright-login.js` (`tests/fixtures/login.ts`), not its login form.
+
 ### Workspace packages must be built before running tests
 
 This project has workspace packages whose compiled `.js` files are gitignored, so they must be built before the code that imports them will run.
