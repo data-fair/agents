@@ -35,14 +35,14 @@
 </template>
 
 <i18n lang="yaml">
-fr:
-  title: Chat VJSF Dev
-  instructions: "Cet outil permet de définir les données dans le formulaire JSON Schema. Demandez à l'agent de modifier les données."
-  toolResult: "Données définies avec succès!"
 en:
   title: Chat VJSF Dev
   instructions: "This tool allows setting data in the JSON Schema form. Ask the agent to modify the data."
   toolResult: "Data set successfully!"
+fr:
+  title: Chat VJSF Dev
+  instructions: "Cet outil permet de définir les données dans le formulaire JSON Schema. Demandez à l'agent de modifier les données."
+  toolResult: "Données définies avec succès!"
 </i18n>
 
 <script lang="ts" setup>

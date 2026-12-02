@@ -5,18 +5,18 @@
   >
     <v-alert
       v-if="memory && !memory.enabled"
+      :text="t('disabled')"
       type="info"
       variant="tonal"
       density="compact"
       class="mb-4"
-      :text="t('disabled')"
     />
     <v-row>
       <v-col
         cols="12"
         md="4"
       >
-        <div class="text-caption text-medium-emphasis mb-2">
+        <div class="text-body-small text-medium-emphasis mb-2">
           {{ t('usage', { documents: memory?.usage.documents ?? 0, maxDocuments: memory?.limits.documents ?? 0, chars: (memory?.usage.totalChars ?? 0).toLocaleString(locale), maxChars: (memory?.limits.totalChars ?? 0).toLocaleString(locale) }) }}
         </div>
         <v-list density="compact">
@@ -32,9 +32,9 @@
         </v-list>
         <v-btn
           v-if="canConfigure"
+          :text="t('new')"
           variant="text"
           size="small"
-          :text="t('new')"
           @click="startNew()"
         />
         <template v-if="canConfigure && deleted.length">
@@ -60,16 +60,16 @@
           <v-text-field
             v-if="selected.isNew"
             v-model="selected.path"
-            data-testid="memory-path"
             :label="t('path')"
             :hint="t('pathHint')"
-            persistent-hint
+            data-testid="memory-path"
             density="compact"
             class="mb-2"
+            persistent-hint
           />
           <div
             v-else
-            class="text-h6 mb-2"
+            class="text-title-large mb-2"
           >
             {{ selected.path }}
           </div>
@@ -83,7 +83,7 @@
           >
             <div
               v-if="selected.description"
-              class="text-body-2 text-medium-emphasis mb-2"
+              class="text-body-medium text-medium-emphasis mb-2"
             >
               {{ selected.description }}
             </div>
@@ -105,7 +105,7 @@
               @update:model-value="(data: any) => { selected.description = data?.description ?? ''; selected.content = data?.content ?? '' }"
             />
           </div>
-          <div class="text-caption text-medium-emphasis">
+          <div class="text-body-small text-medium-emphasis">
             {{ selected.updatedBy ? `${formatDate(selected.updatedAt)} · ${authorLabel(selected.updatedBy)}` : '' }}
           </div>
           <div
@@ -113,25 +113,25 @@
             class="d-flex ga-2 mt-2"
           >
             <v-btn
-              color="primary"
-              data-testid="memory-save"
               :loading="busy"
               :text="t('save')"
+              color="primary"
+              data-testid="memory-save"
               @click="save()"
             />
             <v-btn
               v-if="!selected.isNew"
+              :text="t('history')"
               variant="text"
               data-testid="memory-history-open"
-              :text="t('history')"
               @click="openHistory(selected.path)"
             />
             <v-spacer />
             <v-btn
               v-if="!selected.isNew && selected.path !== 'MEMORY.md'"
-              variant="text"
-              color="error"
               :text="t('delete')"
+              variant="text"
+              color="warning"
               @click="remove()"
             />
           </div>
@@ -159,8 +159,8 @@
         <v-card-text>
           <v-expansion-panels
             v-model="history.opened"
-            multiple
             variant="accordion"
+            multiple
           >
             <v-expansion-panel
               v-for="entry of historyView"
@@ -171,7 +171,7 @@
               <v-expansion-panel-title>
                 <div>
                   <div>{{ opLabel(entry.version) }}</div>
-                  <div class="text-caption text-medium-emphasis">
+                  <div class="text-body-small text-medium-emphasis">
                     {{ formatDate(entry.version.createdAt) }} · {{ authorLabel(entry.version.author) }}
                   </div>
                 </div>
@@ -179,7 +179,7 @@
               <v-expansion-panel-text>
                 <div
                   v-if="entry.description"
-                  class="text-body-2 mb-2"
+                  class="text-body-medium mb-2"
                 >
                   {{ t('descriptionChanged', entry.description) }}
                 </div>
@@ -197,7 +197,7 @@
                 </div>
                 <div
                   v-else-if="entry.lines.length"
-                  class="memory-diff text-caption"
+                  class="memory-diff text-body-small"
                 >
                   <div
                     v-for="(line, i) of entry.lines"
@@ -215,26 +215,26 @@
                 <div class="d-flex ga-2 mt-2">
                   <v-btn
                     v-if="entry.version.author.conversationId"
-                    variant="text"
-                    size="small"
                     :to="`/${accountType}/${accountId}/review/${entry.version.author.conversationId}`"
                     :text="t('source')"
+                    variant="text"
+                    size="small"
                   />
                   <v-spacer />
                   <v-btn
                     v-if="entry.version.content !== undefined && !entry.version.redacted"
+                    :text="t('restore')"
                     variant="text"
                     size="small"
                     data-testid="memory-version-restore"
-                    :text="t('restore')"
                     @click="restore(entry.version.id)"
                   />
                   <v-btn
                     v-if="entry.version.content !== undefined && !entry.version.redacted"
+                    :text="t('redact')"
                     variant="text"
                     size="small"
-                    color="error"
-                    :text="t('redact')"
+                    color="warning"
                     @click="redact(entry.version.id)"
                   />
                 </div>
@@ -243,18 +243,18 @@
           </v-expansion-panels>
           <v-btn
             v-if="history.versions.length < history.count"
+            :text="t('loadMore')"
             variant="text"
             data-testid="memory-load-more"
             class="mt-2"
-            :text="t('loadMore')"
             @click="loadMoreHistory()"
           />
         </v-card-text>
         <v-card-actions>
           <v-spacer />
           <v-btn
-            variant="text"
             :text="t('close')"
+            variant="text"
             @click="history = null"
           />
         </v-card-actions>

@@ -5,11 +5,11 @@
       :items="selectItems"
       :label="t('label')"
       :readonly="readonly"
+      data-testid="autonomous-agent-scopes"
       multiple
       chips
       closable-chips
       hide-details
-      data-testid="autonomous-agent-scopes"
       @update:model-value="(value: string[]) => emit('update:modelValue', value)"
     >
       <template #item="{ props: itemProps, item }">
@@ -19,7 +19,7 @@
         />
       </template>
     </v-select>
-    <div class="text-caption text-medium-emphasis mt-1">
+    <div class="text-body-small text-medium-emphasis mt-1">
       <span
         v-if="readonly"
         data-testid="autonomous-agent-scopes-elsewhere"
@@ -32,7 +32,7 @@
     </div>
     <!-- data-fair's MCP is built into every agent with an identity: these scopes are all that limits it there. -->
     <div
-      class="text-caption text-medium-emphasis"
+      class="text-body-small text-medium-emphasis"
       data-testid="autonomous-agent-scopes-platform"
     >
       {{ t('platform') }}

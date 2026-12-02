@@ -1,22 +1,22 @@
 <template>
   <v-container
-    data-iframe-height
     data-testid="task-run-view"
+    data-iframe-height
   >
     <v-btn
-      variant="text"
-      class="mb-2"
       :prepend-icon="mdiArrowLeft"
       :to="`/${accountType}/${accountId}/agents/${agentId}?tab=runs`"
       :text="t('back')"
+      variant="text"
+      class="mb-2"
     />
 
     <!-- Only when there is no run to show: a failed re-read of a running run keeps the run on screen. -->
     <v-alert
       v-if="runFetch.error.value && !run"
+      :text="t('notFound')"
       type="warning"
       variant="tonal"
-      :text="t('notFound')"
     />
 
     <!-- The review page's own component: the same bar, detail and transcript as a conversation. -->
@@ -29,18 +29,18 @@
       <template #header>
         <div class="d-flex flex-wrap align-start ga-2 px-3 pb-2">
           <div class="flex-grow-1">
-            <h1 class="text-h6 text-wrap">
+            <h1 class="text-title-large text-wrap">
               {{ taskTitle }}
             </h1>
             <run-summary :run="run" />
           </div>
           <v-btn
             v-if="run.status === 'running'"
-            variant="text"
-            color="warning"
             :prepend-icon="mdiStop"
             :loading="aborting"
             :text="t('abort')"
+            variant="text"
+            color="warning"
             @click="abort()"
           />
         </div>

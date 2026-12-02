@@ -1,7 +1,7 @@
 <template>
   <div
     v-if="!groups.length"
-    class="text-caption text-medium-emphasis pa-2"
+    class="text-body-small text-medium-emphasis pa-2"
   >
     {{ t('noTools') }}
   </div>
@@ -12,21 +12,21 @@
     <div
       v-for="group in groups"
       :key="`${group.kind}-${group.server}`"
+      :data-kind="group.kind"
       class="mb-2"
       data-testid="tool-group"
-      :data-kind="group.kind"
     >
       <v-chip
         v-if="group.kind"
-        size="x-small"
-        label
         :color="sourceColor(group.kind)"
+        size="x-small"
         class="mb-1"
         data-testid="tool-group-source"
+        label
       >
         {{ t(`sources.${group.kind}`, { server: group.server ?? '' }) }}
       </v-chip>
-      <div class="text-caption">
+      <div class="text-body-small">
         <template
           v-for="(name, i) in group.names"
           :key="name"
@@ -40,14 +40,6 @@
 </template>
 
 <i18n lang="yaml">
-fr:
-  noTools: Aucun outil
-  sources:
-    platform: Data Fair
-    catalog: MCP · {server}
-    external: MCP externe · {server}
-    page: Cette page (WebMCP)
-    service: Intégrés au service
 en:
   noTools: No tools
   sources:
@@ -56,6 +48,14 @@ en:
     external: External MCP · {server}
     page: This page (WebMCP)
     service: Built into the service
+fr:
+  noTools: Aucun outil
+  sources:
+    platform: Data Fair
+    catalog: MCP · {server}
+    external: MCP externe · {server}
+    page: Cette page (WebMCP)
+    service: Intégrés au service
 </i18n>
 
 <script lang="ts" setup>

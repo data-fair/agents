@@ -1,22 +1,22 @@
 <template>
   <v-alert
     v-if="enrolError"
+    :title="t('enrolFailed')"
+    :text="enrolError"
     type="warning"
     variant="tonal"
     class="mb-2"
     data-testid="autonomous-agent-enrol-error"
-    :title="t('enrolFailed')"
-    :text="enrolError"
   />
   <!-- Persistent: the agent and its identity now disagree, and only a later successful sync (or a reload)
        makes this stale. -->
   <v-alert
     v-if="syncError"
+    :text="syncError"
     type="warning"
     variant="tonal"
     class="mb-2"
     data-testid="autonomous-agent-identity-sync-error"
-    :text="syncError"
   />
 
   <df-section-tabs
@@ -34,12 +34,12 @@
           :title="hasDiff ? t('saveFirst') : undefined"
         >
           <v-btn
-            color="warning"
-            variant="tonal"
-            data-testid="autonomous-agent-enrol"
             :disabled="hasDiff"
             :loading="enrolling"
             :text="t('enrol')"
+            color="warning"
+            variant="tonal"
+            data-testid="autonomous-agent-enrol"
             @click="createIdentity()"
           />
         </span>
@@ -116,11 +116,11 @@
         <template v-if="agent.nhi?.clientId">
           <v-alert
             v-if="scopesError"
+            :text="scopesError"
             type="error"
             variant="tonal"
             class="my-2"
             data-testid="autonomous-agent-scopes-error"
-            :text="scopesError"
           />
           <nhi-scopes-field
             v-model="scopes"
@@ -130,11 +130,11 @@
           />
           <v-alert
             v-if="unreachableHosts"
+            :text="t('unreachableSites', { sites: unreachableHosts })"
             type="info"
             variant="tonal"
             class="mt-4"
             data-testid="autonomous-agent-unreachable-sites"
-            :text="t('unreachableSites', { sites: unreachableHosts })"
           />
         </template>
       </v-tabs-window-item>
@@ -155,11 +155,11 @@
              suspect one is to switch memory off and then open it here. It saves on its own (a versioned
              store), so it is outside the draft and never counts in hasDiff. -->
         <agent-memory-panel
-          class="mt-4"
           :agent="agent"
           :account-type="accountType"
           :account-id="accountId"
           :can-configure="true"
+          class="mt-4"
         />
       </v-tabs-window-item>
     </template>

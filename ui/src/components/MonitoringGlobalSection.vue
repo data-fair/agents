@@ -10,8 +10,8 @@
         :items="dimensionItems"
         :label="t('breakdown')"
         density="compact"
-        hide-details
         variant="outlined"
+        hide-details
       />
     </v-col>
   </v-row>
@@ -52,15 +52,6 @@
 </template>
 
 <i18n lang="yaml">
-fr:
-  monthlyUsage: Consommation mensuelle (12 mois)
-  dailyUsage: Consommation journalière (30 jours)
-  breakdown: Répartition
-  total: Total
-  byModelRole: Par rôle de modèle
-  byModel: Par modèle
-  byProfile: Par profil utilisateur
-  byTokenClass: Par classe de jetons
 en:
   monthlyUsage: Monthly usage (12 months)
   dailyUsage: Daily usage (30 days)
@@ -70,6 +61,15 @@ en:
   byModel: By model
   byProfile: By user profile
   byTokenClass: By token class
+fr:
+  monthlyUsage: Consommation mensuelle (12 mois)
+  dailyUsage: Consommation journalière (30 jours)
+  breakdown: Répartition
+  total: Total
+  byModelRole: Par rôle de modèle
+  byModel: Par modèle
+  byProfile: Par profil utilisateur
+  byTokenClass: Par classe de jetons
 </i18n>
 
 <script lang="ts" setup>

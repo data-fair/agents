@@ -1,7 +1,7 @@
 <template>
   <v-card
-    class="agent-chat d-flex flex-column"
     :border="0"
+    class="agent-chat d-flex flex-column"
   >
     <agent-chat-header
       :is-admin="isAdmin"
@@ -20,46 +20,6 @@
       @new-conversation="handleNewConversation"
     />
 
-    <!-- Not dismissible: it states a standing fact about every message sent here (shared/agent-audit.ts).
-         One line whatever the width, as chat products state such a fact; the explanation is a click away. -->
-    <div
-      v-if="audited"
-      data-testid="agent-chat-audited-notice"
-      class="d-flex align-center ga-1 px-3 pb-1 text-caption text-medium-emphasis text-no-wrap"
-    >
-      <v-icon
-        :icon="mdiEyeOutline"
-        size="small"
-      />
-      <span class="text-truncate">{{ t('auditedShort') }}</span>
-      <v-menu
-        location="bottom"
-        max-width="320"
-      >
-        <template #activator="{ props: menuProps }">
-          <a
-            href="#"
-            data-testid="agent-chat-audited-details"
-            v-bind="menuProps"
-            @click.prevent
-          >{{ t('details') }}</a>
-        </template>
-        <v-card class="pa-3 text-body-2">
-          {{ t('auditedNotice') }}
-          <!-- What it remembers is what it may repeat: instructors read it, admins change it on the agent's page. -->
-          <div
-            v-if="signedIn"
-            class="mt-2"
-          >
-            <a
-              href="#"
-              data-testid="agent-chat-memory"
-              @click.prevent="memoryDialog = true"
-            >{{ t('seeMemory') }}</a>
-          </div>
-        </v-card>
-      </v-menu>
-    </div>
     <agent-memory-dialog
       v-if="audited && signedIn"
       v-model="memoryDialog"
@@ -71,7 +31,6 @@
 
     <agent-chat-messages
       v-if="messages.length"
-      data-testid="agent-chat-transcript"
       :messages="messages"
       :is-streaming="isStreaming"
       :activity="activity"
@@ -79,8 +38,9 @@
       :welcome-text="t('welcome')"
       :tool-title="toolTitle"
       :action-visible-prompt="actionVisiblePrompt"
-      mermaid-enabled
       :agent-path="agentPath"
+      data-testid="agent-chat-transcript"
+      mermaid-enabled
       @navigate="url => sendDFrameMessage({ type: 'navigate', url })"
       @fix-mermaid="handleFixMermaid"
       @mermaid-error="handleMermaidError"
@@ -96,12 +56,12 @@
     >
       <v-alert
         v-if="chatError"
+        :text="chatError"
         type="error"
         variant="tonal"
         density="comfortable"
         class="mx-4 mb-4 flex-0-0 align-self-stretch"
         data-testid="agent-chat-error"
-        :text="chatError"
       />
       <p
         v-if="showWelcome"
@@ -119,7 +79,7 @@
       density="compact"
       class="mx-4 mb-2 flex-0-0"
     >
-      <v-card-text class="pb-0 text-body-2">
+      <v-card-text class="pb-0 text-body-medium">
         {{ t('heldAction', { assistant: heldAssistantTitle, agent: heldAgentTitle }) }}
         <div class="mt-1 font-italic">
           {{ heldAction.visiblePrompt }}
@@ -156,7 +116,7 @@
       density="compact"
       class="mx-4 mb-2 flex-0-0"
     >
-      <v-card-text class="pb-0 text-body-2">
+      <v-card-text class="pb-0 text-body-medium">
         {{ t('displaced') }}
       </v-card-text>
       <v-card-actions class="justify-end flex-wrap px-4">
@@ -181,6 +141,47 @@
       @send="handleSend"
       @abort="handleAbort"
     />
+    <!-- Under the composer, where the message is written. Not dismissible: it states a standing fact about every message sent here (shared/agent-audit.ts).
+         One line whatever the width, as chat products state such a fact; the explanation is a click away. -->
+    <div
+      v-if="audited"
+      data-testid="agent-chat-audited-notice"
+      class="d-flex align-center justify-center ga-1 px-3 pb-2 text-body-medium text-medium-emphasis text-no-wrap"
+    >
+      <v-icon
+        :icon="mdiEyeOutline"
+        size="small"
+      />
+      <span class="text-truncate">{{ t('auditedShort') }}</span>
+      <v-menu
+        location="top"
+        transition="fade-transition"
+        max-width="320"
+      >
+        <template #activator="{ props: menuProps }">
+          <a
+            href="#"
+            data-testid="agent-chat-audited-details"
+            v-bind="menuProps"
+            @click.prevent
+          >{{ t('details') }}</a>
+        </template>
+        <v-card class="pa-3 text-body-medium">
+          {{ t('auditedNotice') }}
+          <!-- What it remembers is what it may repeat: instructors read it, admins change it on the agent's page. -->
+          <div
+            v-if="signedIn"
+            class="mt-2"
+          >
+            <a
+              href="#"
+              data-testid="agent-chat-memory"
+              @click.prevent="memoryDialog = true"
+            >{{ t('seeMemory') }}</a>
+          </div>
+        </v-card>
+      </v-menu>
+    </div>
     <div
       v-if="!messages.length"
       class="flex-grow-1"
@@ -205,27 +206,6 @@
 </template>
 
 <i18n lang="yaml">
-fr:
-  auditedShort: Conversation non privée
-  details: Détails
-  auditedNotice: Les conversations avec cet agent ne sont pas privées. Les administrateurs de l'organisation peuvent les consulter, et l'agent peut se souvenir de ce qui est dit ici et le répéter aux autres personnes avec qui il échange.
-  seeMemory: Voir ce dont il se souvient
-  defaultTitle: Assistant
-  welcome: Comment puis-je vous aider ?
-  moderationRefusal: "Ce message a été refusé par la modération de contenu — il semble sortir du cadre de ce que cet assistant peut faire. Reformulez votre demande si vous pensez qu'il s'agit d'une erreur."
-  fixMermaidVisible: "Corrige le diagramme qui n'a pas pu s'afficher."
-  fixMermaidAuto: "Le diagramme n'a pas pu s'afficher, correction automatique en cours…"
-  quota_daily: "Votre quota IA du jour est épuisé. Il sera réinitialisé le {date}."
-  quota_weekly: "Votre quota IA de la semaine est épuisé. Il sera réinitialisé le {date}."
-  quota_monthly: "Votre quota IA du mois est épuisé. Il sera réinitialisé le {date}."
-  quotaShared: "Le quota IA partagé par les visiteurs est épuisé. Il sera réinitialisé le {date}."
-  quotaAccount: "Le budget IA de ce compte est épuisé jusqu'au {date}."
-  heldAction: "Cette demande de la page s'adresse à {assistant}. Votre conversation avec {agent} restera dans l'historique."
-  heldActionConfirm: "Demander à {assistant}"
-  heldActionDismiss: Ignorer
-  displaced: Cette conversation se poursuit dans un autre onglet.
-  continueHere: Continuer ici
-  thisAgent: cet agent
 en:
   auditedShort: Conversation not private
   details: Details
@@ -247,6 +227,27 @@ en:
   displaced: This conversation continues in another tab.
   continueHere: Continue here
   thisAgent: this agent
+fr:
+  auditedShort: Conversation non privée
+  details: Détails
+  auditedNotice: Les conversations avec cet agent ne sont pas privées. Les administrateurs de l'organisation peuvent les consulter, et l'agent peut se souvenir de ce qui est dit ici et le répéter aux autres personnes avec qui il échange.
+  seeMemory: Voir ce dont il se souvient
+  defaultTitle: Assistant
+  welcome: Comment puis-je vous aider ?
+  moderationRefusal: "Ce message a été refusé par la modération de contenu — il semble sortir du cadre de ce que cet assistant peut faire. Reformulez votre demande si vous pensez qu'il s'agit d'une erreur."
+  fixMermaidVisible: "Corrige le diagramme qui n'a pas pu s'afficher."
+  fixMermaidAuto: "Le diagramme n'a pas pu s'afficher, correction automatique en cours…"
+  quota_daily: "Votre quota IA du jour est épuisé. Il sera réinitialisé le {date}."
+  quota_weekly: "Votre quota IA de la semaine est épuisé. Il sera réinitialisé le {date}."
+  quota_monthly: "Votre quota IA du mois est épuisé. Il sera réinitialisé le {date}."
+  quotaShared: "Le quota IA partagé par les visiteurs est épuisé. Il sera réinitialisé le {date}."
+  quotaAccount: "Le budget IA de ce compte est épuisé jusqu'au {date}."
+  heldAction: "Cette demande de la page s'adresse à {assistant}. Votre conversation avec {agent} restera dans l'historique."
+  heldActionConfirm: "Demander à {assistant}"
+  heldActionDismiss: Ignorer
+  displaced: Cette conversation se poursuit dans un autre onglet.
+  continueHere: Continuer ici
+  thisAgent: cet agent
 </i18n>
 
 <script lang="ts" setup>

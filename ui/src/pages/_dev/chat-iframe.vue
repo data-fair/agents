@@ -38,16 +38,16 @@
 </template>
 
 <i18n lang="yaml">
-fr:
-  title: Chat Iframe Dev
-  instructions: "Le chat tourne dans une iframe. Les outils sont partagés via BroadcastChannel. Demandez à l'agent de définir les données, par exemple: 'Définis les données à: Bonjour le monde'"
-  toolLabel: Données
-  toolPlaceholder: "Les données définies par l'agent apparaîtront ici..."
 en:
   title: Chat Iframe Dev
   instructions: "The chat runs inside an iframe. Tools are shared via BroadcastChannel. Ask the agent to set the data, for example: 'Set the data to: Hello World'"
   toolLabel: Data
   toolPlaceholder: "Data set by the agent will appear here..."
+fr:
+  title: Chat Iframe Dev
+  instructions: "Le chat tourne dans une iframe. Les outils sont partagés via BroadcastChannel. Demandez à l'agent de définir les données, par exemple: 'Définis les données à: Bonjour le monde'"
+  toolLabel: Données
+  toolPlaceholder: "Les données définies par l'agent apparaîtront ici..."
 </i18n>
 
 <script lang="ts" setup>

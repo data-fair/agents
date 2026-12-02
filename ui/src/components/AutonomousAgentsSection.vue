@@ -12,18 +12,18 @@
           <v-card-text>
             <v-alert
               v-if="!canConfigure"
+              :text="t('gated')"
               type="info"
               variant="tonal"
               density="comfortable"
               data-testid="autonomous-agents-gated"
-              :text="t('gated')"
             />
             <v-alert
               v-else-if="!agents.length"
+              :text="t('none')"
               type="info"
               variant="tonal"
               density="comfortable"
-              :text="t('none')"
             />
 
             <v-list
@@ -51,11 +51,11 @@
 
             <v-btn
               v-if="canConfigure"
+              :text="t('add')"
               color="primary"
               variant="flat"
               class="mt-2"
               data-testid="autonomous-agents-add"
-              :text="t('add')"
               @click="startCreate()"
             />
           </v-card-text>

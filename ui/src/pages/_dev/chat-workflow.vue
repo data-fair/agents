@@ -62,14 +62,14 @@
 </template>
 
 <i18n lang="yaml">
-fr:
-  title: Chat Workflow Dev
-  instructions: "Un mini assistant de création : le chat pilote les étapes, l'utilisateur clique Créer. La page publie son état (location, wizard, detail) et émet item-created."
-  left: "Vous avez quitté la page."
 en:
   title: Chat Workflow Dev
   instructions: "A mini creation wizard: the chat drives the steps, the user clicks Create. The page publishes its state (location, wizard, detail) and emits item-created."
   left: "You left the page."
+fr:
+  title: Chat Workflow Dev
+  instructions: "Un mini assistant de création : le chat pilote les étapes, l'utilisateur clique Créer. La page publie son état (location, wizard, detail) et émet item-created."
+  left: "Vous avez quitté la page."
 </i18n>
 
 <script lang="ts" setup>

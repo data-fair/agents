@@ -11,17 +11,17 @@
             :items="dimensionItems"
             :label="t('breakdown')"
             density="compact"
-            hide-details
             variant="outlined"
             max-width="300"
             class="mb-4"
+            hide-details
           />
 
           <v-btn-toggle
             v-model="selectedDate"
-            mandatory
             density="compact"
             class="mb-4 d-flex flex-wrap"
+            mandatory
           >
             <v-btn
               v-for="day in weekDays"
@@ -45,14 +45,6 @@
 </template>
 
 <i18n lang="yaml">
-fr:
-  userUsage: Consommation par utilisateur (7 derniers jours)
-  breakdown: Répartition
-  total: Total
-  byModelRole: Par rôle de modèle
-  byModel: Par modèle
-  byProfile: Par profil utilisateur
-  byTokenClass: Par classe de jetons
 en:
   userUsage: Per-user usage (last 7 days)
   breakdown: Breakdown
@@ -61,6 +53,14 @@ en:
   byModel: By model
   byProfile: By user profile
   byTokenClass: By token class
+fr:
+  userUsage: Consommation par utilisateur (7 derniers jours)
+  breakdown: Répartition
+  total: Total
+  byModelRole: Par rôle de modèle
+  byModel: Par modèle
+  byProfile: Par profil utilisateur
+  byTokenClass: Par classe de jetons
 </i18n>
 
 <script lang="ts" setup>

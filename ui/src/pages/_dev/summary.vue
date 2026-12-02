@@ -23,9 +23,9 @@
     <v-row>
       <v-col cols="auto">
         <v-btn
-          color="primary"
           :loading="loading"
           :disabled="!content.trim()"
+          color="primary"
           @click="summarize"
         >
           {{ t('summarize') }}
@@ -61,18 +61,18 @@
 </template>
 
 <i18n lang="yaml">
-fr:
-  title: Summary Dev
-  contentLabel: Contenu à résumer
-  contentPlaceholder: Entrez le texte à résumer...
-  summarize: Résumer
-  result: Résumé
 en:
   title: Summary Dev
   contentLabel: Content to summarize
   contentPlaceholder: Enter text to summarize...
   summarize: Summarize
   result: Summary
+fr:
+  title: Summary Dev
+  contentLabel: Contenu à résumer
+  contentPlaceholder: Entrez le texte à résumer...
+  summarize: Résumer
+  result: Résumé
 </i18n>
 
 <script lang="ts" setup>

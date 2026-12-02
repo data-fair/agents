@@ -1,7 +1,7 @@
 <template>
   <v-app-bar
-    flat
     :elevation="0"
+    flat
   >
     <v-spacer />
     <personal-menu dark-mode-switch />
@@ -32,10 +32,10 @@
             <span class="text-body-large">{{ t('createDataset') }}</span>
             <v-spacer />
             <df-agent-chat-action
-              action-id="create-dataset"
               :visible-prompt="t('createDatasetPrompt')"
               :hidden-context="createDatasetContext"
               :title="t('askAssistant')"
+              action-id="create-dataset"
             />
           </div>
         </template>
@@ -47,10 +47,10 @@
             <span class="text-body-large">{{ t('configureProcessing') }}</span>
             <v-spacer />
             <df-agent-chat-action
-              action-id="configure-processing"
               :visible-prompt="t('configureProcessingPrompt')"
               :hidden-context="configureProcessingContext"
               :title="t('askAssistant')"
+              action-id="configure-processing"
             />
           </div>
         </template>
@@ -62,10 +62,10 @@
             <span class="text-body-large">{{ t('destroyableAction') }}</span>
             <v-spacer />
             <df-agent-chat-action
-              action-id="destroyable"
               :visible-prompt="t('destroyablePrompt')"
               :hidden-context="destroyableContext"
               :title="t('askAssistant')"
+              action-id="destroyable"
             />
           </div>
         </template>
@@ -84,18 +84,6 @@
 </template>
 
 <i18n lang="yaml">
-fr:
-  title: Test des boutons d'action agent
-  instructions: Cliquez sur les boutons robot pour ouvrir une session contextuelle.
-  createDataset: Créer un jeu de données
-  createDatasetPrompt: Aide-moi à créer un nouveau jeu de données
-  configureProcessing: Configurer un traitement
-  configureProcessingPrompt: Aide-moi à configurer un traitement de données
-  destroyableAction: Action temporaire
-  destroyablePrompt: Aide-moi avec cette action temporaire
-  askAssistant: Demander à l'assistant
-  showDestroyable: Afficher l'action temporaire
-  hideDestroyable: Masquer l'action temporaire
 en:
   title: Agent action buttons test
   instructions: Click the robot buttons to open a contextual session.
@@ -108,6 +96,18 @@ en:
   askAssistant: Ask the assistant
   showDestroyable: Show temporary action
   hideDestroyable: Hide temporary action
+fr:
+  title: Test des boutons d'action agent
+  instructions: Cliquez sur les boutons robot pour ouvrir une session contextuelle.
+  createDataset: Créer un jeu de données
+  createDatasetPrompt: Aide-moi à créer un nouveau jeu de données
+  configureProcessing: Configurer un traitement
+  configureProcessingPrompt: Aide-moi à configurer un traitement de données
+  destroyableAction: Action temporaire
+  destroyablePrompt: Aide-moi avec cette action temporaire
+  askAssistant: Demander à l'assistant
+  showDestroyable: Afficher l'action temporaire
+  hideDestroyable: Masquer l'action temporaire
 </i18n>
 
 <script lang="ts" setup>

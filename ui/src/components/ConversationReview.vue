@@ -1,7 +1,7 @@
 <template>
   <v-container
-    fluid
     class="conversation-review pa-0"
+    fluid
   >
     <p
       v-if="loadError"
@@ -61,11 +61,11 @@
         -->
         <v-btn
           v-if="mayExport"
-          size="small"
-          variant="text"
           :prepend-icon="mdiDownload"
           :href="exportUrl"
           :title="t('downloadExportHint')"
+          size="small"
+          variant="text"
         >
           {{ t('downloadExport') }}
         </v-btn>
@@ -74,7 +74,7 @@
       <!-- Who the conversation was between: the agent, and the person who wrote to it. -->
       <div
         v-if="participants"
-        class="px-3 pt-2 text-body-2"
+        class="px-3 pt-2 text-body-medium"
         data-testid="review-participants"
       >
         {{ participants }}
@@ -91,10 +91,10 @@
         :tool-title="toolTitle"
         :action-visible-prompt="null"
         :mermaid-enabled="false"
+        :agent-path="agentPath"
         show-traces
         show-tool-details
         readonly
-        :agent-path="agentPath"
       >
         <!-- Each turn's record, folded where the turn happened, above what it wrote: why it ran and how it
              ended, each model call, and what the model was given — each part folded again. A turn given the
@@ -106,12 +106,12 @@
             class="conversation-review__turn mb-2"
             data-testid="review-turn"
           >
-            <summary class="conversation-review__summary text-caption">
+            <summary class="conversation-review__summary text-body-small">
               <span class="font-weight-bold">{{ t('turn', { n: index + 1 }) }}</span>
               <v-chip
+                :color="turn.run.status === 'done' ? 'success' : turn.run.status === 'running' ? 'info' : 'error'"
                 size="small"
                 variant="tonal"
-                :color="turn.run.status === 'done' ? 'success' : turn.run.status === 'running' ? 'info' : 'error'"
               >
                 {{ turn.run.status }}{{ turn.run.stopReason ? ` · ${turn.run.stopReason}` : '' }}
               </v-chip>
@@ -122,18 +122,18 @@
             <div class="conversation-review__turn-body pa-3">
               <div
                 v-if="turn.run.error"
-                class="text-body-2 text-error mb-2"
+                class="text-body-medium text-error mb-2"
               >
                 {{ turn.run.error }}
               </div>
               <div
                 v-if="turn.run.abortRequestedAt"
-                class="text-body-2 text-medium-emphasis mb-2"
+                class="text-body-medium text-medium-emphasis mb-2"
               >
                 {{ t('abortRequested', { at: formatDate(turn.run.abortRequestedAt), reason: turn.run.abortReason ?? '—' }) }}
               </div>
 
-              <div class="text-caption font-weight-bold mb-1">
+              <div class="text-body-small font-weight-bold mb-1">
                 {{ t('modelCalls') }}
               </div>
               <v-table
@@ -149,8 +149,8 @@
                       {{ t('steps') }}
                     </th>
                     <th
-                      class="text-right"
                       :title="t('messagesHint')"
+                      class="text-right"
                     >
                       {{ t('messages') }}
                     </th>
@@ -174,8 +174,8 @@
                     </th>
                     <th>{{ t('finish') }}</th>
                     <th
-                      class="text-right"
                       :title="t('hostBlockHint')"
+                      class="text-right"
                     >
                       {{ t('hostBlock') }}
                     </th>
@@ -211,7 +211,7 @@
                       {{ call.credits?.toFixed(4) ?? '—' }}
                       <div
                         v-if="call.creditsInput !== undefined"
-                        class="text-caption text-medium-emphasis text-no-wrap"
+                        class="text-body-small text-medium-emphasis text-no-wrap"
                       >
                         {{ t('creditBreakdown', { input: call.creditsInput.toFixed(4), cached: call.creditsCachedInput.toFixed(4), output: call.creditsOutput.toFixed(4) }) }}
                       </div>
@@ -229,7 +229,7 @@
 
               <div
                 v-if="turn.samePrompt"
-                class="text-caption mb-2"
+                class="text-body-small mb-2"
               >
                 <span class="font-weight-bold">{{ t('systemPrompt') }}</span> · {{ t('sameAsPrevious') }}
               </div>
@@ -238,7 +238,7 @@
                 class="mb-2"
                 data-testid="review-system-prompt"
               >
-                <summary class="text-caption font-weight-bold">
+                <summary class="text-body-small font-weight-bold">
                   {{ t('systemPrompt') }}
                 </summary>
                 <pre class="conversation-review__pre pa-3 my-1">{{ turn.run.systemPrompt || '—' }}</pre>
@@ -248,7 +248,7 @@
                    time, which the thread does not show. -->
               <div
                 v-if="turn.sameHostContext"
-                class="text-caption mb-2"
+                class="text-body-small mb-2"
               >
                 <span class="font-weight-bold">{{ t('hostContext') }}</span> · {{ t('sameAsPrevious') }}
               </div>
@@ -257,7 +257,7 @@
                 class="mb-2"
                 data-testid="review-host-context"
               >
-                <summary class="text-caption font-weight-bold">
+                <summary class="text-body-small font-weight-bold">
                   {{ t('hostContext') }}
                 </summary>
                 <pre class="conversation-review__pre pa-3 my-1">{{ turn.run.hostContext || '—' }}</pre>
@@ -266,11 +266,11 @@
               <!-- What the model read that the stored messages do not say (the run's context): the transcript marks
                    each where it applies; here, the turn's whole list. -->
               <template v-if="turn.contextLines.length">
-                <div class="text-caption font-weight-bold mb-1">
+                <div class="text-body-small font-weight-bold mb-1">
                   {{ t('contextChanges') }}
                 </div>
                 <ul
-                  class="text-body-2 mb-2 ps-4"
+                  class="text-body-medium mb-2 ps-4"
                   data-testid="review-context-changes"
                 >
                   <li
@@ -279,7 +279,7 @@
                   >
                     {{ line.label }}
                     <details v-if="line.text">
-                      <summary class="text-caption text-medium-emphasis">
+                      <summary class="text-body-small text-medium-emphasis">
                         {{ t('showText') }}
                       </summary>
                       <pre class="conversation-review__pre pa-3 my-1">{{ line.text }}</pre>
@@ -287,12 +287,12 @@
                   </li>
                 </ul>
               </template>
-              <div class="text-caption font-weight-bold mb-1">
+              <div class="text-body-small font-weight-bold mb-1">
                 {{ t('offeredTools', { n: turn.toolCount }) }}
               </div>
               <div
                 v-if="turn.sameTools"
-                class="text-caption text-medium-emphasis mb-2"
+                class="text-body-small text-medium-emphasis mb-2"
               >
                 {{ t('sameAsPrevious') }}
               </div>
@@ -307,7 +307,7 @@
                   class="mt-1 mb-2"
                   data-testid="review-tool-definitions"
                 >
-                  <summary class="text-caption text-medium-emphasis">
+                  <summary class="text-body-small text-medium-emphasis">
                     {{ t('toolDefinitions') }}
                   </summary>
                   <details
@@ -316,7 +316,7 @@
                     class="ms-3 my-1"
                     data-testid="review-tool-definition"
                   >
-                    <summary class="text-body-2">
+                    <summary class="text-body-medium">
                       {{ tool.name }}
                     </summary>
                     <pre class="conversation-review__pre pa-3 my-1">{{ tool.description ?? '—' }}</pre>
@@ -336,74 +336,6 @@
 </template>
 
 <i18n lang="yaml">
-fr:
-  turns: "{n} tours"
-  calls: "{n} appels de modèle"
-  credits: "{n} crédits"
-  cachedShare: "{n} % de l'entrée en cache"
-  creditsShort: Crédits
-  downloadExport: Télécharger
-  downloadExportHint: Télécharge la conversation complète (messages, résultats d'outils, télémétrie par appel) dans un fichier JSONL, pour analyse par un agent de code.
-  withAgent: "Agent : {agent}"
-  withPerson: "Personne : {person}"
-  startedAt: "commencée le {at}"
-  anonymous: visiteur anonyme
-  systemPrompt: Instructions données au modèle
-  hostContext: Contexte transmis par la page
-  offeredTools: "Outils proposés ({n})"
-  turn: "Tour {n}"
-  sameAsPrevious: Identique au tour précédent.
-  contextChanges: Ce que le modèle a lu en plus ou à la place des messages enregistrés
-  showText: Afficher le texte
-  toolDefinitions: Descriptions et schémas d'entrée, tels que le modèle les a reçus
-  recapLine: "Les messages jusqu'au n° {seq} ont été remplacés par un résumé (génération {generation}{written})"
-  recapWritten: ", écrit pendant ce tour"
-  recapNote: "Jusqu'ici, à partir du tour {turn}, le modèle a reçu un résumé à la place de ces messages"
-  recapNoteRun: Jusqu'ici, le modèle a reçu un résumé à la place de ces messages
-  removedLine: "Étape {step} : résultat de {tool} ({reason})"
-  removedReason:
-    cleared: retiré pour libérer du contexte, remplacé par un espace réservé
-    image-earlier: image non renvoyée, une image plus récente l'a remplacée
-    image-unsupported: image non envoyée, ce modèle ne lit pas les images
-  notSent:
-    cleared: "Non renvoyé au modèle à partir du tour {turn}, étape {step} : retiré pour libérer du contexte"
-    image-earlier: "Image non renvoyée au modèle à partir du tour {turn}, étape {step}"
-    image-unsupported: "Image non envoyée au modèle (il ne lit pas les images)"
-  notSentRun:
-    cleared: "Non renvoyé au modèle à partir de l'étape {step} : retiré pour libérer du contexte"
-    image-earlier: "Image non renvoyée au modèle à partir de l'étape {step}"
-    image-unsupported: "Image non envoyée au modèle (il ne lit pas les images)"
-  stepInstructions: "Étape {step} : d'autres instructions que celles ci-dessus"
-  stepInjected: "Étape {step} : message ajouté par le service après l'historique"
-  noteInstructions: Instructions de cette étape, différentes de celles du tour
-  noteInjected: Message ajouté par le service à cette étape
-  reminderNote: Rappel envoyé au modèle
-  abortRequested: "Arrêt demandé le {at} : {reason}"
-  by: "par {name} ({role})"
-  provider: Fournisseur
-  steps: Étapes
-  messages: Messages
-  messagesHint: Messages envoyés au modèle, et le dernier message de la conversation qu'ils couvrent
-  hostBlock: Contexte page
-  hostBlockHint: Taille en caractères du contexte transmis par la page
-  creditBreakdown: "entrée {input} · cache {cached} · sortie {output}"
-  trigger:
-    user: Message
-    wake: Réveil
-    approval: Approbation
-    schedule: Planifiée
-    manual: Lancée manuellement
-    webhook: Webhook
-  cacheRead: Lu en cache
-  cacheWrite: Écrit en cache
-  modelCalls: Appels de modèle
-  role: Rôle
-  model: Modèle
-  input: Entrée
-  output: Sortie
-  duration: Durée
-  finish: Fin
-  notFound: Conversation introuvable ou accès refusé.
 en:
   turns: "{n} turns"
   calls: "{n} model calls"
@@ -472,6 +404,74 @@ en:
   duration: Duration
   finish: Finish
   notFound: Conversation not found or access denied.
+fr:
+  turns: "{n} tours"
+  calls: "{n} appels de modèle"
+  credits: "{n} crédits"
+  cachedShare: "{n} % de l'entrée en cache"
+  creditsShort: Crédits
+  downloadExport: Télécharger
+  downloadExportHint: Télécharge la conversation complète (messages, résultats d'outils, télémétrie par appel) dans un fichier JSONL, pour analyse par un agent de code.
+  withAgent: "Agent : {agent}"
+  withPerson: "Personne : {person}"
+  startedAt: "commencée le {at}"
+  anonymous: visiteur anonyme
+  systemPrompt: Instructions données au modèle
+  hostContext: Contexte transmis par la page
+  offeredTools: "Outils proposés ({n})"
+  turn: "Tour {n}"
+  sameAsPrevious: Identique au tour précédent.
+  contextChanges: Ce que le modèle a lu en plus ou à la place des messages enregistrés
+  showText: Afficher le texte
+  toolDefinitions: Descriptions et schémas d'entrée, tels que le modèle les a reçus
+  recapLine: "Les messages jusqu'au n° {seq} ont été remplacés par un résumé (génération {generation}{written})"
+  recapWritten: ", écrit pendant ce tour"
+  recapNote: "Jusqu'ici, à partir du tour {turn}, le modèle a reçu un résumé à la place de ces messages"
+  recapNoteRun: Jusqu'ici, le modèle a reçu un résumé à la place de ces messages
+  removedLine: "Étape {step} : résultat de {tool} ({reason})"
+  removedReason:
+    cleared: retiré pour libérer du contexte, remplacé par un espace réservé
+    image-earlier: image non renvoyée, une image plus récente l'a remplacée
+    image-unsupported: image non envoyée, ce modèle ne lit pas les images
+  notSent:
+    cleared: "Non renvoyé au modèle à partir du tour {turn}, étape {step} : retiré pour libérer du contexte"
+    image-earlier: "Image non renvoyée au modèle à partir du tour {turn}, étape {step}"
+    image-unsupported: "Image non envoyée au modèle (il ne lit pas les images)"
+  notSentRun:
+    cleared: "Non renvoyé au modèle à partir de l'étape {step} : retiré pour libérer du contexte"
+    image-earlier: "Image non renvoyée au modèle à partir de l'étape {step}"
+    image-unsupported: "Image non envoyée au modèle (il ne lit pas les images)"
+  stepInstructions: "Étape {step} : d'autres instructions que celles ci-dessus"
+  stepInjected: "Étape {step} : message ajouté par le service après l'historique"
+  noteInstructions: Instructions de cette étape, différentes de celles du tour
+  noteInjected: Message ajouté par le service à cette étape
+  reminderNote: Rappel envoyé au modèle
+  abortRequested: "Arrêt demandé le {at} : {reason}"
+  by: "par {name} ({role})"
+  provider: Fournisseur
+  steps: Étapes
+  messages: Messages
+  messagesHint: Messages envoyés au modèle, et le dernier message de la conversation qu'ils couvrent
+  hostBlock: Contexte page
+  hostBlockHint: Taille en caractères du contexte transmis par la page
+  creditBreakdown: "entrée {input} · cache {cached} · sortie {output}"
+  trigger:
+    user: Message
+    wake: Réveil
+    approval: Approbation
+    schedule: Planifiée
+    manual: Lancée manuellement
+    webhook: Webhook
+  cacheRead: Lu en cache
+  cacheWrite: Écrit en cache
+  modelCalls: Appels de modèle
+  role: Rôle
+  model: Modèle
+  input: Entrée
+  output: Sortie
+  duration: Durée
+  finish: Fin
+  notFound: Conversation introuvable ou accès refusé.
 </i18n>
 
 <script lang="ts" setup>

@@ -2,13 +2,13 @@
   <!-- One muted line that opens on a click, as a step's reasoning is folded: what the transcript shows only
        where it is read to audit it (what the page added to a turn, a recap, what the service told the model). -->
   <div
-    class="agent-chat__reasoning my-1"
     :class="{ 'd-flex flex-column align-end': alignEnd }"
+    class="agent-chat__reasoning my-1"
   >
     <button
-      type="button"
-      class="d-inline-flex align-center text-caption text-medium-emphasis text-start"
       :aria-expanded="open"
+      type="button"
+      class="d-inline-flex align-center text-body-small text-medium-emphasis text-start"
       @click="open = !open"
     >
       <v-icon
@@ -26,7 +26,7 @@
     </button>
     <div
       v-if="open && text"
-      class="text-caption text-medium-emphasis agent-chat__reasoning-text agent-chat__folded-note-text mt-1"
+      class="text-body-small text-medium-emphasis agent-chat__reasoning-text agent-chat__folded-note-text mt-1"
     >
       {{ text }}
     </div>

@@ -52,9 +52,9 @@
         <v-btn
           v-bind="menuProps"
           :icon="mdiHistory"
+          :title="t('history')"
           variant="flat"
           density="compact"
-          :title="t('history')"
           class="ml-2"
           data-testid="agent-chat-history"
         />
@@ -76,7 +76,7 @@
           <v-list-item-title class="text-body-medium text-truncate">
             {{ conversation.title || t('untitled') }}
           </v-list-item-title>
-          <v-list-item-subtitle class="text-caption">
+          <v-list-item-subtitle class="text-body-small">
             {{ agentTitle(conversation.agentId) }} · {{ formatDate(conversation.lastMessageAt ?? conversation.createdAt) }}
           </v-list-item-subtitle>
         </v-list-item>
@@ -96,9 +96,9 @@
     <v-btn
       v-if="agentPickerEnabled"
       :icon="mdiPlus"
+      :title="t('newConversation')"
       variant="flat"
       density="compact"
-      :title="t('newConversation')"
       class="ml-2"
       data-testid="agent-chat-new-conversation"
       @click="$emit('newConversation')"
@@ -106,17 +106,17 @@
     <v-btn
       v-else
       :icon="mdiRefresh"
+      :title="t('reset')"
       variant="flat"
       density="compact"
-      :title="t('reset')"
       class="ml-2"
       @click="$emit('reset')"
     />
     <v-btn
       :icon="mdiCog"
+      :title="t('settings')"
       variant="flat"
       density="compact"
-      :title="t('settings')"
       class="ml-2"
       @click="$emit('showDebug')"
     />
@@ -125,13 +125,6 @@
 </template>
 
 <i18n lang="yaml">
-fr:
-  settings: Paramètres
-  reset: Réinitialiser la conversation
-  history: Historique des conversations
-  newConversation: Nouvelle conversation
-  noConversations: Aucune conversation
-  untitled: Sans titre
 en:
   settings: Settings
   reset: Reset conversation
@@ -139,6 +132,13 @@ en:
   newConversation: New conversation
   noConversations: No conversations
   untitled: Untitled
+fr:
+  settings: Paramètres
+  reset: Réinitialiser la conversation
+  history: Historique des conversations
+  newConversation: Nouvelle conversation
+  noConversations: Aucune conversation
+  untitled: Sans titre
 </i18n>
 
 <script lang="ts" setup>
