@@ -32,8 +32,8 @@
               <slot
                 v-for="turn in message.turns ?? []"
                 :key="turn"
-                name="turn"
                 :index="turn"
+                name="turn"
               />
             </template>
             <!-- Where the model's context stopped being these messages (a compaction recap took their place). -->
@@ -47,8 +47,8 @@
             <template v-if="message.role === 'user'">
               <div class="d-flex justify-end">
                 <v-card
-                  class="px-3 py-2 text-body-medium agent-chat__user-bubble"
                   :color="isActionPrompt(message) ? 'accent' : 'secondary'"
+                  class="px-3 py-2 text-body-medium agent-chat__user-bubble"
                   variant="flat"
                 >
                   {{ message.content }}
@@ -60,8 +60,8 @@
                 :icon="mdiEyeOff"
                 :label="t('hiddenContext')"
                 :text="message.hiddenContext"
-                align-end
                 data-testid="hidden-context"
+                align-end
               />
             </template>
             <div
@@ -75,10 +75,10 @@
               >
                 <markdown-content
                   v-if="block.type === 'text'"
-                  class="assistant-content markdown-content"
                   :content="block.text"
                   :streaming="isStreaming && index === messages.length - 1 && blockIndex === messageBlocks[index].length - 1"
                   :mermaid="mermaidEnabled"
+                  class="assistant-content markdown-content"
                   @mermaid-error="failures => emit('mermaid-error', { index, failures })"
                 />
                 <!-- A step's reasoning, folded where it happened: one muted line that opens on a click, as
@@ -89,9 +89,9 @@
                   data-testid="reasoning"
                 >
                   <button
+                    :aria-expanded="!!reasoningOpen[`${index}/${blockIndex}`]"
                     type="button"
                     class="d-inline-flex align-center text-caption text-medium-emphasis"
-                    :aria-expanded="!!reasoningOpen[`${index}/${blockIndex}`]"
                     @click="toggleReasoning(`${index}/${blockIndex}`)"
                   >
                     <v-icon
@@ -160,8 +160,8 @@
                           :review="invocation.decision.review"
                           :agent-path="agentPath"
                           :decided="invocation.decision.person"
-                          readonly
                           data-testid="decided-approval-card"
+                          readonly
                         />
                         <tool-chip
                           :invocation="invocation"
@@ -187,12 +187,12 @@
                           <v-chip
                             v-for="group in scriptCallGroups(message, invocation)"
                             :key="group.label"
+                            :color="group.failed ? 'error' : undefined"
                             size="x-small"
                             variant="tonal"
-                            label
-                            :color="group.failed ? 'error' : undefined"
                             class="mr-1 mb-1"
                             data-testid="script-call"
+                            label
                           >{{ group.label }}<template v-if="group.count > 1"> ×{{ group.count }}</template></v-chip>
                         </span>
                         <!-- The call the script paused on, for the person to decide: under the calls it made first. -->
@@ -200,7 +200,6 @@
                           v-if="invocation.nested && invocation.state === 'awaiting-approval' && invocation.approvalId"
                           v-bind="cardOf(invocation)"
                           :data-approval-id="invocation.approvalId"
-                          in-script
                           :description="invocation.description"
                           :files="invocation.files"
                           :review="invocation.review"
@@ -208,12 +207,13 @@
                           :locked="!!invocation.approvalLocked"
                           :failure="chatError"
                           :readonly="readonly"
+                          in-script
                           @decide="decision => emit('decide-approval', { approvalId: invocation.approvalId!, ...decision })"
                         />
                         <tool-call-detail
                           v-if="showToolDetails && detailOpen[invocation.toolCallId]"
-                          class="agent-chat__tool-call-detail"
                           :invocation="invocation"
+                          class="agent-chat__tool-call-detail"
                         />
                         <!-- The way past a reviewer's denial is the person's own words, which the next review
                              reads: no override button, which would be the reflex click again. -->
@@ -234,8 +234,8 @@
                     <div
                       v-for="invocation in tracedInvocations(block.invocations)"
                       :key="invocation.toolCallId"
-                      class="agent-chat__trace mb-2 px-3 py-2 border-sm rounded"
                       :style="{ borderColor: `rgb(var(--v-theme-${invocation.state === 'done' ? 'success' : 'warning'}))` }"
+                      class="agent-chat__trace mb-2 px-3 py-2 border-sm rounded"
                       data-testid="trace-panel"
                     >
                       <div
@@ -245,9 +245,9 @@
                       >
                         <v-icon
                           :icon="mdiSubdirectoryArrowRight"
+                          :color="invocation.state === 'done' ? 'success' : 'warning'"
                           size="small"
                           class="mr-2 flex-shrink-0"
-                          :color="invocation.state === 'done' ? 'success' : 'warning'"
                         />
                         <span class="text-body-medium font-weight-medium">{{ t('scriptTitle') }}</span>
                         <span
@@ -279,10 +279,10 @@
                               class="py-1"
                             >
                               <markdown-content
-                                class="text-body-medium markdown-content"
                                 :content="subMsg.content"
                                 :streaming="isStreaming && index === messages.length - 1 && subIdx === message.tracePanels[invocation.toolCallId].messages.length - 1 && invocation.state !== 'done'"
                                 :mermaid="mermaidEnabled"
+                                class="text-body-medium markdown-content"
                               />
                               <div
                                 v-if="subMsg.toolInvocations?.length"
@@ -303,8 +303,8 @@
                                   />
                                   <tool-call-detail
                                     v-if="showToolDetails && detailOpen[`${invocation.toolCallId}/${subInv.toolCallId}`]"
-                                    class="agent-chat__tool-call-detail"
                                     :invocation="subInv"
+                                    class="agent-chat__tool-call-detail"
                                   />
                                 </div>
                               </div>
@@ -339,9 +339,9 @@
              handover ended it, and the label is what says the next move is the person's. -->
         <div
           v-if="(isStreaming || activity?.kind === 'waiting' || activity?.kind === 'approval') && activityLabel"
+          :data-activity="activity?.kind"
           class="px-2 py-1 px-sm-4 py-sm-2 d-flex align-center text-caption text-medium-emphasis"
           data-testid="chat-activity"
-          :data-activity="activity?.kind"
         >
           <!-- Still while the turn is stopped on the person: a spinner would say it is working. -->
           <v-icon
@@ -377,11 +377,11 @@
 
     <v-btn
       v-if="!atBottom"
+      :append-icon="mdiArrowDown"
       class="agent-chat__jump-to-bottom"
       size="small"
       color="secondary"
       variant="outlined"
-      :append-icon="mdiArrowDown"
       @click="jumpToBottom"
     >
       {{ t('jumpToBottom') }}
@@ -390,50 +390,6 @@
 </template>
 
 <i18n lang="yaml">
-fr:
-  reasoning: Raisonnement
-  hiddenContext: Contexte ajouté par la page, non affiché
-  scriptTitle: Script
-  scriptDone: Script terminé.
-  jumpToBottom: Aller en bas
-  activityCompacting: Compression de la conversation…
-  activityThinking: Réflexion…
-  activityAnalyzing: Analyse du résultat de l'outil…
-  activityTool: "{name}…"
-  activityWaiting: "En attente de votre action…"
-  activityApproval: "En attente de votre approbation : {name}"
-  waitingChip: "En attente : {name}"
-  declinedChip: "Refusé : {name}"
-  cancelledChip: "Annulé : {name}"
-  reviewerDeniedChip: "Refusé par le relecteur : {name}"
-  reviewerDeniedHint: Si vous voulez que ce soit fait, dites-le à l'agent.
-  approvedChip: "Approuvé : {name}"
-  waitedChip: "A attendu : {name}"
-  toolReadSkill: "Lire le guide : {name}"
-  toolReadSkillAny: Lire un guide
-  toolCodeMode: Exécuter un script
-  toolLoadTools: "Charger des outils : {name}"
-  toolLoadToolsAny: Charger des outils
-  toolMemoryView: Consulter la mémoire
-  toolMemoryEdit: Mettre à jour la mémoire
-  toolFetchUrl: "Consulter {name}"
-  toolFetchUrlAny: Consulter une page web
-  toolListSitePages: "Lister les pages de {name}"
-  toolListSitePagesAny: Lister les pages d'un site
-  toolRequestWebAccess: Demander un accès web
-  toolRequestMcpAccess: Demander l'accès à des outils
-  toolLs: Lister les fichiers
-  toolReadFile: "Lire {name}"
-  toolReadFileAny: Lire un fichier
-  toolWriteFile: "Écrire {name}"
-  toolWriteFileAny: Écrire un fichier
-  toolGetMyConfiguration: Lire ma configuration
-  toolListMyRuns: Lister mes exécutions
-  toolReadConversation: Lire une conversation passée
-  toolPlanTask: Planifier une tâche
-  toolUpdateTask: Modifier une tâche
-  toolDeleteTask: Supprimer une tâche
-  toolReportOutcome: Rendre compte du résultat
 en:
   reasoning: Reasoning
   hiddenContext: Context added by the page, not shown
@@ -478,6 +434,50 @@ en:
   toolUpdateTask: Update a task
   toolDeleteTask: Delete a task
   toolReportOutcome: Report the outcome
+fr:
+  reasoning: Raisonnement
+  hiddenContext: Contexte ajouté par la page, non affiché
+  scriptTitle: Script
+  scriptDone: Script terminé.
+  jumpToBottom: Aller en bas
+  activityCompacting: Compression de la conversation…
+  activityThinking: Réflexion…
+  activityAnalyzing: Analyse du résultat de l'outil…
+  activityTool: "{name}…"
+  activityWaiting: "En attente de votre action…"
+  activityApproval: "En attente de votre approbation : {name}"
+  waitingChip: "En attente : {name}"
+  declinedChip: "Refusé : {name}"
+  cancelledChip: "Annulé : {name}"
+  reviewerDeniedChip: "Refusé par le relecteur : {name}"
+  reviewerDeniedHint: Si vous voulez que ce soit fait, dites-le à l'agent.
+  approvedChip: "Approuvé : {name}"
+  waitedChip: "A attendu : {name}"
+  toolReadSkill: "Lire le guide : {name}"
+  toolReadSkillAny: Lire un guide
+  toolCodeMode: Exécuter un script
+  toolLoadTools: "Charger des outils : {name}"
+  toolLoadToolsAny: Charger des outils
+  toolMemoryView: Consulter la mémoire
+  toolMemoryEdit: Mettre à jour la mémoire
+  toolFetchUrl: "Consulter {name}"
+  toolFetchUrlAny: Consulter une page web
+  toolListSitePages: "Lister les pages de {name}"
+  toolListSitePagesAny: Lister les pages d'un site
+  toolRequestWebAccess: Demander un accès web
+  toolRequestMcpAccess: Demander l'accès à des outils
+  toolLs: Lister les fichiers
+  toolReadFile: "Lire {name}"
+  toolReadFileAny: Lire un fichier
+  toolWriteFile: "Écrire {name}"
+  toolWriteFileAny: Écrire un fichier
+  toolGetMyConfiguration: Lire ma configuration
+  toolListMyRuns: Lister mes exécutions
+  toolReadConversation: Lire une conversation passée
+  toolPlanTask: Planifier une tâche
+  toolUpdateTask: Modifier une tâche
+  toolDeleteTask: Supprimer une tâche
+  toolReportOutcome: Rendre compte du résultat
 </i18n>
 
 <script lang="ts" setup>

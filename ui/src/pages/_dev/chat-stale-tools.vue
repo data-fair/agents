@@ -10,12 +10,12 @@
 </template>
 
 <i18n lang="yaml">
-fr:
-  title: Frame Portails
-  description: "Cette iframe expose l'outil read_portal_form via BroadcastChannel. Elle est retirée du DOM pour simuler une navigation hors de la gestion des portails."
 en:
   title: Portals Frame
   description: "This iframe exposes the read_portal_form tool via BroadcastChannel. It is removed from the DOM to simulate navigating away from the portals manager."
+fr:
+  title: Frame Portails
+  description: "Cette iframe expose l'outil read_portal_form via BroadcastChannel. Elle est retirée du DOM pour simuler une navigation hors de la gestion des portails."
 </i18n>
 
 <script lang="ts" setup>

@@ -17,8 +17,8 @@
       <v-card-actions>
         <v-spacer />
         <v-btn
-          variant="text"
           :text="t('close')"
+          variant="text"
           @click="emit('update:modelValue', false)"
         />
       </v-card-actions>

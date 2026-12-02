@@ -5,11 +5,11 @@
       :items="selectItems"
       :label="t('label')"
       :readonly="readonly"
+      data-testid="autonomous-agent-scopes"
       multiple
       chips
       closable-chips
       hide-details
-      data-testid="autonomous-agent-scopes"
       @update:model-value="(value: string[]) => emit('update:modelValue', value)"
     >
       <template #item="{ props: itemProps, item }">

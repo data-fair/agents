@@ -40,16 +40,16 @@
 </template>
 
 <i18n lang="yaml">
-fr:
-  title: Chat Iframe 2 - Iframes multiples
-  instructions: "Le chat et les outils sont dans des iframes séparées. L'iframe de gauche expose l'outil set_data, l'iframe de droite contient le chat. Les outils sont découverts via BroadcastChannel. Demandez à l'agent: 'Définis les données à: Bonjour le monde'"
-  toolsIframe: Iframe outils (expose set_data)
-  chatIframe: Iframe chat (découvre les outils)
 en:
   title: Chat Iframe 2 - Multiple Iframes
   instructions: "The chat and tools live in separate iframes. The left iframe exposes the set_data tool, the right iframe contains the chat. Tools are discovered via BroadcastChannel. Ask the agent: 'Set the data to: Hello World'"
   toolsIframe: Tools iframe (exposes set_data)
   chatIframe: Chat iframe (discovers tools)
+fr:
+  title: Chat Iframe 2 - Iframes multiples
+  instructions: "Le chat et les outils sont dans des iframes séparées. L'iframe de gauche expose l'outil set_data, l'iframe de droite contient le chat. Les outils sont découverts via BroadcastChannel. Demandez à l'agent: 'Définis les données à: Bonjour le monde'"
+  toolsIframe: Iframe outils (expose set_data)
+  chatIframe: Iframe chat (découvre les outils)
 </i18n>
 
 <script lang="ts" setup>

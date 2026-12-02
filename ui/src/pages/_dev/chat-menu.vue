@@ -1,8 +1,8 @@
 <template>
   <v-app-bar
-    flat
     :elevation="scrolled ? 2 : 0"
     :style="scrolled ? '' : 'background: transparent;'"
+    flat
   >
     <v-spacer />
     <v-btn
@@ -61,12 +61,12 @@
 </template>
 
 <i18n lang="yaml">
-fr:
-  title: Test du menu de chat
-  instructions: Cliquez sur le bouton pour ouvrir le chat dans un menu.
 en:
   title: Chat menu test
   instructions: Click the button to open the chat in a menu popup.
+fr:
+  title: Test du menu de chat
+  instructions: Cliquez sur le bouton pour ouvrir le chat dans un menu.
 </i18n>
 
 <script lang="ts" setup>

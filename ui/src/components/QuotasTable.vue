@@ -91,26 +91,6 @@
 </template>
 
 <i18n lang="yaml">
-fr:
-  profile: Profil d'utilisateur
-  unlimited: Illimité
-  unlimitedValue: illimité
-  monthlyLimit: Limite mensuelle (crédits IA)
-  weekly: Hebdomadaire
-  daily: Journalière
-  globalLimit: "Limite globale du compte : {limit} crédits IA."
-  globalUnlimited: "Limite globale du compte : illimitée."
-  globalHint: Les quotas ci-dessous répartissent cette enveloppe entre profils d'utilisateur, ils ne peuvent pas la dépasser.
-  untrustedHint: Plafond cumulé des utilisateurs anonymes et externes, 0 = pas de plafond
-  footnote: Limites par utilisateur exprimées en crédits IA, 0 = aucun accès. Limite hebdomadaire = mensuelle / 2, limite journalière = mensuelle / 4.
-  mustBePositive: Doit être positif ou nul
-  roles:
-    admin: Administrateurs
-    contrib: Contributeurs
-    user: Utilisateurs simples
-    external: Utilisateurs externes
-    anonymous: Utilisateurs anonymes
-    untrusted: Réserve anonymes + externes
 en:
   profile: User profile
   unlimited: Unlimited
@@ -131,6 +111,26 @@ en:
     external: External users
     anonymous: Anonymous users
     untrusted: Anonymous + external pool
+fr:
+  profile: Profil d'utilisateur
+  unlimited: Illimité
+  unlimitedValue: illimité
+  monthlyLimit: Limite mensuelle (crédits IA)
+  weekly: Hebdomadaire
+  daily: Journalière
+  globalLimit: "Limite globale du compte : {limit} crédits IA."
+  globalUnlimited: "Limite globale du compte : illimitée."
+  globalHint: Les quotas ci-dessous répartissent cette enveloppe entre profils d'utilisateur, ils ne peuvent pas la dépasser.
+  untrustedHint: Plafond cumulé des utilisateurs anonymes et externes, 0 = pas de plafond
+  footnote: Limites par utilisateur exprimées en crédits IA, 0 = aucun accès. Limite hebdomadaire = mensuelle / 2, limite journalière = mensuelle / 4.
+  mustBePositive: Doit être positif ou nul
+  roles:
+    admin: Administrateurs
+    contrib: Contributeurs
+    user: Utilisateurs simples
+    external: Utilisateurs externes
+    anonymous: Utilisateurs anonymes
+    untrusted: Réserve anonymes + externes
 </i18n>
 
 <script lang="ts" setup>

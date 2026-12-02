@@ -1,7 +1,7 @@
 <template>
   <v-card
-    class="agent-chat d-flex flex-column"
     :border="0"
+    class="agent-chat d-flex flex-column"
   >
     <agent-chat-header
       :is-admin="isAdmin"
@@ -71,7 +71,6 @@
 
     <agent-chat-messages
       v-if="messages.length"
-      data-testid="agent-chat-transcript"
       :messages="messages"
       :is-streaming="isStreaming"
       :activity="activity"
@@ -79,8 +78,9 @@
       :welcome-text="t('welcome')"
       :tool-title="toolTitle"
       :action-visible-prompt="actionVisiblePrompt"
-      mermaid-enabled
       :agent-path="agentPath"
+      data-testid="agent-chat-transcript"
+      mermaid-enabled
       @navigate="url => sendDFrameMessage({ type: 'navigate', url })"
       @fix-mermaid="handleFixMermaid"
       @mermaid-error="handleMermaidError"
@@ -96,12 +96,12 @@
     >
       <v-alert
         v-if="chatError"
+        :text="chatError"
         type="error"
         variant="tonal"
         density="comfortable"
         class="mx-4 mb-4 flex-0-0 align-self-stretch"
         data-testid="agent-chat-error"
-        :text="chatError"
       />
       <p
         v-if="showWelcome"
@@ -205,27 +205,6 @@
 </template>
 
 <i18n lang="yaml">
-fr:
-  auditedShort: Conversation non privée
-  details: Détails
-  auditedNotice: Les conversations avec cet agent ne sont pas privées. Les administrateurs de l'organisation peuvent les consulter, et l'agent peut se souvenir de ce qui est dit ici et le répéter aux autres personnes avec qui il échange.
-  seeMemory: Voir ce dont il se souvient
-  defaultTitle: Assistant
-  welcome: Comment puis-je vous aider ?
-  moderationRefusal: "Ce message a été refusé par la modération de contenu — il semble sortir du cadre de ce que cet assistant peut faire. Reformulez votre demande si vous pensez qu'il s'agit d'une erreur."
-  fixMermaidVisible: "Corrige le diagramme qui n'a pas pu s'afficher."
-  fixMermaidAuto: "Le diagramme n'a pas pu s'afficher, correction automatique en cours…"
-  quota_daily: "Votre quota IA du jour est épuisé. Il sera réinitialisé le {date}."
-  quota_weekly: "Votre quota IA de la semaine est épuisé. Il sera réinitialisé le {date}."
-  quota_monthly: "Votre quota IA du mois est épuisé. Il sera réinitialisé le {date}."
-  quotaShared: "Le quota IA partagé par les visiteurs est épuisé. Il sera réinitialisé le {date}."
-  quotaAccount: "Le budget IA de ce compte est épuisé jusqu'au {date}."
-  heldAction: "Cette demande de la page s'adresse à {assistant}. Votre conversation avec {agent} restera dans l'historique."
-  heldActionConfirm: "Demander à {assistant}"
-  heldActionDismiss: Ignorer
-  displaced: Cette conversation se poursuit dans un autre onglet.
-  continueHere: Continuer ici
-  thisAgent: cet agent
 en:
   auditedShort: Conversation not private
   details: Details
@@ -247,6 +226,27 @@ en:
   displaced: This conversation continues in another tab.
   continueHere: Continue here
   thisAgent: this agent
+fr:
+  auditedShort: Conversation non privée
+  details: Détails
+  auditedNotice: Les conversations avec cet agent ne sont pas privées. Les administrateurs de l'organisation peuvent les consulter, et l'agent peut se souvenir de ce qui est dit ici et le répéter aux autres personnes avec qui il échange.
+  seeMemory: Voir ce dont il se souvient
+  defaultTitle: Assistant
+  welcome: Comment puis-je vous aider ?
+  moderationRefusal: "Ce message a été refusé par la modération de contenu — il semble sortir du cadre de ce que cet assistant peut faire. Reformulez votre demande si vous pensez qu'il s'agit d'une erreur."
+  fixMermaidVisible: "Corrige le diagramme qui n'a pas pu s'afficher."
+  fixMermaidAuto: "Le diagramme n'a pas pu s'afficher, correction automatique en cours…"
+  quota_daily: "Votre quota IA du jour est épuisé. Il sera réinitialisé le {date}."
+  quota_weekly: "Votre quota IA de la semaine est épuisé. Il sera réinitialisé le {date}."
+  quota_monthly: "Votre quota IA du mois est épuisé. Il sera réinitialisé le {date}."
+  quotaShared: "Le quota IA partagé par les visiteurs est épuisé. Il sera réinitialisé le {date}."
+  quotaAccount: "Le budget IA de ce compte est épuisé jusqu'au {date}."
+  heldAction: "Cette demande de la page s'adresse à {assistant}. Votre conversation avec {agent} restera dans l'historique."
+  heldActionConfirm: "Demander à {assistant}"
+  heldActionDismiss: Ignorer
+  displaced: Cette conversation se poursuit dans un autre onglet.
+  continueHere: Continuer ici
+  thisAgent: cet agent
 </i18n>
 
 <script lang="ts" setup>

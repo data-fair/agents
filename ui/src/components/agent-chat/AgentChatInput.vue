@@ -3,15 +3,15 @@
     <v-form @submit.prevent="handleSend">
       <v-textarea
         v-model="localInput"
-        data-testid="agent-chat-input"
         :placeholder="t('placeholder')"
+        data-testid="agent-chat-input"
         color="secondary"
         variant="outlined"
         rounded="xl"
         density="compact"
-        hide-details
         rows="1"
         max-rows="6"
+        hide-details
         auto-grow
         autofocus
         @keydown.enter.exact.prevent="handleSend"
@@ -28,24 +28,24 @@
           <v-btn
             v-if="(isStreaming || waitingForUser) && !(waitingForUser && localInput.trim())"
             :icon="mdiStop"
+            :title="t('stop')"
             variant="flat"
             size="x-small"
             color="error"
             class="composer-action"
             data-testid="agent-chat-stop"
-            :title="t('stop')"
             @click="$emit('abort')"
           />
           <v-btn
             v-else
             :icon="mdiSend"
+            :disabled="!localInput.trim()"
+            :title="t('send')"
             variant="flat"
             size="x-small"
             color="secondary"
             class="composer-action"
             data-testid="agent-chat-send"
-            :disabled="!localInput.trim()"
-            :title="t('send')"
             @click="handleSend"
           />
         </template>
@@ -55,14 +55,14 @@
 </template>
 
 <i18n lang="yaml">
-fr:
-  placeholder: Tapez votre message...
-  send: Envoyer
-  stop: Arrêter
 en:
   placeholder: Type your message...
   send: Send
   stop: Stop
+fr:
+  placeholder: Tapez votre message...
+  send: Envoyer
+  stop: Arrêter
 </i18n>
 
 <script lang="ts" setup>

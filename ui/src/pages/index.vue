@@ -38,10 +38,10 @@
 </template>
 
 <i18n lang="yaml">
-fr:
-  activity: Activité
 en:
   activity: Activity
+fr:
+  activity: Activité
 </i18n>
 
 <script lang="ts" setup>

@@ -3,18 +3,18 @@
     v-model="selectedOwner"
     v-model:search="search"
     :items="owners"
-    item-title="name"
     :item-value="(o: any) => o"
     :label="t('org')"
     :loading="ownersFetch.loading.value"
     :no-filter="true"
     :return-object="true"
     :placeholder="t('searchName')"
+    item-title="name"
     density="compact"
-    hide-details
-    hide-no-data
     max-width="300"
     variant="outlined"
+    hide-details
+    hide-no-data
     @update:model-value="onSelect"
   >
     <!-- Render the selection in a slot so the typed search text stays
@@ -27,12 +27,12 @@
 </template>
 
 <i18n lang="yaml">
-fr:
-  org: Organisation
-  searchName: Saisissez un nom d'organisation
 en:
   org: Organization
   searchName: Search an organization name
+fr:
+  org: Organisation
+  searchName: Saisissez un nom d'organisation
 </i18n>
 
 <script lang="ts" setup>

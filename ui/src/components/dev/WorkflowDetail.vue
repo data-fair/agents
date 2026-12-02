@@ -20,10 +20,10 @@
 </template>
 
 <i18n lang="yaml">
-fr:
-  created: "« {title} » créé"
 en:
   created: "\"{title}\" created"
+fr:
+  created: "« {title} » créé"
 </i18n>
 
 <script lang="ts" setup>

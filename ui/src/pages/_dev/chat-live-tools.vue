@@ -38,14 +38,14 @@
 </template>
 
 <i18n lang="yaml">
-fr:
-  title: Chat Outils Dynamiques Dev
-  instructions: "L'outil open_panel monte un panneau qui enregistre son propre outil set_display. Envoyez 'chain open_panel set_display' pour vérifier que le second outil est appelable dans le MÊME tour."
-  panelClosed: "Panneau fermé — set_display n'est pas encore enregistré."
 en:
   title: Chat Live Tools Dev
   instructions: "The open_panel tool mounts a panel that registers its own set_display tool. Send 'chain open_panel set_display' to check the second tool is callable in the SAME turn."
   panelClosed: "Panel closed — set_display is not registered yet."
+fr:
+  title: Chat Outils Dynamiques Dev
+  instructions: "L'outil open_panel monte un panneau qui enregistre son propre outil set_display. Envoyez 'chain open_panel set_display' pour vérifier que le second outil est appelable dans le MÊME tour."
+  panelClosed: "Panneau fermé — set_display n'est pas encore enregistré."
 </i18n>
 
 <script lang="ts" setup>

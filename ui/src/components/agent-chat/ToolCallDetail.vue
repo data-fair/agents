@@ -111,35 +111,6 @@
 </template>
 
 <i18n lang="yaml">
-fr:
-  input: Entrée
-  script: Script
-  output: Sortie
-  returned: Valeur retournée
-  error: Erreur
-  denied: Refusé.
-  cancelledByMessage: "Annulé : un message a été envoyé avant la décision."
-  cancelledByPage: "Annulé : la page a été utilisée avant la décision."
-  deniedBecause: "Refusé : {reason}"
-  reviewerDenied: Refusé par le relecteur.
-  reviewerDeniedBecause: "Refusé par le relecteur : {reason}"
-  tripwire: Injection de prompt suspectée — masquée à l'agent
-  tripwireSource: "Source : {tool} ({server})"
-  noOutput: Aucun résultat enregistré.
-  review: Relecture
-  reviewer:
-    allow: Autorisé par le relecteur.
-    deny: Refusé par le relecteur.
-    unsure: Le relecteur n'a pas su décider et a demandé une personne.
-    cleared: Autorisé par le relecteur, dès son premier examen.
-    review-failed: Le relecteur n'a pas pu examiner l'appel.
-    breaker-tripped: Refusé sans examen, après trop de refus dans ce tour.
-    budget: Refusé sans examen, le budget du tour étant épuisé.
-  personReason: "Expliqué à la personne : {reason}"
-  approvedBy: "Approuvé par {name}"
-  declinedBy: "Refusé par {name}"
-  on: " le {at}"
-  someone: une personne
 en:
   input: Input
   script: Script
@@ -169,6 +140,35 @@ en:
   declinedBy: "Declined by {name}"
   on: " on {at}"
   someone: a person
+fr:
+  input: Entrée
+  script: Script
+  output: Sortie
+  returned: Valeur retournée
+  error: Erreur
+  denied: Refusé.
+  cancelledByMessage: "Annulé : un message a été envoyé avant la décision."
+  cancelledByPage: "Annulé : la page a été utilisée avant la décision."
+  deniedBecause: "Refusé : {reason}"
+  reviewerDenied: Refusé par le relecteur.
+  reviewerDeniedBecause: "Refusé par le relecteur : {reason}"
+  tripwire: Injection de prompt suspectée — masquée à l'agent
+  tripwireSource: "Source : {tool} ({server})"
+  noOutput: Aucun résultat enregistré.
+  review: Relecture
+  reviewer:
+    allow: Autorisé par le relecteur.
+    deny: Refusé par le relecteur.
+    unsure: Le relecteur n'a pas su décider et a demandé une personne.
+    cleared: Autorisé par le relecteur, dès son premier examen.
+    review-failed: Le relecteur n'a pas pu examiner l'appel.
+    breaker-tripped: Refusé sans examen, après trop de refus dans ce tour.
+    budget: Refusé sans examen, le budget du tour étant épuisé.
+  personReason: "Expliqué à la personne : {reason}"
+  approvedBy: "Approuvé par {name}"
+  declinedBy: "Refusé par {name}"
+  on: " le {at}"
+  someone: une personne
 </i18n>
 
 <script lang="ts" setup>

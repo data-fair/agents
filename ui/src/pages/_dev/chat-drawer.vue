@@ -1,8 +1,8 @@
 <template>
   <v-app-bar
-    flat
     :elevation="scrolled ? 2 : 0"
     :style="scrolled ? '' : 'background: transparent;'"
+    flat
   >
     <v-spacer />
     <v-btn
@@ -101,8 +101,8 @@
     <df-navigation-right>
       <v-list-item>
         <v-btn
-          width="100%"
           :color="pseudoToolRegistered ? 'success' : 'info'"
+          width="100%"
           variant="tonal"
           @click="togglePseudoTool"
         >
@@ -114,16 +114,16 @@
 </template>
 
 <i18n lang="yaml">
-fr:
-  title: Test du tiroir de chat
-  instructions: Cliquez sur le bouton pour ouvrir le chat dans un tiroir.
-  registerTool: Ajouter un outil de test
-  unregisterTool: Retirer l'outil de test
 en:
   title: Chat drawer test
   instructions: Click the floating button to open the chat in a drawer.
   registerTool: Add test tool
   unregisterTool: Remove test tool
+fr:
+  title: Test du tiroir de chat
+  instructions: Cliquez sur le bouton pour ouvrir le chat dans un tiroir.
+  registerTool: Ajouter un outil de test
+  unregisterTool: Retirer l'outil de test
 </i18n>
 
 <script lang="ts" setup>

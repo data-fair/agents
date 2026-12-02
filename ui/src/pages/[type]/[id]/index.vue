@@ -67,15 +67,6 @@
 </template>
 
 <i18n lang="yaml">
-fr:
-  agents: Agents
-  configuration: Configuration
-  autonomousAgents: Agents autonomes
-  activity: Activité
-  usage: Consommation
-  usageIndividual: Par utilisateur
-  moderation: Modération
-  traces: Conversations enregistrées
 en:
   agents: Agents
   configuration: Configuration
@@ -85,6 +76,15 @@ en:
   usageIndividual: Per user
   moderation: Moderation
   traces: Stored conversations
+fr:
+  agents: Agents
+  configuration: Configuration
+  autonomousAgents: Agents autonomes
+  activity: Activité
+  usage: Consommation
+  usageIndividual: Par utilisateur
+  moderation: Modération
+  traces: Conversations enregistrées
 </i18n>
 
 <script lang="ts" setup>

@@ -5,10 +5,10 @@
   >
     <v-alert
       v-if="agentFetch.error.value"
+      :text="unavailable"
       type="warning"
       variant="tonal"
       data-testid="autonomous-agent-unavailable"
-      :text="unavailable"
     />
 
     <template v-else-if="agent && !deleted">
@@ -27,28 +27,28 @@
           :disabled="toggling"
           color="primary"
           density="compact"
-          hide-details
-          inline
           class="flex-grow-0"
           data-testid="autonomous-agent-enabled"
+          hide-details
+          inline
           @update:model-value="(value: boolean | null) => toggleEnabled(!!value)"
         />
         <v-menu v-if="canConfigure">
           <template #activator="{ props: activatorProps }">
             <v-btn
               v-bind="activatorProps"
-              variant="text"
               :icon="mdiDotsVertical"
               :aria-label="t('actions')"
               :title="t('actions')"
+              variant="text"
               data-testid="autonomous-agent-actions"
             />
           </template>
           <v-list density="compact">
             <v-list-item
               :prepend-icon="mdiDelete"
-              base-color="error"
               :title="t('delete')"
+              base-color="error"
               data-testid="autonomous-agent-delete"
               @click="deleteDialog = true"
             />
@@ -58,10 +58,10 @@
 
       <v-alert
         v-if="!canConfigure"
+        :text="t('gated')"
         type="info"
         variant="tonal"
         data-testid="autonomous-agents-gated"
-        :text="t('gated')"
       />
 
       <template v-else>
@@ -75,9 +75,9 @@
         <df-section-tabs
           id="autonomous-agent-activity"
           v-model="tab"
-          class="mt-6"
           :title="t('activity')"
           :tabs="tabs"
+          class="mt-6"
         >
           <template #windows>
             <v-tabs-window-item value="conversations">
@@ -116,17 +116,17 @@
           <v-card-actions>
             <v-spacer />
             <v-btn
-              variant="text"
               :disabled="deleting"
               :text="t('cancel')"
+              variant="text"
               @click="deleteDialog = false"
             />
             <v-btn
+              :loading="deleting"
+              :text="t('delete')"
               color="error"
               variant="flat"
               data-testid="autonomous-agent-delete-confirm"
-              :loading="deleting"
-              :text="t('delete')"
               @click="remove()"
             />
           </v-card-actions>

@@ -8,9 +8,9 @@
         :label="t('status')"
         density="compact"
         variant="outlined"
+        style="max-width: 220px; min-width: 160px"
         hide-details
         clearable
-        style="max-width: 220px; min-width: 160px"
       />
     </div>
 

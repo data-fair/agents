@@ -75,16 +75,6 @@
 </template>
 
 <i18n lang="yaml">
-fr:
-  title: Utilisation
-  daily: Journalier
-  weekly: Hebdomadaire
-  monthly: Mensuel
-  resets: "Réinitialisation :"
-  noUsage: Aucune utilisation enregistrée
-  credits: crédits
-  creditCap: Crédits consommés
-  unlimited: illimité
 en:
   title: Usage
   daily: Daily
@@ -95,6 +85,16 @@ en:
   credits: credits
   creditCap: Credits consumed
   unlimited: unlimited
+fr:
+  title: Utilisation
+  daily: Journalier
+  weekly: Hebdomadaire
+  monthly: Mensuel
+  resets: "Réinitialisation :"
+  noUsage: Aucune utilisation enregistrée
+  credits: crédits
+  creditCap: Crédits consommés
+  unlimited: illimité
 </i18n>
 
 <script lang="ts" setup>

@@ -1,7 +1,7 @@
 <template>
   <v-card
-    variant="outlined"
     :color="decided ? undefined : 'warning'"
+    variant="outlined"
     class="my-2"
     data-testid="approval-card"
   >
@@ -36,11 +36,11 @@
       class="py-0"
     >
       <v-btn
+        :append-icon="showDetails ? mdiChevronUp : mdiChevronDown"
         variant="text"
         size="small"
         class="px-0"
         data-testid="approval-details-toggle"
-        :append-icon="showDetails ? mdiChevronUp : mdiChevronDown"
         @click="showDetails = !showDetails"
       >
         {{ t('details') }}
@@ -87,14 +87,14 @@
       </div>
       <v-row
         v-else-if="taskSections"
-        dense
         data-testid="approval-task"
+        dense
       >
         <v-col
           v-for="section in taskSections"
           :key="section.label ?? 'task'"
-          cols="12"
           :md="taskSections.length > 1 ? 6 : 12"
+          cols="12"
         >
           <div
             v-if="section.label"
@@ -163,8 +163,8 @@
     <!-- A card already decided, as the review page reads it: the person's choice where the buttons were. -->
     <v-card-text
       v-if="decided"
-      class="text-body-medium font-weight-bold pt-0"
       :class="decided.approved ? 'text-success' : 'text-error'"
+      class="text-body-medium font-weight-bold pt-0"
       data-testid="approval-decided"
     >
       {{ decidedLine }}
@@ -180,20 +180,20 @@
          left judged runs' cards cancelled, the person writing the reason in the chat before confirming). -->
     <v-card-actions v-else>
       <v-btn
+        :loading="sending === 'approve'"
+        :disabled="!!sending || locked"
         color="success"
         variant="flat"
         data-testid="approval-approve"
-        :loading="sending === 'approve'"
-        :disabled="!!sending || locked"
         @click="decide({ approved: true }, 'approve')"
       >
         {{ t('approve') }}
       </v-btn>
       <v-btn
-        variant="text"
-        data-testid="approval-reject"
         :loading="sending === 'reject'"
         :disabled="!!sending || locked"
+        variant="text"
+        data-testid="approval-reject"
         @click="decide({ approved: false }, 'reject')"
       >
         {{ t('reject') }}
@@ -210,40 +210,6 @@
 </template>
 
 <i18n lang="yaml">
-fr:
-  heading: "Approuver « {name} » ?"
-  server: "Serveur : {server}"
-  noArguments: aucun argument
-  before: Avant
-  after: Après
-  willDelete: Cette tâche sera supprimée
-  taskMissing: Cette tâche n'existe plus
-  enabled: activée
-  disabled: désactivée
-  paused: "en pause : {reason}"
-  resumes: "activée : cette modification lève la pause et planifie la prochaine exécution"
-  readonly: En attente de la décision de la personne
-  approvedBy: "Approuvé par {name}{at}"
-  declinedBy: "Refusé par {name}{at}"
-  decidedAt: " le {at}"
-  someone: la personne
-  approve: Approuver
-  reject: Refuser
-  typingCancels: Envoyer un message annule cette demande.
-  inScript: "Un script est en pause sur cette action : ce qu'il a fait avant est fait, il reprend dès que vous décidez."
-  fileMissing: "fichier introuvable"
-  unitByte: o
-  unitKilo: ko
-  unitMega: Mo
-  webHeading: Autoriser l'agent à lire ces adresses ?
-  webWarning: "Un texte lu à ces adresses pourra donner des instructions à l'agent, qui agit avec son identité et tous ses outils."
-  mcpHeading: Connecter ce serveur MCP à l'agent ?
-  reviewAllowed: "Revu : autorisé, votre confirmation est requise"
-  reviewUnsure: "Le relecteur hésite : {reason}"
-  reviewFailed: "Le relecteur automatique n'a pas pu se prononcer : la décision vous revient."
-  details: Détails
-  reviewNote: "Note du relecteur : {reason}"
-  mcpWarning: "Les réponses de ce serveur pourront donner des instructions à l'agent, qui agit avec son identité et tous ses outils."
 en:
   heading: "Approve \"{name}\"?"
   server: "Server: {server}"
@@ -278,6 +244,40 @@ en:
   details: Details
   reviewNote: "Reviewer's note: {reason}"
   mcpWarning: "This server's responses can give the agent instructions, and it acts with its identity and all its tools."
+fr:
+  heading: "Approuver « {name} » ?"
+  server: "Serveur : {server}"
+  noArguments: aucun argument
+  before: Avant
+  after: Après
+  willDelete: Cette tâche sera supprimée
+  taskMissing: Cette tâche n'existe plus
+  enabled: activée
+  disabled: désactivée
+  paused: "en pause : {reason}"
+  resumes: "activée : cette modification lève la pause et planifie la prochaine exécution"
+  readonly: En attente de la décision de la personne
+  approvedBy: "Approuvé par {name}{at}"
+  declinedBy: "Refusé par {name}{at}"
+  decidedAt: " le {at}"
+  someone: la personne
+  approve: Approuver
+  reject: Refuser
+  typingCancels: Envoyer un message annule cette demande.
+  inScript: "Un script est en pause sur cette action : ce qu'il a fait avant est fait, il reprend dès que vous décidez."
+  fileMissing: "fichier introuvable"
+  unitByte: o
+  unitKilo: ko
+  unitMega: Mo
+  webHeading: Autoriser l'agent à lire ces adresses ?
+  webWarning: "Un texte lu à ces adresses pourra donner des instructions à l'agent, qui agit avec son identité et tous ses outils."
+  mcpHeading: Connecter ce serveur MCP à l'agent ?
+  reviewAllowed: "Revu : autorisé, votre confirmation est requise"
+  reviewUnsure: "Le relecteur hésite : {reason}"
+  reviewFailed: "Le relecteur automatique n'a pas pu se prononcer : la décision vous revient."
+  details: Détails
+  reviewNote: "Note du relecteur : {reason}"
+  mcpWarning: "Les réponses de ce serveur pourront donner des instructions à l'agent, qui agit avec son identité et tous ses outils."
 </i18n>
 
 <script lang="ts" setup>

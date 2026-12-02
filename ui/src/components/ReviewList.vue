@@ -38,12 +38,12 @@
 </template>
 
 <i18n lang="yaml">
-fr:
-  noConversations: Aucune conversation enregistrée.
-  loadError: Erreur de chargement des conversations.
 en:
   noConversations: No stored conversation.
   loadError: Failed to load conversations.
+fr:
+  noConversations: Aucune conversation enregistrée.
+  loadError: Erreur de chargement des conversations.
 </i18n>
 
 <script lang="ts" setup>

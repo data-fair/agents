@@ -2,10 +2,10 @@
   <div>
     <v-alert
       v-if="failOpenAlert"
+      :text="t('failOpenWarning', { rate: failOpenRatePct })"
       type="warning"
       density="compact"
       class="mb-4"
-      :text="t('failOpenWarning', { rate: failOpenRatePct })"
     />
     <p
       v-if="loadError"
@@ -15,8 +15,8 @@
     </p>
     <v-row
       v-if="stats"
-      dense
       class="mb-2"
+      dense
     >
       <v-col
         v-for="card in statCards"
@@ -38,9 +38,9 @@
     </v-row>
 
     <v-btn
+      :loading="probing"
       size="small"
       variant="tonal"
-      :loading="probing"
       class="mb-2"
       @click="runProbe"
     >
@@ -56,8 +56,8 @@
       >
         <template #prepend>
           <v-chip
-            size="small"
             :color="row.error ? 'warning' : (row.action === 'block' ? 'error' : 'success')"
+            size="small"
             class="mr-2"
           >
             {{ row.error ? t('probeError') : row.action }}
@@ -89,8 +89,8 @@
         >
           <template #prepend>
             <v-chip
-              size="small"
               :color="row.error ? 'warning' : (row.suspected ? 'error' : 'success')"
+              size="small"
               class="mr-2"
             >
               {{ row.error && row.suspected === undefined ? t('probeError') : (row.suspected ? t('withheld') : t('passed')) }}
@@ -140,22 +140,6 @@
 </template>
 
 <i18n lang="yaml">
-fr:
-  checks: Vérifications (30j)
-  blocks: Messages bloqués (30j)
-  failOpenRate: Taux de fail-open (24h)
-  avgLatency: Latence moyenne du verdict
-  probe: Tester la modération
-  probeError: erreur
-  stage1: "1re étape : {answer}"
-  tripwireProbe: Filtre des résultats d'outils
-  tripwireOff: "désactivé sur ce déploiement : les résultats d'outils passent sans analyse"
-  withheld: retenu
-  passed: transmis
-  recentBlocks: Derniers messages bloqués
-  noBlocks: Aucun message bloqué.
-  failOpenWarning: "La modération a échoué en mode ouvert pour {rate}% des vérifications des dernières 24h — vérifiez le modèle modérateur."
-  loadError: Erreur de chargement des données de modération.
 en:
   checks: Checks (30d)
   blocks: Blocked messages (30d)
@@ -172,6 +156,22 @@ en:
   noBlocks: No blocked messages.
   failOpenWarning: "Moderation failed open for {rate}% of checks in the last 24h — check your moderator model."
   loadError: Failed to load moderation data.
+fr:
+  checks: Vérifications (30j)
+  blocks: Messages bloqués (30j)
+  failOpenRate: Taux de fail-open (24h)
+  avgLatency: Latence moyenne du verdict
+  probe: Tester la modération
+  probeError: erreur
+  stage1: "1re étape : {answer}"
+  tripwireProbe: Filtre des résultats d'outils
+  tripwireOff: "désactivé sur ce déploiement : les résultats d'outils passent sans analyse"
+  withheld: retenu
+  passed: transmis
+  recentBlocks: Derniers messages bloqués
+  noBlocks: Aucun message bloqué.
+  failOpenWarning: "La modération a échoué en mode ouvert pour {rate}% des vérifications des dernières 24h — vérifiez le modèle modérateur."
+  loadError: Erreur de chargement des données de modération.
 </i18n>
 
 <script lang="ts" setup>

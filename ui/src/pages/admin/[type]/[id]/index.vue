@@ -32,10 +32,10 @@
           <div class="pa-4">
             <v-alert
               v-if="modelErrors.length"
+              :title="t('modelErrorsTitle')"
               type="warning"
               variant="tonal"
               class="mb-4"
-              :title="t('modelErrorsTitle')"
             >
               <ul class="ms-4 mt-2">
                 <li
@@ -103,8 +103,8 @@
         >
           <template #prepend>
             <v-icon
-              color="primary"
               :icon="mdiCog"
+              color="primary"
             />
           </template>
           {{ t('orgConfig') }}
@@ -116,19 +116,6 @@
 </template>
 
 <i18n lang="yaml">
-fr:
-  agents: Agents
-  settings: Paramètres
-  saved: Les modifications ont été enregistrées
-  configuration: Fournisseurs et modèles
-  configurationSubtitle: Fournisseurs d'IA et modèles propres à ce compte, en plus du catalogue global de la plateforme.
-  orgConfig: Réglages du compte
-  activity: Activité
-  usage: Consommation
-  usageIndividual: Par utilisateur
-  moderation: Modération
-  traces: Conversations enregistrées
-  modelErrorsTitle: Certains fournisseurs n'ont pas pu lister leurs modèles
 en:
   settings: Settings
   agents: Agents
@@ -142,6 +129,19 @@ en:
   moderation: Moderation
   traces: Stored conversations
   modelErrorsTitle: Some providers could not list their models
+fr:
+  agents: Agents
+  settings: Paramètres
+  saved: Les modifications ont été enregistrées
+  configuration: Fournisseurs et modèles
+  configurationSubtitle: Fournisseurs d'IA et modèles propres à ce compte, en plus du catalogue global de la plateforme.
+  orgConfig: Réglages du compte
+  activity: Activité
+  usage: Consommation
+  usageIndividual: Par utilisateur
+  moderation: Modération
+  traces: Conversations enregistrées
+  modelErrorsTitle: Certains fournisseurs n'ont pas pu lister leurs modèles
 </i18n>
 
 <script lang="ts" setup>

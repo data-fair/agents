@@ -2,10 +2,10 @@
   <div class="d-flex flex-wrap align-center ga-2 mb-4">
     <v-spacer />
     <v-btn
-      color="primary"
-      variant="flat"
       :prepend-icon="mdiPlus"
       :text="t('newTask')"
+      color="primary"
+      variant="flat"
       @click="openForm()"
     />
   </div>
@@ -46,57 +46,57 @@
         class="d-flex flex-wrap align-center ga-2 mt-1 text-caption"
       >
         <v-chip
+          :text="t('paused')"
           size="x-small"
           color="warning"
           variant="tonal"
           data-testid="agent-task-paused"
-          :text="t('paused')"
         />
         <span>{{ task.pausedReason }}</span>
         <span class="text-medium-emphasis">{{ t('resumeHint') }}</span>
       </div>
       <v-alert
         v-if="runErrors[task.id]"
+        :text="runErrors[task.id]"
         type="warning"
         variant="tonal"
         density="compact"
         class="mt-1"
-        closable
         data-testid="agent-task-run-error"
-        :text="runErrors[task.id]"
+        closable
         @click:close="delete runErrors[task.id]"
       />
       <template #append>
         <v-switch
           :model-value="task.enabled"
           :label="t('enabled')"
-          color="primary"
-          density="compact"
-          hide-details
-          class="flex-grow-0 me-2"
           :loading="busy[task.id] === 'enabled'"
           :disabled="!!busy[task.id]"
+          color="primary"
+          density="compact"
+          class="flex-grow-0 me-2"
+          hide-details
           @update:model-value="setEnabled(task, !!$event)"
         />
         <v-btn
-          variant="text"
-          size="small"
           :icon="mdiPlay"
           :aria-label="t('runNow')"
           :title="t('runNow')"
           :loading="busy[task.id] === 'run'"
           :disabled="!!busy[task.id]"
+          variant="text"
+          size="small"
           @click="runNow(task)"
         />
         <v-menu>
           <template #activator="{ props: activatorProps }">
             <v-btn
               v-bind="activatorProps"
-              variant="text"
-              size="small"
               :icon="mdiDotsVertical"
               :aria-label="t('actions')"
               :title="t('actions')"
+              variant="text"
+              size="small"
               data-testid="agent-task-actions"
             />
           </template>
@@ -124,10 +124,10 @@
             />
             <v-list-item
               :prepend-icon="mdiDelete"
-              base-color="error"
               :title="t('delete')"
-              data-testid="agent-task-delete"
               :disabled="!!busy[task.id]"
+              base-color="error"
+              data-testid="agent-task-delete"
               @click="deletedTask = task"
             />
           </v-list>
@@ -153,8 +153,8 @@
       <v-card-actions>
         <v-spacer />
         <v-btn
-          variant="text"
           :text="t('close')"
+          variant="text"
           @click="notificationsTask = null"
         />
       </v-card-actions>
@@ -171,14 +171,14 @@
       <v-card-actions>
         <v-spacer />
         <v-btn
-          variant="text"
           :text="t('cancel')"
+          variant="text"
           @click="deletedTask = null"
         />
         <v-btn
+          :text="t('confirmDeletion')"
           color="error"
           variant="flat"
-          :text="t('confirmDeletion')"
           @click="remove(deletedTask)"
         />
       </v-card-actions>
@@ -206,27 +206,27 @@
         </v-form>
         <v-alert
           v-if="formError"
+          :text="formError"
           type="warning"
           variant="tonal"
           density="compact"
           class="mt-4"
           data-testid="agent-task-form-error"
-          :text="formError"
         />
       </v-card-text>
       <v-card-actions>
         <v-spacer />
         <v-btn
-          variant="text"
           :text="t('cancel')"
+          variant="text"
           @click="formDialog = false"
         />
         <v-btn
-          color="primary"
-          variant="flat"
           :loading="saving"
           :disabled="valid === false"
           :text="t('save')"
+          color="primary"
+          variant="flat"
           @click="saveForm()"
         />
       </v-card-actions>
@@ -250,10 +250,10 @@
             data-testid="task-trigger-url"
           >{{ triggerUrl }}</code>
           <v-btn
-            variant="text"
-            size="small"
             :prepend-icon="mdiContentCopy"
             :text="t('copyUrl')"
+            variant="text"
+            size="small"
             @click="copy(triggerUrl)"
           />
         </div>
@@ -267,10 +267,10 @@
             data-testid="task-trigger-key"
           >{{ triggerKey }}</code>
           <v-btn
-            variant="text"
-            size="small"
             :prepend-icon="mdiContentCopy"
             :text="t('copyKey')"
+            variant="text"
+            size="small"
             @click="copy(triggerKey)"
           />
         </div>
@@ -280,10 +280,10 @@
           <template #activator="{ props: activatorProps }">
             <v-btn
               v-bind="activatorProps"
-              variant="text"
-              color="warning"
               :prepend-icon="mdiRefresh"
               :text="t('regenerate')"
+              variant="text"
+              color="warning"
             />
           </template>
           <v-card>
@@ -292,9 +292,9 @@
               <v-spacer />
               <v-btn :text="t('cancel')" />
               <v-btn
+                :text="t('confirm')"
                 color="warning"
                 variant="flat"
-                :text="t('confirm')"
                 @click="regenerateKey()"
               />
             </v-card-actions>
@@ -302,8 +302,8 @@
         </v-menu>
         <v-spacer />
         <v-btn
-          variant="text"
           :text="t('close')"
+          variant="text"
           @click="triggerDialog = false"
         />
       </v-card-actions>

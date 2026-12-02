@@ -14,8 +14,8 @@
             :label="t('name')"
             :rules="[v => !!v?.trim() || t('required')]"
             :maxlength="AUTONOMOUS_AGENT_TITLE_MAX"
-            counter
             data-testid="autonomous-agent-create-title"
+            counter
             autofocus
           />
           <v-select
@@ -24,9 +24,9 @@
             :label="t('role')"
             :hint="t('roleHint')"
             :rules="[v => !!v || t('required')]"
-            persistent-hint
             class="mb-4"
             data-testid="autonomous-agent-create-role"
+            persistent-hint
           />
           <nhi-scopes-field
             v-model="scopes"
@@ -38,9 +38,9 @@
           </div>
           <v-btn-toggle
             v-model="example"
-            mandatory
             color="primary"
             variant="outlined"
+            mandatory
             divided
           >
             <v-btn
@@ -56,16 +56,16 @@
       <v-card-actions>
         <v-spacer />
         <v-btn
-          variant="text"
           :text="t('cancel')"
+          variant="text"
           @click="open = false"
         />
         <v-btn
+          :loading="saving"
+          :text="t('create')"
           color="primary"
           variant="flat"
-          :loading="saving"
           data-testid="autonomous-agent-save"
-          :text="t('create')"
           @click="create()"
         />
       </v-card-actions>

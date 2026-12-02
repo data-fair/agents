@@ -17,14 +17,14 @@
 </template>
 
 <i18n lang="yaml">
-fr:
-  consumption: Consommation
-  noData: Aucune donnée disponible
-  credits: crédits
 en:
   consumption: Consumption
   noData: No data available
   credits: credits
+fr:
+  consumption: Consommation
+  noData: Aucune donnée disponible
+  credits: crédits
 </i18n>
 
 <script lang="ts" setup>

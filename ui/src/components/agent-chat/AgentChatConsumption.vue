@@ -10,10 +10,10 @@
 
     <v-alert
       v-if="error"
+      :text="t('loadError')"
       type="error"
       variant="tonal"
       density="compact"
-      :text="t('loadError')"
     />
     <v-progress-linear
       v-else-if="!usage"
@@ -27,8 +27,8 @@
       <div
         v-for="period in periods"
         :key="period"
-        class="mb-3"
         :data-testid="`consumption-${period}`"
+        class="mb-3"
       >
         <div class="d-flex justify-space-between text-body-medium">
           <span>{{ t(period) }}</span>
@@ -42,8 +42,8 @@
           v-if="usage.quota[period].limit"
           :model-value="Math.min(100, 100 * usage.quota[period].used / usage.quota[period].limit!)"
           :color="barColor(usage.quota[period].used / usage.quota[period].limit!)"
-          rounded
           class="my-1"
+          rounded
         />
         <div class="text-caption text-medium-emphasis">
           {{ t('resets', { date: formatDate(usage.quota[period].resetsAt) }) }}
@@ -52,11 +52,11 @@
 
       <v-alert
         v-if="usage.account.status === 'exhausted'"
+        :text="t('accountExhausted', { date: formatDate(usage.account.resetsAt!) })"
         type="warning"
         variant="tonal"
         density="compact"
         class="mt-2"
-        :text="t('accountExhausted', { date: formatDate(usage.account.resetsAt!) })"
       />
       <div
         v-if="usage.account.limit !== undefined"
@@ -70,18 +70,6 @@
 </template>
 
 <i18n lang="yaml">
-fr:
-  conversation: Cette conversation
-  credits: crédits
-  yourQuota: Votre quota
-  unlimited: illimité
-  daily: Aujourd'hui
-  weekly: Cette semaine
-  monthly: Ce mois-ci
-  resets: "Réinitialisation le {date}"
-  account: Budget du compte
-  accountExhausted: "Le budget IA de ce compte est épuisé jusqu'au {date}."
-  loadError: Impossible de charger votre consommation.
 en:
   conversation: This conversation
   credits: credits
@@ -94,6 +82,18 @@ en:
   account: Account budget
   accountExhausted: "This account's AI budget is exhausted until {date}."
   loadError: Could not load your consumption.
+fr:
+  conversation: Cette conversation
+  credits: crédits
+  yourQuota: Votre quota
+  unlimited: illimité
+  daily: Aujourd'hui
+  weekly: Cette semaine
+  monthly: Ce mois-ci
+  resets: "Réinitialisation le {date}"
+  account: Budget du compte
+  accountExhausted: "Le budget IA de ce compte est épuisé jusqu'au {date}."
+  loadError: Impossible de charger votre consommation.
 </i18n>
 
 <script lang="ts" setup>
