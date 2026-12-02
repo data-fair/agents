@@ -1,6 +1,15 @@
 <template>
   <div>
     <div class="d-flex flex-wrap align-center ga-2 mb-2">
+      <!-- In the query, so a link can open the agent's open follow-ups directly. -->
+      <v-checkbox
+        v-model="followUpsOnly"
+        :label="t('followUpsOnly')"
+        density="compact"
+        hide-details
+        class="flex-grow-0"
+        data-testid="agent-runs-follow-up-filter"
+      />
       <v-spacer />
       <v-select
         v-model="status"
@@ -29,11 +38,20 @@
       <v-list-item
         v-for="run of runs"
         :key="run.id"
-        :to="`/${accountType}/${accountId}/agents/${agent.id}/runs/${run.id}`"
+        :to="{ query: { view: 'run', run: run.id } }"
         data-testid="agent-run"
       >
         <v-list-item-title class="text-body-2">
-          {{ taskTitle(run.taskId) }}
+          <v-icon
+            v-if="isOpenFollowUp(run)"
+            :icon="mdiFlagOutline"
+            :title="t('followUp')"
+            color="warning"
+            size="small"
+            class="mr-1"
+            data-testid="agent-run-follow-up"
+          />
+          {{ run.taskTitle ?? taskTitle(run.taskId) }}
         </v-list-item-title>
         <run-summary
           :run="run"
@@ -55,10 +73,14 @@
 <i18n lang="yaml">
 en:
   status: Status
+  followUpsOnly: Needing follow-up only
+  followUp: Needs follow-up
   noRuns: No task run yet.
   deletedTask: Deleted task
 fr:
   status: Statut
+  followUpsOnly: À traiter uniquement
+  followUp: À traiter
   noRuns: Aucune exécution de tâche pour l'instant.
   deletedTask: Tâche supprimée
 </i18n>
@@ -66,13 +88,16 @@ fr:
 <script lang="ts" setup>
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute, useRouter } from 'vue-router'
+import { mdiFlagOutline } from '@mdi/js'
 import { useFetch } from '@data-fair/lib-vue/fetch.js'
 import RunSummary from '~/components/agent-page/RunSummary.vue'
 import { runStatuses, runStatusLabel } from '~/utils/run-statuses'
+import { isOpenFollowUp } from '~/utils/follow-ups'
 import { $apiPath } from '~/context'
 
-// The agent's task runs. Its conversations are in the Conversations tab, one row per conversation
-// rather than one per turn.
+// The agent's task runs, the open follow-ups marked. Its conversations are in the Conversations view, one
+// row per conversation rather than one per turn.
 const props = defineProps<{
   agent: any
   accountType: string
@@ -80,16 +105,28 @@ const props = defineProps<{
 }>()
 
 const { t, locale } = useI18n()
+const route = useRoute()
+const router = useRouter()
 
 const agentUrl = computed(() => `${$apiPath}/autonomous-agents/${props.accountType}/${props.accountId}/${props.agent.id}`)
 
 const size = 20
 const status = ref<string | null>(null)
 const page = ref(1)
-watch(status, () => { page.value = 1 })
+const followUpsOnly = computed({
+  get: () => route.query.followUp === 'open',
+  set: (value) => { router.replace({ query: { ...route.query, followUp: value ? 'open' : undefined } }) }
+})
+watch([status, followUpsOnly], () => { page.value = 1 })
 
 const runsFetch = useFetch<{ results: any[], count: number }>(() => `${agentUrl.value}/runs`, {
-  query: computed(() => ({ kind: 'task', page: page.value, size, ...(status.value ? { status: status.value } : {}) }))
+  query: computed(() => ({
+    kind: 'task',
+    page: page.value,
+    size,
+    ...(status.value ? { status: status.value } : {}),
+    ...(followUpsOnly.value ? { followUp: 'open' } : {})
+  }))
 })
 const runs = computed(() => runsFetch.data.value?.results ?? [])
 const pageCount = computed(() => Math.ceil((runsFetch.data.value?.count ?? 0) / size))

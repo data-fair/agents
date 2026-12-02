@@ -198,7 +198,8 @@ const create = async () => {
   }
   open.value = false
   saving.value = false
-  // The page shows the reason persistently beside its retry button (the notification above is transient).
-  await router.push({ path: `/${props.accountType}/${props.accountId}/agents/${created.id}`, state: enrolReason ? { enrolError: enrolReason } : {} })
+  // On its configuration, which a new agent needs first; it shows the reason persistently beside its retry
+  // button (the notification above is transient).
+  await router.push({ path: `/${props.accountType}/${props.accountId}/agents/${created.id}`, query: { view: 'configure' }, state: enrolReason ? { enrolError: enrolReason } : {} })
 }
 </script>

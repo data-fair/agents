@@ -1,6 +1,6 @@
 /**
- * stateful E2E tests of an autonomous agent's activity: the Task runs and Conversations tabs of its page, and
- * a task run's own page, read like a conversation. Runs are seeded through the API, with the mock model.
+ * stateful E2E tests of an autonomous agent's activity: the Runs and Conversations views of its page, and
+ * a task run's view, read like a conversation. Runs are seeded through the API, with the mock model.
  */
 
 import { readFile } from 'node:fs/promises'
@@ -51,8 +51,8 @@ const skippedRun = async (agentId: string) => {
   await admin.post(`${agentBase(agentId)}/tasks/${task.id}/run`).catch(() => {})
 }
 
-const openRuns = async (page: Page, goToWithAuth: any, agentId: string, tab = 'runs') => {
-  await goToWithAuth(`/agents/organization/test_agents_org1/agents/${agentId}?tab=${tab}`, 'test_agents_superadmin', asSuperAdmin)
+const openRuns = async (page: Page, goToWithAuth: any, agentId: string, view = 'runs') => {
+  await goToWithAuth(`/agents/organization/test_agents_org1/agents/${agentId}?view=${view}`, 'test_agents_superadmin', asSuperAdmin)
 }
 const openRun = async (page: Page, goToWithAuth: any, agentId: string, runId: string) => {
   await goToWithAuth(`/agents/organization/test_agents_org1/agents/${agentId}/runs/${runId}`, 'test_agents_superadmin', asSuperAdmin)
@@ -105,7 +105,7 @@ test.describe('Agent page, activity', () => {
 
       await runItem(page, 'Silent digest').click()
       await expect(page.getByTestId('task-run-view').getByTestId('agent-run-no-outcome')).toHaveText('No outcome reported, even after a reminder')
-      await page.getByTestId('task-run-view').getByRole('link', { name: 'Back to the agent' }).click()
+      await page.getByTestId('task-run-view').getByRole('link', { name: 'Back to the runs' }).click()
 
       // the status filter
       await page.getByRole('combobox').filter({ hasText: 'Status' }).click()
@@ -118,13 +118,35 @@ test.describe('Agent page, activity', () => {
     }
   })
 
-  test('a task run opens on its page, read as the review page reads a conversation, and its export downloads as a .jsonl', async ({ page, goToWithAuth }) => {
+  test('open follow-ups are marked, and filtered from the query', async ({ page, goToWithAuth }) => {
+    const agentId = await createAgent()
+    await Promise.all([
+      runTask(agentId, 'Reported digest', 'call tool report_outcome {"status":"needs-attention","summary":"Two datasets are stale"}'),
+      runTask(agentId, 'Silent digest', 'ignore the reminder')
+    ])
+    // the shape of a link to the open follow-ups
+    await openRuns(page, goToWithAuth, agentId, 'runs&followUp=open')
+    const filter = page.getByTestId('agent-runs-follow-up-filter').getByRole('checkbox')
+    await expect(filter).toBeChecked({ timeout: 20000 })
+    await expect(page.getByTestId('agent-run')).toHaveCount(1)
+    await expect(runItem(page, 'Reported digest').getByTestId('agent-run-follow-up')).toBeVisible()
+
+    await filter.uncheck()
+    await expect(page).not.toHaveURL(/followUp=/)
+    await expect(page.getByTestId('agent-run')).toHaveCount(2)
+    await expect(runItem(page, 'Silent digest').getByTestId('agent-run-follow-up')).toHaveCount(0)
+    await filter.check()
+    await expect(page).toHaveURL(/followUp=open/)
+    await expect(page.getByTestId('agent-run')).toHaveCount(1)
+  })
+
+  test('a task run opens in the page, read as the review page reads a conversation, and its export downloads as a .jsonl', async ({ page, goToWithAuth }) => {
     const agentId = await createAgent()
     const runId = await runTask(agentId, 'Greeting', 'hello')
     await openRuns(page, goToWithAuth, agentId)
     await runItem(page, 'Greeting').click()
 
-    await expect(page).toHaveURL(new RegExp(`/agents/${agentId}/runs/${runId}$`))
+    await expect(page).toHaveURL(new RegExp(`/agents/${agentId}\\?view=run&run=${runId}$`))
     const view = page.getByTestId('task-run-view')
     await expect(view).toContainText('Greeting')
     // the message the model was given as the user's turn (the task's title, then its prompt), the mock's answer
@@ -162,9 +184,9 @@ test.describe('Agent page, activity', () => {
     const lines = (await readFile(await download.path(), 'utf8')).trim().split('\n').map(line => JSON.parse(line))
     expect(lines[0].type).toBe('meta')
 
-    // back to the agent, on the task runs tab
-    await view.getByRole('link', { name: 'Back to the agent' }).click()
-    await expect(page).toHaveURL(/tab=runs/)
+    // back to the runs
+    await view.getByRole('link', { name: 'Back to the runs' }).click()
+    await expect(page).toHaveURL(/view=runs/)
     await expect(runItem(page, 'Greeting')).toBeVisible()
   })
 

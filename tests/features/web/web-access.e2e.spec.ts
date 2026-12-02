@@ -20,7 +20,7 @@ const createAgent = async (title: string, over: any = {}) => {
 }
 
 const openPage = async (page: Page, goToWithAuth: any, agentId: string, title: string) => {
-  await goToWithAuth(`/agents/organization/test_agents_org1/agents/${agentId}`, 'test_agents_superadmin', { adminMode: true })
+  await goToWithAuth(`/agents/organization/test_agents_org1/agents/${agentId}?view=configure`, 'test_agents_superadmin', { adminMode: true })
   await expect(page.getByRole('textbox', { name: 'Name' })).toHaveValue(title, { timeout: 20000 })
   // web access is in the Tools tab
   await page.getByTestId('autonomous-agent-config-tab-tools').click()

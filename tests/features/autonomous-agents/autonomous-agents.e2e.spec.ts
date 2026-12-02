@@ -96,7 +96,7 @@ test.describe('Autonomous agents configuration', () => {
       if (route.request().method() !== 'PUT') return route.continue()
       await route.fulfill({ status: 400, json: { message: 'exchange refused' } })
     })
-    await goToWithAuth(`/agents/organization/test_agents_org1/agents/${created.data.id}`, 'test_agents_superadmin', asSuperAdmin)
+    await goToWithAuth(`/agents/organization/test_agents_org1/agents/${created.data.id}?view=configure`, 'test_agents_superadmin', asSuperAdmin)
     await page.getByTestId('autonomous-agent-enrol').click({ timeout: 20000 })
     await expect(page.getByTestId('autonomous-agent-enrol-error')).toBeVisible({ timeout: 20000 })
     await expect(page.getByTestId('autonomous-agent-enrol-error')).toContainText('exchange refused')
@@ -160,7 +160,7 @@ test.describe('Autonomous agents configuration', () => {
     })
     expect(created.data.nhi?.clientId).toBeFalsy()
 
-    await goToWithAuth(`/agents/organization/test_agents_org1/agents/${created.data.id}`, 'test_agents_superadmin', asSuperAdmin)
+    await goToWithAuth(`/agents/organization/test_agents_org1/agents/${created.data.id}?view=configure`, 'test_agents_superadmin', asSuperAdmin)
     const enrol = page.getByTestId('autonomous-agent-enrol')
 
     // Enrolling waits for unsaved edits to be saved or cancelled: it re-reads the agent, which would
@@ -441,7 +441,7 @@ const pickScope = async (page: Page, scope: string) => {
 test.describe('Scopes of an autonomous agent\'s identity', () => {
   const asSuperAdmin = { adminMode: true } as const
   const siteUrl = `http://${process.env.DEV_HOST}:${process.env.NGINX_PORT}`
-  const AGENT_PAGE = '/agents/organization/test_agents_org1/agents/test-fixture?config=security'
+  const AGENT_PAGE = '/agents/organization/test_agents_org1/agents/test-fixture?view=configure&config=security'
   test.beforeEach(async () => {
     await clean()
     await putMockSettings(admin, 'organization/test_agents_org1')
