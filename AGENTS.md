@@ -1,4 +1,8 @@
-# Development notes for agents
+# Agents
+
+Agents is the AI service of Data Fair, the open source data platform developed by Koumoul: AI providers and models, chat assistants and autonomous agents whose tools integrate with the other Data Fair services.
+
+Quick start: `npm ci`, `npm run dev` (Docker required; the app is at `http://localhost:5700/agents/`), then `npm test` in another terminal. More in `CONTRIBUTING.md`.
 
 ## Project intent
 
@@ -13,11 +17,9 @@ When a design discussion drifts toward novelty outside the integration, say so.
 
 Types are mostly managed from JSON schemas (for example `api/types/settings/schema.js`), prepared using `npm run build-types` and imported from #types in which is an alias for `api/types/index.ts`.
 
-## Quality checks
-
-1. Linter: `npm run lint-fix`
-2. Type checking: `npm run check-types`
-3. Docker build passing: `docker build -t agents .`
+The whole tree is on one zod major (4). A second zod major makes `api`'s inference blow the
+instantiation depth limit (TS2589 in `api/src/moderation/service.ts`): check `npm ls zod` shows a
+single version after any bump touching it.
 
 ## Dev environment
 
@@ -41,9 +43,8 @@ and the specs that need it skip. CI runs the same path with every profile.
 The site is `http://$DEV_HOST:$NGINX_PORT`: the tests and dev scripts name it so (the NHI issuers, the
 multi-host specs).
 
-- Read the logs before restarting: nodemon and vite already reload on file changes (the `mcp` process too,
-  on `dev/mcp-server.ts` and `tests/support/mcp-fixture.ts`).
-- Do not start, stop or restart the dev processes or containers of the user: ask.
+nodemon and vite reload on file changes (the `mcp` process too, on `dev/mcp-server.ts` and
+`tests/support/mcp-fixture.ts`).
 
 The dev file store of autonomous agents is the gitignored dev/data/files (api/config/development.js files).
 
@@ -95,10 +96,6 @@ OpenAI-compatible provider gets placeholders instead.
 
 `dev/guard-eval` measures the guards on such a model: `GUARD_EVAL_BASE_URL=http://localhost:<port>/v1 node dev/guard-eval/index.ts`.
 
-The whole tree is on one zod major (4). A second zod major makes `api`'s inference blow the
-instantiation depth limit (TS2589 in `api/src/moderation/service.ts`): check `npm ls zod` shows a
-single version after any bump touching it.
-
 On a Claude Code bridge, nothing caches below about 4k tokens of system prompt, so short dev chats showing no cache activity is expected.
 
 ### The api process watches `shared/` too
@@ -112,17 +109,10 @@ invalidating any api or e2e test of that change (it passed a mutation check that
 Two things to know when it still looks stale:
 
 - **nodemon reads its own config only at startup.** Changing `api/nodemon.json` restarts the app but not
-  nodemon, so a watch-list change needs the process restarted once (ask the user).
+  nodemon, so a watch-list change needs the process restarted once.
 - Verify with the log, not with a guess: look for a fresh `API server listening` line in
   the API's log (`dev/logs/api.log` under `npm run dev`). A restart takes a second or two, and a test fired too early
   runs against the old process.
-
-### When something is down
-
-If a service is down, do not try to fix the infrastructure. Instead:
-1. Check what answers (`curl -s http://localhost:$DEV_API_PORT/api/ping`, `docker compose ps`).
-2. Read the process's log (`dev/logs/`), or `docker compose logs <service>` for a container.
-3. Report the problem clearly to the user with what you checked and any relevant log lines.
 
 ## Testing
 
@@ -130,11 +120,8 @@ Run tests: `npm run test`
 Run specific tests: `npm run test tests/features/settings/settings.api.spec.ts`
 Run the smoke set: `npm run test-smoke`
 
-The suite runs in two levels (`docs/architecture/testing.md`): the pre-push hook (`dev/pre-push.sh`) runs
-the type check, the unit tests, the `@smoke` api/e2e set and the spec files the push changed; pull
-requests and release tags run everything. When iterating, run only the related specs.
-
-If a test fails with a connection error, check what is down (above), then stop and ask the user for help.
+Projects, gates and the smoke set's contents: `docs/architecture/testing.md`. The api's health check:
+`curl -s http://localhost:$DEV_API_PORT/api/ping`.
 
 **One stateful run at a time.** The api and e2e projects share the dev database, and every spec's `clean()` deletes all the documents of the test sub-space `test_agents_` — so a second run started while one is going wipes the first's freshly seeded data. That looks exactly like product flakiness: a different pair of failures each time, each passing alone, typically a 403 because a spec's own quota settings vanished. `tests/support/stateful-lock.ts` now refuses a second run at setup with an explicit message; do not work around it. In practice this means: never launch a test run in the background while an earlier one you started is still going, and wait for it before re-running a single spec. A unit-only run takes no lock and can run any time.
 
@@ -144,9 +131,9 @@ The repository ships no dev data. A manual session needs, under another prefix t
 
 The two `test_agents_org1_*_agent_nhi` users are non-human identities an autonomous agent authenticates as. Each needs an `email` (simple-directory lowercases it unguarded), must belong to exactly one organization, and must carry no `allowedIps`/`ipBinding` — every autonomous agent shares one egress address. Their `nhi.subject` must equal `autonomous-agent:<agent id>`, which is why a dev-only seam creates a fixture agent with a chosen id. `tests/features/autonomous-agents/nhi-fixtures.unit.spec.ts` enforces all of this — including the pairing itself, read out of the specs rather than restated, so renaming an agent id without renaming the subject fails a unit test instead of surfacing as that uniform 401.
 
-Tests are separated in playwright projects: unit (pure functions), api (stateful API endpoints through HTTP) and e2e (UI with playwright browser intrumentation). When working on the e2e part the Playwright test agents provided by the development environment can help.
+Tests are separated in playwright projects: unit (pure functions), api (stateful API endpoints through HTTP) and e2e (UI with playwright browser instrumentation).
 
-In case of failures you might find error contexts in `test-results`.
+e2e sessions come from simple-directory's API through the shared login helper of `@data-fair/lib-node/playwright-login.js` (`tests/fixtures/login.ts`), not its login form.
 
 ### Workspace packages must be built before running tests
 
@@ -162,9 +149,8 @@ If e2e tests fail with "element(s) not found", check that `lib-vuetify` and `lib
 
 When e2e tests fail, follow this order:
 1. Check workspace package builds (`ls lib-vuetify/*.js`, `ls lib-vue/*.js`)
-2. Use the Playwright MCP tools (`browser_open`, `browser_navigate`, `browser_snapshot`, `browser_console_messages`) to inspect failing pages — do NOT write custom Playwright scripts
-3. Check `test-results/` for traces and screenshots
-4. Only then dig into component code
+2. Check `test-results/` for traces and screenshots
+3. Only then dig into component code
 
 A single e2e test failing at random, a different one each run, is first a question for
 the ui process's output (`dev/logs/ui.log` under `npm run dev`): a vite `optimized dependencies changed. reloading` line during the run reloaded
