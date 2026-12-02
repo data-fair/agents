@@ -481,6 +481,7 @@ en:
 </i18n>
 
 <script lang="ts" setup>
+import type { AvatarOwner } from '@agents/shared/autonomous-agent-identity'
 /**
  * Admin review of one conversation.
  *
@@ -540,7 +541,7 @@ const loadError = ref('')
 const conversation = ref<any>()
 const agentTitle = ref<string>()
 // Whose avatar the agent shows, when it has an identity: the review route carries it.
-const avatarOwner = ref<{ type: string, id: string, name: string }>()
+const avatarOwner = ref<AvatarOwner>()
 const messages = ref<ChatMessage[]>([])
 const runs = ref<any[]>([])
 // The tool sets the runs reference (toolDefinitionsRef), as the review and run routes resolve them.

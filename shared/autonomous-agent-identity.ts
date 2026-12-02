@@ -64,3 +64,9 @@ export function autonomousAgentNhiBody (opts: {
     ...(opts.scopes?.length ? { scopes: opts.scopes } : {})
   }
 }
+
+/**
+ * The agent's face, in the shape lib-vuetify's `owner-avatar` takes: its identity, a simple-directory user whose
+ * avatar simple-directory always serves (initials with a robot badge until one is uploaded).
+ */
+export type AvatarOwner = { type: 'user', id: string, name: string }

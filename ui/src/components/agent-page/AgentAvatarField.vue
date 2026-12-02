@@ -41,6 +41,7 @@ fr:
 </i18n>
 
 <script lang="ts" setup>
+import type { AvatarOwner } from '@agents/shared/autonomous-agent-identity'
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { mdiCamera } from '@mdi/js'
@@ -53,7 +54,7 @@ import OwnerAvatar from '@data-fair/lib-vuetify/owner-avatar.vue'
  * session, as the enrolment is. owner-avatar builds the same URL and has no cache-buster: after an upload
  * the image is fetched again past the browser's cache, then the preview is re-keyed to show it.
  */
-const props = defineProps<{ agent: { avatarOwner: { type: string, id: string, name: string } } }>()
+const props = defineProps<{ agent: { avatarOwner: AvatarOwner } }>()
 const emit = defineEmits<{ changed: [] }>()
 const { t } = useI18n()
 

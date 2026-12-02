@@ -113,6 +113,7 @@ en:
 </i18n>
 
 <script lang="ts" setup>
+import type { AvatarOwner } from '@agents/shared/autonomous-agent-identity'
 import { useI18n } from 'vue-i18n'
 import { mdiCog, mdiRefresh, mdiHistory, mdiRobotOutline } from '@mdi/js'
 import OwnerAvatar from '@data-fair/lib-vuetify/owner-avatar.vue'
@@ -125,7 +126,7 @@ defineProps<{
   // v-app-bar's scroll-behavior="elevate". Driven by the messages container's scroll.
   elevated?: boolean
   /** Whose avatar the agent shows (lib-vuetify's owner-avatar); the robot icon without one. */
-  avatarOwner?: { type: string, id: string, name: string }
+  avatarOwner?: AvatarOwner
   /** The person's threads with this chat's agent (the personal assistants' for theirs), newest first. */
   conversations?: ConversationSummary[]
   activeConversationId?: string

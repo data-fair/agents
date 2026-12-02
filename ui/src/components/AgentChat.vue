@@ -251,6 +251,7 @@ en:
 </i18n>
 
 <script lang="ts" setup>
+import type { AvatarOwner } from '@agents/shared/autonomous-agent-identity'
 import { createToolTitleMemo } from '../composables/tool-titles'
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { mdiEyeOutline } from '@mdi/js'
@@ -288,7 +289,7 @@ const props = defineProps<{
   conversationId?: string
   /** Whose avatar the agent shows, in the header and beside its answers. Unset: the configured agent's own,
    * read with its title; the robot icon for a personal assistant. */
-  avatarOwner?: { type: string, id: string, name: string }
+  avatarOwner?: AvatarOwner
   narrowViewport?: boolean
   initialMessages?: ChatMessage[]
   accountType: string
@@ -455,12 +456,12 @@ const loadConversations = async () => {
  * a name and an avatar even though it must not run. The personal assistant has no document there; its
  * name is the built-in one the fallback title uses, and it has no avatar, so it is not asked.
  */
-const resolvedAvatarOwner = ref<{ type: string, id: string, name: string } | undefined>()
+const resolvedAvatarOwner = ref<AvatarOwner | undefined>()
 const agentAvatarOwner = computed(() => props.avatarOwner || resolvedAvatarOwner.value)
 const resolveAgent = async () => {
   if (!configuredAgentId || !session.state.user) return
   try {
-    const agent = await $fetch<{ title: string, avatarOwner?: { type: string, id: string, name: string } }>(
+    const agent = await $fetch<{ title: string, avatarOwner?: AvatarOwner }>(
       `${$apiPath}/autonomous-agents/${props.accountType}/${props.accountId}/${configuredAgentId}`,
       { credentials: 'include' })
     resolvedAgentTitle.value = agent.title

@@ -489,6 +489,7 @@ en:
 </i18n>
 
 <script lang="ts" setup>
+import type { AvatarOwner } from '@agents/shared/autonomous-agent-identity'
 import { ref, reactive, watch, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAutoScrollBottom } from '@data-fair/lib-vue/auto-scroll-bottom.js'
@@ -541,7 +542,7 @@ const props = withDefaults(defineProps<{
   // came back, and a script's panel shows its source and its value around the calls it made.
   showToolDetails?: boolean
   // Whose avatar the agent shows beside its answers (lib-vuetify's owner-avatar). None: the answers stand alone.
-  avatarOwner?: { type: string, id: string, name: string }
+  avatarOwner?: AvatarOwner
 }>(), {
   activity: null,
   showTraces: false,

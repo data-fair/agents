@@ -143,12 +143,15 @@ router.get('/:type/:id/mine', async (req, res, next) => {
     const counts = getAccountRole(session, owner) === 'admin'
       ? new Map((await countFollowUps(owner)).results.map(r => [r.agentId, r.count]))
       : undefined
-    const results = mine.map(agent => ({
-      id: agent.id,
-      title: agent.title,
-      ...(agentAvatarOwner(agent) ? { avatarOwner: agentAvatarOwner(agent) } : {}),
-      ...(counts ? { followUps: counts.get(agent.id) ?? 0 } : {})
-    }))
+    const results = mine.map(agent => {
+      const avatarOwner = agentAvatarOwner(agent)
+      return {
+        id: agent.id,
+        title: agent.title,
+        ...(avatarOwner ? { avatarOwner } : {}),
+        ...(counts ? { followUps: counts.get(agent.id) ?? 0 } : {})
+      }
+    })
     res.json({ results, count: results.length })
   } catch (err) { next(err) }
 })
@@ -172,10 +175,10 @@ router.get('/:type/:id/:agentId', async (req, res, next) => {
     const { session, owner, agent: autonomousAgent } = await reqAgent(req, 'instruct')
     // The account's own rule, department included: an admin of one department of the organization is
     // not an admin of an agent owned by the organization itself (the same reason as in canInstruct).
-    const withUrl = withAvatar(autonomousAgent)
-    if (getAccountRole(session, owner) === 'admin') { res.json(withUrl); return }
+    const withOwner = withAvatar(autonomousAgent)
+    if (getAccountRole(session, owner) === 'admin') { res.json(withOwner); return }
     // the avatar is computed before the projection drops the identity it derives from
-    const { nhi, instructors, ...instructable } = withUrl
+    const { nhi, instructors, ...instructable } = withOwner
     res.json(instructable)
   } catch (err) { next(err) }
 })

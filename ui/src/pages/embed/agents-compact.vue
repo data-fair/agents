@@ -83,6 +83,7 @@ fr:
 </i18n>
 
 <script setup lang="ts">
+import type { AvatarOwner } from '@agents/shared/autonomous-agent-identity'
 import { computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useFetch } from '@data-fair/lib-vue/fetch.js'
@@ -104,7 +105,7 @@ const canCreate = useCanCreateAgents(account)
 
 // Configured agents belong to organizations: a personal account lists none, and the API is not asked.
 // The embed says it failed inline (loadError): no notification on top of it, in the frame or its host.
-const agentsFetch = useFetch<{ results: Array<{ id: string, title: string, avatarOwner?: { type: string, id: string, name: string }, followUps?: number }> }>(
+const agentsFetch = useFetch<{ results: Array<{ id: string, title: string, avatarOwner?: AvatarOwner, followUps?: number }> }>(
   () => account.value?.type === 'organization' ? `${$apiPath}/autonomous-agents/organization/${account.value.id}/mine` : null,
   { notifError: false }
 )

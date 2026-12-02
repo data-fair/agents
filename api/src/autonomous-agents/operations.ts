@@ -5,6 +5,7 @@
 
 import { matchAccessRef, type AccessRef } from '@data-fair/lib-common-types/access-ref/index.js'
 import type { SessionStateAuthenticated } from '@data-fair/lib-common-types/session/index.js'
+import type { AvatarOwner } from '@agents/shared/autonomous-agent-identity'
 
 export interface InstructableAgent {
   owner: { type: string, id: string, department?: string }
@@ -58,8 +59,7 @@ export function buildNhi (clientId: string | undefined, existing: StoredNhi | un
   return { clientId, ...capture() }
 }
 
-/** The owner an avatar is drawn for, in the shape lib-vuetify's owner-avatar takes. */
-export type AvatarOwner = { type: 'user', id: string, name: string }
+export type { AvatarOwner }
 
 /**
  * Whose avatar an autonomous agent shows: its identity, a user in simple-directory (which serves an NHI's avatar,
