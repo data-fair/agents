@@ -5,8 +5,9 @@
 
 import { expect, type Page } from '@playwright/test'
 import { test } from '../../fixtures/login.ts'
-import { clean, superAdmin } from '../../support/axios.ts'
+import { axiosAuth, clean, superAdmin } from '../../support/axios.ts'
 import { putMockSettings } from '../../support/settings.ts'
+import { turnOverSocket } from '../../../dev/socket-turn.ts'
 import { describeScheduling } from '../../../shared/task-schedule.ts'
 
 const admin = await superAdmin
@@ -167,6 +168,27 @@ test.describe('Autonomous agent page', () => {
     await row.click()
     await expect(page).toHaveURL(new RegExp(`view=conversation&conversation=${conversationId}`))
     await expect(page.getByTestId('agent-chat-transcript')).toContainText('world', { timeout: 15000 })
+  })
+
+  test('a bare chat view opens the person\'s most recent thread', async ({ page, goToWithAuth }) => {
+    const agentId = await createEnrolled({ instructors: [{ mode: 'member', type: 'user', id: 'test_agents_org1_user' }] })
+    const orgUser = await axiosAuth('test_agents_org1_user', asOrgUser)
+    await turnOverSocket(orgUser, { agentId }, 'hello')
+    // a moment apart, so the second is the most recent
+    await new Promise(resolve => setTimeout(resolve, 50))
+    const newer = await turnOverSocket(orgUser, { agentId }, 'hello again')
+
+    // a fresh tab (a dashboard link): no thread of its own, so the person's most recent one
+    await goToWithAuth(pageUrl(agentId), 'test_agents_org1_user', asOrgUser)
+    await expect(page).toHaveURL(new RegExp(`view=conversation&conversation=${newer.conversationId}`), { timeout: 20000 })
+    await expect(page.locator('.agent-chat__user-bubble').last()).toHaveText('hello again', { timeout: 15000 })
+
+    // "New conversation" starts a new one, rather than going back to the most recent
+    await menuItem(page, 'new').click()
+    await expect(page).not.toHaveURL(/conversation=/)
+    await expect(page.locator('.agent-chat__user-bubble')).toHaveCount(0)
+    await page.waitForTimeout(1000)
+    await expect(page).not.toHaveURL(/conversation=/)
   })
 
   test('continue a run', async ({ page, goToWithAuth }) => {

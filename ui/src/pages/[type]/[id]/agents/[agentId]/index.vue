@@ -63,6 +63,7 @@
         </div>
         <div class="agent-page__chat-body">
           <agent-chat
+            v-if="chatReady"
             :is-admin="isAdmin"
             :agent-id="agentId"
             :conversation-id="chatConversationId"
@@ -287,6 +288,28 @@ const onConversation = (id: string | undefined) => {
   lastConversation.value = id
   if (!chatView.value || id === queryConversation.value) return
   router.replace({ query: id ? { view: 'conversation', conversation: id } : {} })
+}
+
+/**
+ * A page opened on the bare chat (a fresh tab, a dashboard link) opens the person's most recent thread with
+ * the agent, else a new one. This applies once, at the opening: a later bare chat is "New conversation"
+ * from the menu, which must stay new. The chat waits for this, or it would resume the tab's own thread first.
+ */
+const chatReady = ref(true)
+if (!legacy && view.value === 'chat' && !queryConversation.value) {
+  chatReady.value = false
+  // A few, not one: the list keeps threads whose first message never came, which are not history.
+  $fetch<{ results: any[] }>(`${$apiPath}/conversations/${accountType}/${accountId}`, { query: { agentId, size: 10 }, credentials: 'include' })
+    .then(async ({ results }) => {
+      const latest = results.find(thread => (thread.messageSeq ?? 0) > 0)
+      // unless the person moved on meanwhile
+      if (latest && view.value === 'chat' && !queryConversation.value) {
+        await router.replace({ query: { view: 'conversation', conversation: latest.id } })
+      }
+    })
+    // a refusal is the agent's read's to report (the 403 notice); the chat then opens as before
+    .catch(() => {})
+    .finally(() => { chatReady.value = true })
 }
 
 // A thread continued from a task run says so, and links to the run.
