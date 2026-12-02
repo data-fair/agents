@@ -20,46 +20,6 @@
       @new-conversation="handleNewConversation"
     />
 
-    <!-- Not dismissible: it states a standing fact about every message sent here (shared/agent-audit.ts).
-         One line whatever the width, as chat products state such a fact; the explanation is a click away. -->
-    <div
-      v-if="audited"
-      data-testid="agent-chat-audited-notice"
-      class="d-flex align-center ga-1 px-3 pb-1 text-body-small text-medium-emphasis text-no-wrap"
-    >
-      <v-icon
-        :icon="mdiEyeOutline"
-        size="small"
-      />
-      <span class="text-truncate">{{ t('auditedShort') }}</span>
-      <v-menu
-        location="bottom"
-        max-width="320"
-      >
-        <template #activator="{ props: menuProps }">
-          <a
-            href="#"
-            data-testid="agent-chat-audited-details"
-            v-bind="menuProps"
-            @click.prevent
-          >{{ t('details') }}</a>
-        </template>
-        <v-card class="pa-3 text-body-medium">
-          {{ t('auditedNotice') }}
-          <!-- What it remembers is what it may repeat: instructors read it, admins change it on the agent's page. -->
-          <div
-            v-if="signedIn"
-            class="mt-2"
-          >
-            <a
-              href="#"
-              data-testid="agent-chat-memory"
-              @click.prevent="memoryDialog = true"
-            >{{ t('seeMemory') }}</a>
-          </div>
-        </v-card>
-      </v-menu>
-    </div>
     <agent-memory-dialog
       v-if="audited && signedIn"
       v-model="memoryDialog"
@@ -181,6 +141,46 @@
       @send="handleSend"
       @abort="handleAbort"
     />
+    <!-- Under the composer, where the message is written. Not dismissible: it states a standing fact about every message sent here (shared/agent-audit.ts).
+         One line whatever the width, as chat products state such a fact; the explanation is a click away. -->
+    <div
+      v-if="audited"
+      data-testid="agent-chat-audited-notice"
+      class="d-flex align-center ga-1 px-3 pb-2 text-body-small text-medium-emphasis text-no-wrap"
+    >
+      <v-icon
+        :icon="mdiEyeOutline"
+        size="small"
+      />
+      <span class="text-truncate">{{ t('auditedShort') }}</span>
+      <v-menu
+        location="top"
+        max-width="320"
+      >
+        <template #activator="{ props: menuProps }">
+          <a
+            href="#"
+            data-testid="agent-chat-audited-details"
+            v-bind="menuProps"
+            @click.prevent
+          >{{ t('details') }}</a>
+        </template>
+        <v-card class="pa-3 text-body-medium">
+          {{ t('auditedNotice') }}
+          <!-- What it remembers is what it may repeat: instructors read it, admins change it on the agent's page. -->
+          <div
+            v-if="signedIn"
+            class="mt-2"
+          >
+            <a
+              href="#"
+              data-testid="agent-chat-memory"
+              @click.prevent="memoryDialog = true"
+            >{{ t('seeMemory') }}</a>
+          </div>
+        </v-card>
+      </v-menu>
+    </div>
     <div
       v-if="!messages.length"
       class="flex-grow-1"
