@@ -1,8 +1,8 @@
 <template>
   <div
     v-if="users.length"
-    style="position: relative;"
     :style="{ height: Math.max(150, users.length * 30 + 50) + 'px' }"
+    style="position: relative;"
   >
     <Bar
       :data="chartData"
@@ -18,14 +18,14 @@
 </template>
 
 <i18n lang="yaml">
-fr:
-  cost: Consommation
-  noData: Aucune donnée pour ce jour
-  credits: crédits
 en:
   cost: Consumption
   noData: No data for this day
   credits: credits
+fr:
+  cost: Consommation
+  noData: Aucune donnée pour ce jour
+  credits: crédits
 </i18n>
 
 <script lang="ts" setup>

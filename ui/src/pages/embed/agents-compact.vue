@@ -19,8 +19,8 @@
           v-for="agent of agents"
           :key="agent.id"
           :href="`${hostUrl}/agents/${agent.id}`"
-          target="_top"
           :title="agent.title"
+          target="_top"
           data-testid="agents-compact-item"
         >
           <template #prepend>

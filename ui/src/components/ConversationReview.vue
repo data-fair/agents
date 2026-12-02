@@ -1,7 +1,7 @@
 <template>
   <v-container
-    fluid
     class="conversation-review pa-0"
+    fluid
   >
     <p
       v-if="loadError"
@@ -61,11 +61,11 @@
         -->
         <v-btn
           v-if="mayExport"
-          size="small"
-          variant="text"
           :prepend-icon="mdiDownload"
           :href="exportUrl"
           :title="t('downloadExportHint')"
+          size="small"
+          variant="text"
         >
           {{ t('downloadExport') }}
         </v-btn>
@@ -97,10 +97,10 @@
         :tool-title="toolTitle"
         :action-visible-prompt="null"
         :mermaid-enabled="false"
+        :agent-path="agentPath"
         show-traces
         show-tool-details
         readonly
-        :agent-path="agentPath"
       >
         <!-- Each turn's record, folded where the turn happened, above what it wrote: why it ran and how it
              ended, each model call, and what the model was given — each part folded again. A turn given the
@@ -115,9 +115,9 @@
             <summary class="conversation-review__summary text-caption">
               <span class="font-weight-bold">{{ t('turn', { n: index + 1 }) }}</span>
               <v-chip
+                :color="turn.run.status === 'done' ? 'success' : turn.run.status === 'running' ? 'info' : 'error'"
                 size="small"
                 variant="outlined"
-                :color="turn.run.status === 'done' ? 'success' : turn.run.status === 'running' ? 'info' : 'error'"
               >
                 {{ turnStatus(turn.run) }}
               </v-chip>
@@ -155,8 +155,8 @@
                       {{ t('steps') }}
                     </th>
                     <th
-                      class="text-right"
                       :title="t('messagesHint')"
+                      class="text-right"
                     >
                       {{ t('messages') }}
                     </th>
@@ -180,8 +180,8 @@
                     </th>
                     <th>{{ t('finish') }}</th>
                     <th
-                      class="text-right"
                       :title="t('hostBlockHint')"
+                      class="text-right"
                     >
                       {{ t('hostBlock') }}
                     </th>
@@ -342,90 +342,6 @@
 </template>
 
 <i18n lang="yaml">
-fr:
-  turns: "{n} tour | {n} tours"
-  calls: "{n} appel de modèle | {n} appels de modèle"
-  credits: "{n} crédits"
-  cachedShare: "{n} % de l'entrée en cache"
-  creditsShort: Crédits
-  downloadExport: Télécharger
-  downloadExportHint: Télécharge la conversation complète (messages, résultats d'outils, télémétrie par appel) dans un fichier JSONL, pour analyse par un agent de code.
-  withAgent: "Agent : {agent}"
-  withPerson: "Personne : {person}"
-  startedAt: "commencée le {at}"
-  anonymous: visiteur anonyme
-  systemPrompt: Instructions données au modèle
-  hostContext: Contexte transmis par la page
-  offeredTools: "Outils proposés ({n})"
-  turn: "Tour {n}"
-  sameAsPrevious: Identique au tour précédent.
-  contextChanges: Ce que le modèle a lu en plus ou à la place des messages enregistrés
-  showText: Afficher le texte
-  toolDefinitions: Descriptions et schémas d'entrée, tels que le modèle les a reçus
-  recapLine: "Les messages jusqu'au n° {seq} ont été remplacés par un résumé (génération {generation}{written})"
-  recapWritten: ", écrit pendant ce tour"
-  recapNote: "Jusqu'ici, à partir du tour {turn}, le modèle a reçu un résumé à la place de ces messages"
-  recapNoteRun: Jusqu'ici, le modèle a reçu un résumé à la place de ces messages
-  removedLine: "Étape {step} : résultat de {tool} ({reason})"
-  removedReason:
-    cleared: retiré pour libérer du contexte, remplacé par un espace réservé
-    prefix-changed: retiré quand les outils ou les instructions ont changé, remplacé par un espace réservé
-    image-earlier: image non renvoyée, une image plus récente l'a remplacée
-    image-unsupported: image non envoyée, ce modèle ne lit pas les images
-  notSent:
-    cleared: "Non renvoyé au modèle à partir du tour {turn}, étape {step} : retiré pour libérer du contexte"
-    prefix-changed: "Non renvoyé au modèle à partir du tour {turn}, étape {step} : retiré quand les outils ou les instructions ont changé"
-    image-earlier: "Image non renvoyée au modèle à partir du tour {turn}, étape {step}"
-    image-unsupported: "Image non envoyée au modèle (il ne lit pas les images)"
-  notSentRun:
-    cleared: "Non renvoyé au modèle à partir de l'étape {step} : retiré pour libérer du contexte"
-    prefix-changed: "Non renvoyé au modèle à partir de l'étape {step} : retiré quand les outils ou les instructions ont changé"
-    image-earlier: "Image non renvoyée au modèle à partir de l'étape {step}"
-    image-unsupported: "Image non envoyée au modèle (il ne lit pas les images)"
-  stepInstructions: "Étape {step} : d'autres instructions que celles ci-dessus"
-  stepInjected: "Étape {step} : message ajouté par le service après l'historique"
-  noteInstructions: Instructions de cette étape, différentes de celles du tour
-  noteInjected: Message ajouté par le service à cette étape
-  reminderNote: Rappel envoyé au modèle
-  abortRequested: "Arrêt demandé le {at} : {reason}"
-  abortRequestedAt: "Arrêt demandé le {at}"
-  by: "par {name}"
-  byRole: "par {name} ({role})"
-  provider: Fournisseur
-  steps: Étapes
-  messages: Messages
-  messagesHint: Messages envoyés au modèle, et le dernier message de la conversation qu'ils couvrent
-  hostBlock: Contexte page
-  hostBlockHint: Taille en caractères du contexte transmis par la page
-  creditBreakdown: "entrée {input} · cache {cached} · sortie {output}"
-  trigger:
-    user: Message
-    wake: Réveil
-    approval: Approbation
-    schedule: Planifiée
-    manual: Lancée manuellement
-    webhook: Webhook
-  cacheRead: Lu en cache
-  cacheWrite: Écrit en cache
-  modelCalls: Appels de modèle
-  role: Rôle
-  model: Modèle
-  input: Entrée
-  output: Sortie
-  duration: Durée
-  finish: Fin
-  notFound: Conversation introuvable ou accès refusé.
-  stopReasons:
-    waiting: en attente
-    awaiting-approval: en attente d'approbation
-    step-limit: limite d'étapes atteinte
-    repeated-calls: appels répétés
-    budget: budget atteint
-    injection-suspected: injection suspectée
-    review-denied: refusé par la revue
-    timeout: délai dépassé
-    aborted: arrêté
-    error: erreur
 en:
   turns: "{n} turn | {n} turns"
   calls: "{n} model call | {n} model calls"
@@ -510,6 +426,90 @@ en:
     timeout: timed out
     aborted: aborted
     error: error
+fr:
+  turns: "{n} tour | {n} tours"
+  calls: "{n} appel de modèle | {n} appels de modèle"
+  credits: "{n} crédits"
+  cachedShare: "{n} % de l'entrée en cache"
+  creditsShort: Crédits
+  downloadExport: Télécharger
+  downloadExportHint: Télécharge la conversation complète (messages, résultats d'outils, télémétrie par appel) dans un fichier JSONL, pour analyse par un agent de code.
+  withAgent: "Agent : {agent}"
+  withPerson: "Personne : {person}"
+  startedAt: "commencée le {at}"
+  anonymous: visiteur anonyme
+  systemPrompt: Instructions données au modèle
+  hostContext: Contexte transmis par la page
+  offeredTools: "Outils proposés ({n})"
+  turn: "Tour {n}"
+  sameAsPrevious: Identique au tour précédent.
+  contextChanges: Ce que le modèle a lu en plus ou à la place des messages enregistrés
+  showText: Afficher le texte
+  toolDefinitions: Descriptions et schémas d'entrée, tels que le modèle les a reçus
+  recapLine: "Les messages jusqu'au n° {seq} ont été remplacés par un résumé (génération {generation}{written})"
+  recapWritten: ", écrit pendant ce tour"
+  recapNote: "Jusqu'ici, à partir du tour {turn}, le modèle a reçu un résumé à la place de ces messages"
+  recapNoteRun: Jusqu'ici, le modèle a reçu un résumé à la place de ces messages
+  removedLine: "Étape {step} : résultat de {tool} ({reason})"
+  removedReason:
+    cleared: retiré pour libérer du contexte, remplacé par un espace réservé
+    prefix-changed: retiré quand les outils ou les instructions ont changé, remplacé par un espace réservé
+    image-earlier: image non renvoyée, une image plus récente l'a remplacée
+    image-unsupported: image non envoyée, ce modèle ne lit pas les images
+  notSent:
+    cleared: "Non renvoyé au modèle à partir du tour {turn}, étape {step} : retiré pour libérer du contexte"
+    prefix-changed: "Non renvoyé au modèle à partir du tour {turn}, étape {step} : retiré quand les outils ou les instructions ont changé"
+    image-earlier: "Image non renvoyée au modèle à partir du tour {turn}, étape {step}"
+    image-unsupported: "Image non envoyée au modèle (il ne lit pas les images)"
+  notSentRun:
+    cleared: "Non renvoyé au modèle à partir de l'étape {step} : retiré pour libérer du contexte"
+    prefix-changed: "Non renvoyé au modèle à partir de l'étape {step} : retiré quand les outils ou les instructions ont changé"
+    image-earlier: "Image non renvoyée au modèle à partir de l'étape {step}"
+    image-unsupported: "Image non envoyée au modèle (il ne lit pas les images)"
+  stepInstructions: "Étape {step} : d'autres instructions que celles ci-dessus"
+  stepInjected: "Étape {step} : message ajouté par le service après l'historique"
+  noteInstructions: Instructions de cette étape, différentes de celles du tour
+  noteInjected: Message ajouté par le service à cette étape
+  reminderNote: Rappel envoyé au modèle
+  abortRequested: "Arrêt demandé le {at} : {reason}"
+  abortRequestedAt: "Arrêt demandé le {at}"
+  by: "par {name}"
+  byRole: "par {name} ({role})"
+  provider: Fournisseur
+  steps: Étapes
+  messages: Messages
+  messagesHint: Messages envoyés au modèle, et le dernier message de la conversation qu'ils couvrent
+  hostBlock: Contexte page
+  hostBlockHint: Taille en caractères du contexte transmis par la page
+  creditBreakdown: "entrée {input} · cache {cached} · sortie {output}"
+  trigger:
+    user: Message
+    wake: Réveil
+    approval: Approbation
+    schedule: Planifiée
+    manual: Lancée manuellement
+    webhook: Webhook
+  cacheRead: Lu en cache
+  cacheWrite: Écrit en cache
+  modelCalls: Appels de modèle
+  role: Rôle
+  model: Modèle
+  input: Entrée
+  output: Sortie
+  duration: Durée
+  finish: Fin
+  notFound: Conversation introuvable ou accès refusé.
+  stopReasons:
+    waiting: en attente
+    awaiting-approval: en attente d'approbation
+    step-limit: limite d'étapes atteinte
+    repeated-calls: appels répétés
+    budget: budget atteint
+    injection-suspected: injection suspectée
+    review-denied: refusé par la revue
+    timeout: délai dépassé
+    aborted: arrêté
+    error: erreur
 </i18n>
 
 <script lang="ts" setup>

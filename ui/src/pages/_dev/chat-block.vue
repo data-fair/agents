@@ -1,8 +1,8 @@
 <template>
   <v-app-bar
-    flat
     :elevation="scrolled ? 2 : 0"
     :style="scrolled ? '' : 'background: transparent;'"
+    flat
   >
     <v-spacer />
     <personal-menu dark-mode-switch />
@@ -29,12 +29,12 @@
 </template>
 
 <i18n lang="yaml">
-fr:
-  title: Test du bloc de chat
-  instructions: Le chat est rendu à plat dans une carte de la page.
 en:
   title: Chat block test
   instructions: The chat is rendered flat inside a card on the page.
+fr:
+  title: Test du bloc de chat
+  instructions: Le chat est rendu à plat dans une carte de la page.
 </i18n>
 
 <script lang="ts" setup>

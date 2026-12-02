@@ -5,11 +5,11 @@
   >
     <v-alert
       v-if="memory && !memory.enabled"
+      :text="t('disabled')"
       type="info"
       variant="tonal"
       density="compact"
       class="mb-4"
-      :text="t('disabled')"
     />
     <v-row>
       <v-col
@@ -32,9 +32,9 @@
         </v-list>
         <v-btn
           v-if="canConfigure"
+          :text="t('new')"
           variant="text"
           size="small"
-          :text="t('new')"
           @click="startNew()"
         />
         <template v-if="canConfigure && deleted.length">
@@ -60,12 +60,12 @@
           <v-text-field
             v-if="selected.isNew"
             v-model="selected.path"
-            data-testid="memory-path"
             :label="t('path')"
             :hint="t('pathHint')"
-            persistent-hint
+            data-testid="memory-path"
             density="compact"
             class="mb-2"
+            persistent-hint
           />
           <div
             v-else
@@ -113,25 +113,25 @@
             class="d-flex ga-2 mt-2"
           >
             <v-btn
-              color="primary"
-              data-testid="memory-save"
               :loading="busy"
               :text="t('save')"
+              color="primary"
+              data-testid="memory-save"
               @click="save()"
             />
             <v-btn
               v-if="!selected.isNew"
+              :text="t('history')"
               variant="text"
               data-testid="memory-history-open"
-              :text="t('history')"
               @click="openHistory(selected.path)"
             />
             <v-spacer />
             <v-btn
               v-if="!selected.isNew && selected.path !== 'MEMORY.md'"
+              :text="t('delete')"
               variant="text"
               color="error"
-              :text="t('delete')"
               @click="remove()"
             />
           </div>
@@ -159,8 +159,8 @@
         <v-card-text>
           <v-expansion-panels
             v-model="history.opened"
-            multiple
             variant="accordion"
+            multiple
           >
             <v-expansion-panel
               v-for="entry of historyView"
@@ -215,26 +215,26 @@
                 <div class="d-flex ga-2 mt-2">
                   <v-btn
                     v-if="entry.version.author.conversationId"
-                    variant="text"
-                    size="small"
                     :to="`/${accountType}/${accountId}/review/${entry.version.author.conversationId}`"
                     :text="t('source')"
+                    variant="text"
+                    size="small"
                   />
                   <v-spacer />
                   <v-btn
                     v-if="entry.version.content !== undefined && !entry.version.redacted"
+                    :text="t('restore')"
                     variant="text"
                     size="small"
                     data-testid="memory-version-restore"
-                    :text="t('restore')"
                     @click="restore(entry.version.id)"
                   />
                   <v-btn
                     v-if="entry.version.content !== undefined && !entry.version.redacted"
+                    :text="t('redact')"
                     variant="text"
                     size="small"
                     color="error"
-                    :text="t('redact')"
                     @click="redact(entry.version.id)"
                   />
                 </div>
@@ -243,18 +243,18 @@
           </v-expansion-panels>
           <v-btn
             v-if="history.versions.length < history.count"
+            :text="t('loadMore')"
             variant="text"
             data-testid="memory-load-more"
             class="mt-2"
-            :text="t('loadMore')"
             @click="loadMoreHistory()"
           />
         </v-card-text>
         <v-card-actions>
           <v-spacer />
           <v-btn
-            variant="text"
             :text="t('close')"
+            variant="text"
             @click="history = null"
           />
         </v-card-actions>

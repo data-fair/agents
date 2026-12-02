@@ -1,9 +1,9 @@
 <template>
   <v-card
-    class="agent-chat d-flex flex-column"
     :border="0"
     :color="onPageBackground ? 'background' : undefined"
     :flat="onPageBackground"
+    class="agent-chat d-flex flex-column"
   >
     <agent-chat-header
       :is-admin="isAdmin"
@@ -39,7 +39,6 @@
     >
       <agent-chat-messages
         v-if="messages.length"
-        data-testid="agent-chat-transcript"
         :messages="messages"
         :is-streaming="isStreaming"
         :activity="activity"
@@ -47,9 +46,10 @@
         :welcome-text="t('welcome')"
         :tool-title="toolTitle"
         :action-visible-prompt="actionVisiblePrompt"
-        mermaid-enabled
         :agent-path="agentPath"
         :avatar-owner="agentAvatarOwner"
+        data-testid="agent-chat-transcript"
+        mermaid-enabled
         @navigate="url => sendDFrameMessage({ type: 'navigate', url })"
         @fix-mermaid="handleFixMermaid"
         @mermaid-error="handleMermaidError"
@@ -65,12 +65,12 @@
       >
         <v-alert
           v-if="chatError"
+          :text="chatError"
           type="error"
           variant="outlined"
           density="comfortable"
           class="mx-4 mb-4 flex-0-0 align-self-stretch"
           data-testid="agent-chat-error"
-          :text="chatError"
         />
         <p
           v-if="showWelcome"
@@ -232,30 +232,6 @@
 </template>
 
 <i18n lang="yaml">
-fr:
-  auditedShort: Visible par les administrateurs
-  details: Détails
-  auditedNotice: Cet agent est partagé dans l'organisation. Ses administrateurs peuvent relire vos échanges, et l'agent peut retenir ce que vous lui dites pour s'en servir avec d'autres personnes.
-  seeMemory: Voir sa mémoire
-  defaultTitle: Assistant
-  welcome: Comment puis-je vous aider ?
-  moderationRefusal: "Ce message a été refusé par la modération de contenu — il semble sortir du cadre de ce que cet assistant peut faire. Reformulez votre demande si vous pensez qu'il s'agit d'une erreur."
-  fixMermaidVisible: "Corrige le diagramme qui n'a pas pu s'afficher."
-  fixMermaidAuto: "Le diagramme n'a pas pu s'afficher, correction automatique en cours…"
-  quota_daily: "Votre quota IA du jour est épuisé. Il sera réinitialisé le {date}."
-  quota_weekly: "Votre quota IA de la semaine est épuisé. Il sera réinitialisé le {date}."
-  quota_monthly: "Votre quota IA du mois est épuisé. Il sera réinitialisé le {date}."
-  quotaShared: "Le quota IA partagé par les visiteurs est épuisé. Il sera réinitialisé le {date}."
-  quotaAccount: "Le budget IA de ce compte est épuisé jusqu'au {date}."
-  quotaAgent: "Le quota IA de cet agent est épuisé. Un administrateur de l'organisation peut le relever dans la configuration des agents."
-  heldAction: "Cette demande de la page s'adresse à {assistant}. Votre conversation avec {agent} restera dans l'historique."
-  heldActionConfirm: "Demander à {assistant}"
-  heldActionDismiss: Ignorer
-  displaced: Cette conversation se poursuit dans un autre onglet.
-  continueHere: Continuer ici
-  thisAgent: cet agent
-  portalAssistant: l'assistant du portail
-  backOfficeAssistant: l'assistant du back-office
 en:
   auditedShort: Visible to administrators
   details: Details
@@ -280,6 +256,30 @@ en:
   thisAgent: this agent
   portalAssistant: the portal assistant
   backOfficeAssistant: the back-office assistant
+fr:
+  auditedShort: Visible par les administrateurs
+  details: Détails
+  auditedNotice: Cet agent est partagé dans l'organisation. Ses administrateurs peuvent relire vos échanges, et l'agent peut retenir ce que vous lui dites pour s'en servir avec d'autres personnes.
+  seeMemory: Voir sa mémoire
+  defaultTitle: Assistant
+  welcome: Comment puis-je vous aider ?
+  moderationRefusal: "Ce message a été refusé par la modération de contenu — il semble sortir du cadre de ce que cet assistant peut faire. Reformulez votre demande si vous pensez qu'il s'agit d'une erreur."
+  fixMermaidVisible: "Corrige le diagramme qui n'a pas pu s'afficher."
+  fixMermaidAuto: "Le diagramme n'a pas pu s'afficher, correction automatique en cours…"
+  quota_daily: "Votre quota IA du jour est épuisé. Il sera réinitialisé le {date}."
+  quota_weekly: "Votre quota IA de la semaine est épuisé. Il sera réinitialisé le {date}."
+  quota_monthly: "Votre quota IA du mois est épuisé. Il sera réinitialisé le {date}."
+  quotaShared: "Le quota IA partagé par les visiteurs est épuisé. Il sera réinitialisé le {date}."
+  quotaAccount: "Le budget IA de ce compte est épuisé jusqu'au {date}."
+  quotaAgent: "Le quota IA de cet agent est épuisé. Un administrateur de l'organisation peut le relever dans la configuration des agents."
+  heldAction: "Cette demande de la page s'adresse à {assistant}. Votre conversation avec {agent} restera dans l'historique."
+  heldActionConfirm: "Demander à {assistant}"
+  heldActionDismiss: Ignorer
+  displaced: Cette conversation se poursuit dans un autre onglet.
+  continueHere: Continuer ici
+  thisAgent: cet agent
+  portalAssistant: l'assistant du portail
+  backOfficeAssistant: l'assistant du back-office
 </i18n>
 
 <script lang="ts" setup>

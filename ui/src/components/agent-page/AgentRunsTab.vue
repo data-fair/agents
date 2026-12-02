@@ -13,9 +13,9 @@
         v-model="followUpsOnly"
         :label="t('followUpsOnly')"
         density="compact"
-        hide-details
         class="flex-grow-0"
         data-testid="agent-runs-follow-up-filter"
+        hide-details
       />
       <v-spacer />
       <v-select
@@ -24,10 +24,10 @@
         :label="t('task')"
         density="compact"
         variant="outlined"
-        hide-details
-        clearable
         style="max-width: 260px; min-width: 160px"
         data-testid="agent-runs-task-filter"
+        hide-details
+        clearable
       />
       <v-select
         v-model="status"
@@ -35,9 +35,9 @@
         :label="t('status')"
         density="compact"
         variant="outlined"
+        style="max-width: 220px; min-width: 160px"
         hide-details
         clearable
-        style="max-width: 220px; min-width: 160px"
       />
     </div>
 

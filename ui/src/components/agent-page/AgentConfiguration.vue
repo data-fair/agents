@@ -15,10 +15,10 @@
         :disabled="toggling"
         color="primary"
         density="compact"
-        hide-details
-        inline
         class="flex-grow-0"
         data-testid="autonomous-agent-enabled"
+        hide-details
+        inline
         @update:model-value="(value: boolean | null) => emit('toggleEnabled', !!value)"
       />
       <div
@@ -41,22 +41,22 @@
           <span>{{ t('noIdentity') }}</span>
           <span :title="hasDiff ? t('saveFirst') : undefined">
             <v-btn
-              color="warning"
-              variant="flat"
-              data-testid="autonomous-agent-enrol"
               :disabled="hasDiff"
               :loading="enrolling"
               :text="t('enrol')"
+              color="warning"
+              variant="flat"
+              data-testid="autonomous-agent-enrol"
               @click="createIdentity()"
             />
           </span>
         </template>
       </div>
       <v-btn
-        color="error"
-        variant="text"
         :prepend-icon="mdiDelete"
         :text="t('delete')"
+        color="error"
+        variant="text"
         data-testid="autonomous-agent-delete"
         @click="emit('delete')"
       />
@@ -65,22 +65,22 @@
 
   <v-alert
     v-if="enrolError"
+    :title="t('enrolFailed')"
+    :text="enrolError"
     type="warning"
     variant="outlined"
     class="mb-2"
     data-testid="autonomous-agent-enrol-error"
-    :title="t('enrolFailed')"
-    :text="enrolError"
   />
   <!-- Persistent: the agent and its identity now disagree, and only a later successful sync (or a reload)
        makes this stale. -->
   <v-alert
     v-if="syncError"
+    :text="syncError"
     type="warning"
     variant="outlined"
     class="mb-2"
     data-testid="autonomous-agent-identity-sync-error"
-    :text="syncError"
   />
 
   <agent-avatar-field
@@ -176,11 +176,11 @@
           <template v-if="agent.nhi?.clientId">
             <v-alert
               v-if="scopesError"
+              :text="scopesError"
               type="error"
               variant="outlined"
               class="my-2"
               data-testid="autonomous-agent-scopes-error"
-              :text="scopesError"
             />
             <nhi-scopes-field
               v-model="scopes"
@@ -190,11 +190,11 @@
             />
             <v-alert
               v-if="unreachableHosts"
+              :text="t('unreachableSites', { sites: unreachableHosts })"
               color="primary"
               variant="outlined"
               class="mt-4"
               data-testid="autonomous-agent-unreachable-sites"
-              :text="t('unreachableSites', { sites: unreachableHosts })"
             />
           </template>
         </section>
@@ -207,12 +207,12 @@
           </h2>
           <!-- What adding someone here means, stated before the list rather than in a tooltip. -->
           <v-alert
+            :text="schemaText('instructors', 'description')"
             type="warning"
             variant="outlined"
             density="compact"
             class="mb-2"
             data-testid="autonomous-agent-instructors-warning"
-            :text="schemaText('instructors', 'description')"
           />
           <v-form v-model="partValid.instructors">
             <vjsf-autonomous-agent-form-instructors
@@ -260,11 +260,11 @@
              suspect one is to switch memory off and then open it here. It saves on its own (a versioned
              store), so it is outside the draft and never counts in hasDiff. -->
         <agent-memory-panel
-          class="mt-4"
           :agent="agent"
           :account-type="accountType"
           :account-id="accountId"
           :can-configure="true"
+          class="mt-4"
         />
       </v-tabs-window-item>
     </template>

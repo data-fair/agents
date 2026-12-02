@@ -6,8 +6,8 @@
     inset
   >
     <v-sheet
-      rounded
       class="text-center pa-6"
+      rounded
     >
       <p>{{ t('message') }}</p>
       <p class="text-medium-emphasis text-caption">

@@ -26,24 +26,24 @@
         <v-chip
           v-if="change.target.draft"
           size="x-small"
-          label
           data-testid="change-draft"
+          label
         >
           {{ t('draft') }}
         </v-chip>
         <v-chip
           v-if="change.summary.equalsLive"
           size="x-small"
-          label
           data-testid="change-equals-live"
+          label
         >
           {{ t('equalsLive') }}
         </v-chip>
         <v-chip
           v-if="change.summary.unsavedIncluded"
           size="x-small"
-          label
           data-testid="change-unsaved"
+          label
         >
           {{ t('unsavedIncluded') }}
         </v-chip>
@@ -72,9 +72,9 @@
           <div
             v-for="(row, i) in group.rows"
             :key="i"
-            class="change-diff__row"
             :class="`change-diff__row--${row.kind}`"
             :data-testid="`change-row-${row.kind}`"
+            class="change-diff__row"
           >
             <template v-if="row.kind === 'context'">
               {{ t(row.unit === 'items' ? 'unchangedItems' : 'unchangedLines', { n: Number(row.text) }, Number(row.text)) }}
@@ -117,28 +117,6 @@
 </template>
 
 <i18n lang="yaml">
-fr:
-  unavailable: "Ce que cet appel modifie n'a pas pu être lu."
-  draft: "brouillon"
-  equalsLive: "rétablit la version en ligne"
-  unsavedIncluded: "inclut des modifications précédentes non enregistrées"
-  unchangedLines: "1 ligne inchangée | {n} lignes inchangées"
-  unchangedItems: "1 élément inchangé | {n} éléments inchangés"
-  hidden: "… et {n} autres lignes ou éléments non affichés"
-  cut: "Le détail est tronqué."
-  computedAt: "calculé à {at}"
-  noChange: "Aucune modification."
-  draftEdit: "Modification d'un brouillon de formulaire : rien n'est enregistré."
-  fieldsChanged: "1 champ modifié | {n} champs modifiés"
-  fieldsAdded: "1 champ ajouté | {n} champs ajoutés"
-  fieldsRemoved: "1 champ retiré | {n} champs retirés"
-  linesAdded: "1 ligne ajoutée | {n} lignes ajoutées"
-  linesRemoved: "1 ligne retirée | {n} lignes retirées"
-  target: "« {label} »"
-  external: "Description fournie par le serveur de cet outil, extérieur à la plateforme : vérifiez les arguments."
-  externalNamed: "Description fournie par le serveur {server}, extérieur à la plateforme : vérifiez les arguments."
-  defaultsStored: "L'enregistrement stocke aussi 1 valeur par défaut qui n'était pas encore enregistrée : {paths} | L'enregistrement stocke aussi {n} valeurs par défaut qui n'étaient pas encore enregistrées : {paths}"
-  defaultsStoredUnnamed: "L'enregistrement stocke aussi 1 valeur par défaut qui n'était pas encore enregistrée. | L'enregistrement stocke aussi {n} valeurs par défaut qui n'étaient pas encore enregistrées."
 en:
   unavailable: "What this call changes could not be read."
   draft: "draft"
@@ -161,6 +139,28 @@ en:
   externalNamed: "Description given by the server {server}, outside the platform: check the arguments."
   defaultsStored: "The save also stores 1 default value not stored before: {paths} | The save also stores {n} default values not stored before: {paths}"
   defaultsStoredUnnamed: "The save also stores 1 default value not stored before. | The save also stores {n} default values not stored before."
+fr:
+  unavailable: "Ce que cet appel modifie n'a pas pu être lu."
+  draft: "brouillon"
+  equalsLive: "rétablit la version en ligne"
+  unsavedIncluded: "inclut des modifications précédentes non enregistrées"
+  unchangedLines: "1 ligne inchangée | {n} lignes inchangées"
+  unchangedItems: "1 élément inchangé | {n} éléments inchangés"
+  hidden: "… et {n} autres lignes ou éléments non affichés"
+  cut: "Le détail est tronqué."
+  computedAt: "calculé à {at}"
+  noChange: "Aucune modification."
+  draftEdit: "Modification d'un brouillon de formulaire : rien n'est enregistré."
+  fieldsChanged: "1 champ modifié | {n} champs modifiés"
+  fieldsAdded: "1 champ ajouté | {n} champs ajoutés"
+  fieldsRemoved: "1 champ retiré | {n} champs retirés"
+  linesAdded: "1 ligne ajoutée | {n} lignes ajoutées"
+  linesRemoved: "1 ligne retirée | {n} lignes retirées"
+  target: "« {label} »"
+  external: "Description fournie par le serveur de cet outil, extérieur à la plateforme : vérifiez les arguments."
+  externalNamed: "Description fournie par le serveur {server}, extérieur à la plateforme : vérifiez les arguments."
+  defaultsStored: "L'enregistrement stocke aussi 1 valeur par défaut qui n'était pas encore enregistrée : {paths} | L'enregistrement stocke aussi {n} valeurs par défaut qui n'étaient pas encore enregistrées : {paths}"
+  defaultsStoredUnnamed: "L'enregistrement stocke aussi 1 valeur par défaut qui n'était pas encore enregistrée. | L'enregistrement stocke aussi {n} valeurs par défaut qui n'étaient pas encore enregistrées."
 </i18n>
 
 <script lang="ts" setup>

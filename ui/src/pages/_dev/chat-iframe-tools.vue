@@ -18,16 +18,16 @@
 </template>
 
 <i18n lang="yaml">
-fr:
-  title: Iframe Outils
-  description: "Cette iframe expose l'outil set_data via BroadcastChannel."
-  toolLabel: Données
-  toolPlaceholder: "Les données définies par l'agent apparaîtront ici..."
 en:
   title: Tools Iframe
   description: "This iframe exposes the set_data tool via BroadcastChannel."
   toolLabel: Data
   toolPlaceholder: "Data set by the agent will appear here..."
+fr:
+  title: Iframe Outils
+  description: "Cette iframe expose l'outil set_data via BroadcastChannel."
+  toolLabel: Données
+  toolPlaceholder: "Les données définies par l'agent apparaîtront ici..."
 </i18n>
 
 <script lang="ts" setup>

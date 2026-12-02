@@ -17,14 +17,14 @@
 </template>
 
 <i18n lang="yaml">
-fr:
-  panelTitle: Panneau
-  displayLabel: Affichage
-  displayed: "Affiché par set_display"
 en:
   panelTitle: Panel
   displayLabel: Display
   displayed: "Displayed by set_display"
+fr:
+  panelTitle: Panneau
+  displayLabel: Affichage
+  displayed: "Affiché par set_display"
 </i18n>
 
 <script lang="ts" setup>

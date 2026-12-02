@@ -39,18 +39,18 @@
 </template>
 
 <i18n lang="yaml">
-fr:
-  title: Chat MCP Dev
-  instructions: "Cet outil permet de définir les données dans la zone de texte. Demandez à l'agent de définir les données, par exemple: 'Définis les données à: Bonjour le monde'"
-  toolLabel: Données
-  toolPlaceholder: "Les données définies par l'agent apparaîtront ici..."
-  toolResult: "Données définies avec succès!"
 en:
   title: Chat MCP Dev
   instructions: "This tool allows setting data in the textarea. Ask the agent to set the data, for example: 'Set the data to: Hello World'"
   toolLabel: Data
   toolPlaceholder: "Data set by the agent will appear here..."
   toolResult: "Data set successfully!"
+fr:
+  title: Chat MCP Dev
+  instructions: "Cet outil permet de définir les données dans la zone de texte. Demandez à l'agent de définir les données, par exemple: 'Définis les données à: Bonjour le monde'"
+  toolLabel: Données
+  toolPlaceholder: "Les données définies par l'agent apparaîtront ici..."
+  toolResult: "Données définies avec succès!"
 </i18n>
 
 <script lang="ts" setup>

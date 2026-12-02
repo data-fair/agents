@@ -71,15 +71,6 @@
 </template>
 
 <i18n lang="yaml">
-fr:
-  title: Chat Air Quality Dev
-  instructions: "Cette page expose les données de qualité de l'air d'une ville : get_schema et query_data pour les interroger, set_display pour afficher une réponse sur la page."
-  registeredTools: Outils enregistrés
-  getSchemaDesc: "Retourne le schéma d'un jeu de données"
-  queryDataDesc: "Exécute une requête sur les données"
-  setDisplayDesc: "Affiche du texte dans la zone de sortie"
-  displayLabel: Sortie
-  displayPlaceholder: "Le résultat de set_display apparaîtra ici..."
 en:
   title: Chat Air Quality Dev
   instructions: "This page exposes a city's air quality data: get_schema and query_data to query it, set_display to show an answer on the page."
@@ -89,6 +80,15 @@ en:
   setDisplayDesc: "Displays text in the output area"
   displayLabel: Output
   displayPlaceholder: "The result of set_display will appear here..."
+fr:
+  title: Chat Air Quality Dev
+  instructions: "Cette page expose les données de qualité de l'air d'une ville : get_schema et query_data pour les interroger, set_display pour afficher une réponse sur la page."
+  registeredTools: Outils enregistrés
+  getSchemaDesc: "Retourne le schéma d'un jeu de données"
+  queryDataDesc: "Exécute une requête sur les données"
+  setDisplayDesc: "Affiche du texte dans la zone de sortie"
+  displayLabel: Sortie
+  displayPlaceholder: "Le résultat de set_display apparaîtra ici..."
 </i18n>
 
 <script lang="ts" setup>

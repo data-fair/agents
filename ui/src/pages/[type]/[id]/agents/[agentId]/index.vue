@@ -5,10 +5,10 @@
   >
     <v-alert
       v-if="agentFetch.error.value"
+      :text="unavailable"
       type="warning"
       variant="outlined"
       data-testid="autonomous-agent-unavailable"
-      :text="unavailable"
     />
 
     <template v-else-if="agent && !deleted">
@@ -155,17 +155,17 @@
           <v-card-actions>
             <v-spacer />
             <v-btn
-              variant="text"
               :disabled="deleting"
               :text="t('cancel')"
+              variant="text"
               @click="deleteDialog = false"
             />
             <v-btn
+              :loading="deleting"
+              :text="t('delete')"
               color="error"
               variant="flat"
               data-testid="autonomous-agent-delete-confirm"
-              :loading="deleting"
-              :text="t('delete')"
               @click="remove()"
             />
           </v-card-actions>

@@ -44,14 +44,14 @@
 </template>
 
 <i18n lang="yaml">
-fr:
-  title: Chat Frame Disparu Dev
-  instructions: "Cette page simule data-fair après un passage par la gestion des portails : une iframe « portails » expose son propre outil. Cliquez sur « Quitter les portails » pour retirer cette iframe (comme une navigation vers une page de jeu de données) puis envoyez un message au chat."
-  leave: Quitter les portails
 en:
   title: Stale Frame Chat Dev
   instructions: "This page mimics data-fair after visiting the portals manager: a 'portals' iframe exposes its own tool. Click 'Leave portals' to remove that iframe (like navigating to a dataset page), then send a chat message."
   leave: Leave portals
+fr:
+  title: Chat Frame Disparu Dev
+  instructions: "Cette page simule data-fair après un passage par la gestion des portails : une iframe « portails » expose son propre outil. Cliquez sur « Quitter les portails » pour retirer cette iframe (comme une navigation vers une page de jeu de données) puis envoyez un message au chat."
+  leave: Quitter les portails
 </i18n>
 
 <script lang="ts" setup>

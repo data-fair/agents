@@ -3,9 +3,9 @@
     <!-- Only when there is no run to show: a failed re-read of a running run keeps the run on screen. -->
     <v-alert
       v-if="runFetch.error.value && !run"
+      :text="t('notFound')"
       type="warning"
       variant="outlined"
-      :text="t('notFound')"
     />
 
     <!-- The review page's own component: the same bar, detail and transcript as a conversation. -->
@@ -47,32 +47,32 @@
             <!-- Any finished run can be continued, by every admin (each in a thread of their own). -->
             <v-btn
               v-if="run.status !== 'running'"
-              color="primary"
-              variant="flat"
               :prepend-icon="mdiMessageReplyTextOutline"
               :loading="continuing"
               :disabled="dismissing"
               :text="t('continue')"
+              color="primary"
+              variant="flat"
               data-testid="agent-run-continue"
               @click="continueRun()"
             />
             <v-btn
               v-if="openFollowUp"
-              variant="text"
               :prepend-icon="mdiCheck"
               :loading="dismissing"
               :disabled="continuing"
               :text="t('dismiss')"
+              variant="text"
               data-testid="agent-run-dismiss"
               @click="dismiss()"
             />
             <v-btn
               v-if="run.status === 'running'"
-              variant="text"
-              color="warning"
               :prepend-icon="mdiStop"
               :loading="aborting"
               :text="t('abort')"
+              variant="text"
+              color="warning"
               @click="abort()"
             />
           </div>

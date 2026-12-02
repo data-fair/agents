@@ -7,11 +7,11 @@
     <div class="d-flex align-center px-4 pt-2">
       <v-btn
         :icon="mdiArrowLeft"
+        :title="t('close')"
+        :aria-label="t('close')"
         variant="text"
         size="small"
         color="secondary"
-        :title="t('close')"
-        :aria-label="t('close')"
         class="mr-1"
         @click="$emit('close')"
       />
@@ -44,9 +44,9 @@
         <v-window-item value="tools">
           <v-btn
             v-if="showReview"
+            :prepend-icon="mdiOpenInNew"
             variant="outlined"
             size="small"
-            :prepend-icon="mdiOpenInNew"
             class="mt-3"
             @click="openReview"
           >
@@ -114,16 +114,6 @@
 </template>
 
 <i18n lang="yaml">
-fr:
-  close: Fermer
-  tools: Outils
-  availableTools: Outils disponibles
-  beforeFirstTurn: Les outils intégrés au service s'y ajouteront au premier tour.
-  openReview: Ouvrir l'analyse
-  settings: Paramètres
-  consumption: Consommation
-  reviewConsent: Enregistrer mes conversations pour relecture
-  reviewConsentHint: "Vos conversations seront enregistrées sur le serveur pendant 30 jours afin qu'un administrateur puisse les relire. Vous pouvez retirer votre consentement à tout moment."
 en:
   close: Close
   tools: Tools
@@ -134,6 +124,16 @@ en:
   consumption: Consumption
   reviewConsent: Store my conversations for review
   reviewConsentHint: "Your conversations will be stored on the server for 30 days so an administrator can review them. You can withdraw your consent at any time."
+fr:
+  close: Fermer
+  tools: Outils
+  availableTools: Outils disponibles
+  beforeFirstTurn: Les outils intégrés au service s'y ajouteront au premier tour.
+  openReview: Ouvrir l'analyse
+  settings: Paramètres
+  consumption: Consommation
+  reviewConsent: Enregistrer mes conversations pour relecture
+  reviewConsentHint: "Vos conversations seront enregistrées sur le serveur pendant 30 jours afin qu'un administrateur puisse les relire. Vous pouvez retirer votre consentement à tout moment."
 </i18n>
 
 <script lang="ts" setup>

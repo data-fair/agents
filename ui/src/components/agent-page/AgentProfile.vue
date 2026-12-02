@@ -6,12 +6,12 @@
     <!-- An admin held back by the rollout gate reads the profile, and is told why there is no configuration. -->
     <v-alert
       v-if="gated"
+      :text="t('gated')"
       color="primary"
       variant="outlined"
       density="compact"
       class="mb-4"
       data-testid="autonomous-agents-gated"
-      :text="t('gated')"
     />
     <div class="d-flex align-center ga-4 mb-4">
       <owner-avatar

@@ -1,10 +1,10 @@
 <template>
   <v-container data-iframe-height>
     <v-alert
+      :text="t('account')"
       type="info"
       variant="tonal"
       data-testid="chat-panel-notice"
-      :text="t('account')"
     />
   </v-container>
 </template>
