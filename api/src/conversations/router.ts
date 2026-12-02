@@ -58,20 +58,6 @@ const reqOwner = (req: any): AccountKeys => {
   return { type: req.params.type, id: req.params.id } as AccountKeys
 }
 
-/**
- * A person's conversations on this account, newest first, for the chat's history.
- *
- * `agentId` is optional. With it, this is one agent's threads and the agent is resolved and
- * authorized first, exactly as before. Without it, the chat asks for the whole history at once —
- * across the personal assistant and every autonomous agent the caller may use — because that is the
- * list its switcher shows and one request per agent would make the panel's latency depend on how many
- * agents an account has configured.
- *
- * With no agentId, each thread's agent is resolved instead: the account cannot be asked for the
- * blanket assertion (a configured agent is organization-only, the personal assistant is the normal case on a
- * personal account), and it must not be asked, because a conversation whose agent was deleted or
- * whose grant was revoked is no longer the caller's to see.
- */
 // An organization admin of the owner continues a task run in a conversation of their own (the same gate as the
 // run routes: a department admin is refused). 201 when created, 200 when the person already had it.
 router.post('/:type/:id/from-run/:runId', async (req, res, next) => {
@@ -85,6 +71,14 @@ router.post('/:type/:id/from-run/:runId', async (req, res, next) => {
 /** How many threads the chat's history lists, newest first. */
 const HISTORY_LIMIT = 50
 
+/**
+ * A person's conversations on this account, newest first.
+ *
+ * `agentId` is optional. With it, this is one agent's threads (an autonomous agent's page lists them),
+ * and the agent is resolved and authorized first, exactly as for a new thread. Without it, this is the
+ * chat's history: the personal assistants' threads only (a configured agent has its own page, with its
+ * own history), bounded, each kept only while the caller may still talk to its assistant.
+ */
 router.get('/:type/:id', async (req, res, next) => {
   try {
     const session = reqSessionAuthenticated(req)

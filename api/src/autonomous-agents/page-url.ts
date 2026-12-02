@@ -1,8 +1,8 @@
 /**
  * Pure: the UI links a notification carries to an autonomous agent's page (ui/src/pages/[type]/[id]/agents/).
- * A run has its own page, `…/runs/<runId>`: a task run is read there, and a conversation run's page
- * sends the reader on to its conversation's review. Links of the earlier shape (`?tab=history&run=`)
- * are redirected by the agent page.
+ * A run's link, `…/runs/<runId>`, is redirected by the agent page to its run view (`?view=run`), which
+ * reads a task run and sends the reader of a conversation run on to its conversation's review. Links of
+ * the earlier shape (`?tab=history&run=`) are redirected the same way.
  */
 import type { AccountKeys } from '@data-fair/lib-express'
 

@@ -102,7 +102,7 @@ router.post('/:type/:id/:agentId/runs/:runId/dismiss', async (req, res, next) =>
   } catch (err) { next(err) }
 })
 
-// One run WITH its content:a task run's content as the two `messages` the chat components render (and
+// One run WITH its content: a task run's content as the two `messages` the chat components render (and
 // only so — its `prompt` and `parts` would carry it twice, as in the export); a conversation run's
 // metadata, which points at its `conversationId` for the content.
 router.get('/:type/:id/:agentId/runs/:runId', async (req, res, next) => {
