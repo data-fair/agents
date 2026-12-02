@@ -30,15 +30,15 @@ export default {
         summary: { type: 'string' }
       }
     },
-    // A needs-attention task run is an open follow-up until it is handled: continued in a conversation, dismissed
-    // by an admin, or migrated (closed by an upgrade script as the notifications had already reported it).
+    // A needs-attention task run is an open follow-up until it is handled: continued in a conversation, or
+    // dismissed by an admin.
     handled: {
       type: 'object',
       additionalProperties: false,
       required: ['at', 'how'],
       properties: {
         at: { type: 'string', format: 'date-time' },
-        how: { type: 'string', enum: ['continued', 'dismissed', 'migrated'] },
+        how: { type: 'string', enum: ['continued', 'dismissed'] },
         by: {
           type: 'object',
           additionalProperties: false,

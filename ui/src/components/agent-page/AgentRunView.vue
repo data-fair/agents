@@ -104,7 +104,6 @@ en:
   handled:
     continued: "Continued by {name} on {date}"
     dismissed: "Dismissed by {name} on {date}"
-    other: "Closed on {date}"
   someone: an administrator
   myConversation: "My conversation continued from this run, started on {date}"
 fr:
@@ -120,7 +119,6 @@ fr:
   handled:
     continued: "Continuée par {name} le {date}"
     dismissed: "Classée par {name} le {date}"
-    other: "Close le {date}"
   someone: un administrateur
   myConversation: "Ma conversation à la suite de cette exécution, commencée le {date}"
 </i18n>
@@ -182,9 +180,7 @@ const handledLine = computed(() => {
   if (!handled) return ''
   const date = dayjs(handled.at).format('lll')
   const name = handled.by?.name ?? t('someone')
-  return handled.how === 'continued' || handled.how === 'dismissed'
-    ? t(`handled.${handled.how}`, { name, date })
-    : t('handled.other', { date })
+  return t(`handled.${handled.how}`, { name, date })
 })
 
 const threadsFetch = useFetch<{ results: any[] }>(() => `${$apiPath}/conversations/${props.accountType}/${props.accountId}`, {
