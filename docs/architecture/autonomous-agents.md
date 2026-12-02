@@ -11,16 +11,18 @@ collections. What still distinguishes an autonomous agent is WHO it acts as (its
 rather than the person's forwarded session), WHO it bills as (itself rather than the person), and that
 it is configured rather than built in.
 
-The UI converges too: there is ONE chat window. `GET /api/conversations/:type/:id/agents` lists what
-the caller may talk to — the back-office assistant when they may use it, plus the enabled configured agents they may
-instruct — and `GET /api/conversations/:type/:id` (its `agentId` optional) feeds the history.
-Front-office embeds stay mono-agent; the back office sets `agents` on the embeddable components and
-gets the picker and history (see [Embedding](./embedding.md#back-office-mode-agents)). The standalone
-thread page autonomous agents used to have is gone: it duplicated the chat on a second transport (HTTP
-+ pub/sub), and driving turns through the chat's socket is what gives them the
-lived activity/abort signal. Not the page's tools: a configured agent works through MCP only
-(see [MCP tools](./mcp-tools.md)). The pub/sub change notifications went with it: nothing subscribed to them
-any more, and the agent-session socket is now the service's only websocket endpoint.
+The UI does not merge them, it separates them. The chat window (`GET /api/conversations/:type/:id`, `agentId`
+optional) serves the **personal assistants** only: the history without an `agentId` lists their threads and
+no configured agent's, and there is no agent picker (`GET /api/conversations/:type/:id/agents` is gone). A
+configured agent is a place, with its own page, its own face (an avatar) and its own history: see
+[The agent page](#the-agent-page). The page embeds the same chat component on the same agent-session socket,
+because driving turns through the socket is what gives them the lived activity/abort signal, and the standalone
+thread page this service once had (a second transport, HTTP + pub/sub) was removed for duplicating it. A
+picker was dropped because it made agents entries of a menu inside a chat: with several agents, each with
+its own tasks, runs and configuration, people need somewhere to go, not something to switch. Not the page's
+tools: a configured agent works through MCP only (see [MCP tools](./mcp-tools.md)). The pub/sub change
+notifications went with the thread page: nothing subscribed to them any more, and the agent-session socket is
+the service's only websocket endpoint.
 
 ## What it is made of
 
@@ -225,7 +227,7 @@ sites does not move it.
   so the in-flight exchanges and the recent failures of all agents of all organizations share one budget.
   So, per process: a token is reused across turns rather than requested per turn (it lives no longer for
   it); concurrent asks for one token share one request, and at most 2 run at once, the rest queued (planned
-  tasks on the same schedule, the admin page's parallel reads); a refusal is not asked again for 5 minutes,
+  tasks on the same schedule, the agent page's parallel reads); a refusal is not asked again for 5 minutes,
   the failure answered here with its reason — on every site for an identity failure (`invalid_grant`, 401,
   403: the NHI deleted, its client id changed, the agent out of its organization), on that site alone for any
   other (`invalid_target`, 404), so one refused portal never takes the home site down; a 429 waits and retries (3 times) rather than
@@ -566,9 +568,66 @@ conversation's export. The admin review page (`ui/src/components/ConversationRev
 awaiting a decision read-only. While waiting, the activity
 label reads "Awaiting your approval", with a static icon rather than a spinner, since nothing is running.
 
-## The admin page
+## The agent page
 
-An agent is edited in ONE place: its page, `ui/src/pages/[type]/[id]/agents/[agentId]/index.vue`, with its configuration and an Activity block (conversations, task runs, scheduled tasks) (see [planned tasks](planned-tasks.md#the-admin-page)). The organization list (`ui/src/components/AutonomousAgentsSection.vue`) creates an agent, then opens its page, and links to it; it has no edit dialog.
+An agent has ONE page, `ui/src/pages/[type]/[id]/agents/[agentId]/index.vue`, for using and configuring it. In
+data-fair it is reached at `/data-fair/agents-activity/agents/<agentId>` (the catch-all frame of that page), so
+each view is deep-linkable. The organization list (`ui/src/components/AutonomousAgentsSection.vue`) creates an
+agent, then opens its page, and links to it; it has no edit dialog.
+
+The main area is the chat with the agent (`AgentChat` bound to this agent) on the person's most recent thread, or
+a new one (`useSessionChat`'s `agentId` and `conversationId`, which opens a given thread by id). The other
+views replace it, chosen by the `view` query: `conversation` (with `conversation=<id>`), `conversations`,
+`tasks`, `runs`, `run` (with `run=<runId>`), `profile`, `configure` (`ui/src/utils/agent-page-view.ts`:
+`resolveView` falls back to the chat for a view the person may not have, and `legacyQuery` maps the former
+`?tab=` links, notification links among them, to a view). A right menu (`AgentPageMenu.vue`, `df-navigation-right`)
+lists them, with the number of open follow-ups as the badge of Runs.
+
+Who sees what follows `canInstruct`, not the owner's admin role, so that an instructor who is no admin can use
+the agent:
+
+| | Views |
+| --- | --- |
+| whoever may instruct the agent | chat, their own conversations with it (`GET /api/conversations/:type/:id?agentId=`, always the caller's own), profile (read-only: persona, what it can reach, its tasks in plain words; `AgentProfile.vue`) |
+| organization admins, in addition | planned tasks, runs, run, configure, delete, the enabled switch, and the organization's conversations of the agent through review (`ReviewList.vue`, from Conversations) |
+| anyone else | the page's 403 notice |
+
+Configure is `AgentConfiguration.vue` (its description in [planned tasks](planned-tasks.md#the-views-of-the-agent-page)),
+with the avatar field. Cross-account instructors are not listed anywhere (the list is of the URL's account); they
+reach the agent through its page URL, which carries its owner.
+
+### Avatars
+
+An agent's face is its identity's: the non-human identity is a simple-directory user whose id is the agent's
+`nhi.clientId`, and simple-directory serves `/simple-directory/api/avatars/user/<clientId>/avatar.png`, generated
+initials until someone uploads one. The API computes it as `avatarUrl` on the agent (`agentAvatarUrl` and
+`withAvatar` in `api/src/autonomous-agents/operations.ts`), so the UIs never rebuild the path; an agent not yet
+enrolled has no identity, so no `avatarUrl`, and `AgentAvatar.vue` shows a robot icon. The same component is
+used in the page header and chat, the org list, the review lists and page, and the run lists. Screens whose
+route names the agent but does not carry its avatar read the admin list once (`use-agent-avatars.ts`).
+
+The upload is not an agents route: `AgentAvatarField.vue` posts the image (multipart, field `avatar`) from the
+browser to simple-directory's own avatar route for that identity, which already allows the organization's
+admins. The avatar is simple-directory's data, so this service stores nothing.
+
+### Continuing a run
+
+A task run belongs to nobody (it ran as the agent) while a conversation belongs to exactly one person, so a run
+cannot simply become a shared thread. Continuing it creates the continuing person's conversation, whose first
+turn IS the run, linked to it, as scheduled-run products do (see the prior art in
+[planned tasks](planned-tasks.md#why-it-is-shaped-this-way)).
+
+`POST /api/conversations/:type/:id/from-run/:runId` (`api/src/conversations/router.ts`, `continueRun` in
+`service.ts`) is open to an organization admin of the owner, as the run routes are. It creates a conversation
+with the run's agent, titled from the task, and appends the run's two messages (`runAsMessages`: the task's prompt,
+then what the agent produced) so the next turn replays them like any history; the person then types the
+follow-up. The conversation carries `fromRunId`, and the answer is `201`, or `200` with the person's existing
+conversation when they already continued that run: it is one conversation per run and person. The guard is the
+unique index `from-run-active-keys` on `{ fromRunId, userId, archivedAt }` (partial, on `fromRunId`): including
+`archivedAt` lets a person who deleted their continuation (an archive, not a removal) start another. `fromRunId`
+is written last, so a concurrent call loses on the index after seeding its own copy, purges it and answers the
+winner's, which is never seen half-seeded. Two admins continuing the same run get two threads. Continuing a
+`needs-attention` run also closes its follow-up ([planned tasks](planned-tasks.md#follow-ups)).
 
 ## Spend
 

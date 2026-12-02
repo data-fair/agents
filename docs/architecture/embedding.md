@@ -114,8 +114,7 @@ All three components (drawer, menu, block) accept:
 | `accountId` | `string` | Account ID for the chat session |
 | `src` | `string` | Custom iframe URL (overrides account-based URL resolution) |
 | `chatTitle` | `string` | Title displayed in the chat header |
-| `agentId` | `string` | Which agent to talk to: a built-in personal assistant (`portal-assistant`, `back-office-assistant`; `api/src/agent-session/personal-agent.ts`) or a configured agent's id. Unset, the back-office assistant with `agents`, the portal assistant otherwise — the office is the client's to say, as the back office is a path on the main portal's domain. Replaces `systemPrompt` |
-| `agents` | `boolean` | **Back-office mode**: the chat offers the agent switcher (the personal assistant plus every autonomous agent the caller may instruct in the account). Off — the front-office shape — embeds stay mono-agent. The conversation history is offered to every signed-in person either way |
+| `agentId` | `string` | Which agent to talk to: a built-in personal assistant (`portal-assistant`, `back-office-assistant`; `api/src/agent-session/personal-agent.ts`) or a configured agent's id. Unset, the portal assistant, unless the chat URL still carries `?agents=1` (see [Back-office chat](#back-office-chat-the-personal-assistant-only)) — the office is the client's to say, as the back office is a path on the main portal's domain. Replaces `systemPrompt` |
 | `systemPrompt` | `string` | **Deprecated, ignored** — logs a one-time console warning (`hostInitConfig`) |
 | `initConfigKey` | `string` | Override the per-variant init-config key. Only needed when mounting several instances of the same variant in one tab (defaults to `'drawer'` / `'menu'` / `'block'`) |
 
@@ -318,20 +317,26 @@ The iframe URL is resolved as follows:
 1. If `src` prop is provided → use it directly
 2. Otherwise → `{origin}/agents/{accountType}/{accountId}/chat`
 
-The drawer/menu/block components then append `?initConfig=<key>` (see next section) and, when the `agents` prop is set, `&agents=1`.
+The drawer/menu/block components then append `?initConfig=<key>` (see next section).
 
-> **Direct-URL embeds:** the chat page reads `?title=`, `?agentId=` and `?agents=1` query params directly. The former `?systemPrompt=` is gone: it let anyone who could craft a link set the model's instructions. An unknown agent id is refused by the server.
+> **Direct-URL embeds:** the chat page reads `?title=`, `?agentId=`, `?conversationId=` (one of the person's threads with that agent, which the server refuses if it is not theirs) and the legacy `?agents=1` query params directly. The former `?systemPrompt=` is gone: it let anyone who could craft a link set the model's instructions. An unknown agent id is refused by the server.
 
-### Back-office mode (`agents`)
+### Back-office chat: the personal assistant only
 
-The same chat window serves both offices. In the front office (portals) it is embedded with no `agents` prop: one agent. In the back office (data-fair) the host sets `agents`, and the header gains an **agent picker** fed by `GET /api/conversations/:type/:id/agents` — the back-office assistant when the caller may use it, plus every enabled configured agent they may instruct (`canInstruct`), so the list cannot offer one the first message would be refused for — and a **New conversation** button in place of Reset.
+The same chat window serves both offices, and in both it talks to a **personal assistant**: the portal assistant in the front office, the back-office assistant in data-fair's back office (`personalAgent()`, named by `agentId`). There is no agent picker and no `agents` option on the embeddable components: a configured (autonomous) agent has its own page ([autonomous agents](./autonomous-agents.md#the-agent-page)), where it is used and configured, and is listed in data-fair's dashboard through [the compact list](#the-agents-compact-embed). Offering them in the chat made the agent an entry of a menu inside a window; the page makes it a place.
 
-Both offices, for any signed-in person:
+For any signed-in person:
 
-- the **history** menu is fed by `GET /api/conversations/:type/:id` without an `agentId` — the caller's own threads across the agents they may still use, newest first (at most 50), each labelled with its agent. Selecting one rebinds the socket to it and the server replays its stored transcript. It is always the caller's own threads, a superadmin's included: reading other people's is the review page's job.
+- the **history** menu is fed by `GET /api/conversations/:type/:id` without an `agentId` — the caller's own threads with the personal assistants only, newest first (at most 50). A configured agent's threads are on its page (the same route with `agentId`). Selecting one rebinds the socket to it and the server replays its stored transcript. It is always the caller's own threads, a superadmin's included: reading other people's is the review page's job.
 - opening the chat **resumes** the agent's thread with the latest activity (`?agentId=…&size=1`) rather than starting another.
 
-Selecting a different agent starts a new conversation with it, as picking a project or a GPT does elsewhere; its earlier threads are in the history. The panel is the one place people talk to their agents: this service's admin pages link to no chat of their own, and tell someone who is not an admin to open the panel and pick the agent. A conversation never changes agent, since its identity is the agent that answered in it. Both offices create a conversation on its first message (the socket's `hello` names the agent, the first prompt creates the thread), so opening the chat, switching agent or asking for a new conversation leaves nothing behind. The `hello` is also answered with a refusal when the person may not talk to that agent (a revoked grant), so the chat says so as it opens rather than at the first message.
+A conversation never changes agent, since its identity is the agent that answered in it. The chat creates a conversation on its first message (the socket's `hello` names the agent, the first prompt creates the thread), so opening the chat or asking for a new conversation leaves nothing behind. The `hello` is also answered with a refusal when the person may not talk to that agent, so the chat says so as it opens rather than at the first message.
+
+**Transitional: `?agents=1`.** Earlier versions of the components appended `&agents=1` in the back office, and data-fair (and any host on an older `lib-vuetify`) still does. `ui/src/pages/[type]/[id]/chat.vue` still reads it, but only to default to the back-office assistant when no `agentId` is named, as the option used to imply; it offers nothing else. It can go once the hosts name `back-office-assistant` themselves.
+
+### The agents-compact embed
+
+`ui/src/pages/embed/agents-compact.vue`, served at `/agents/embed/agents-compact`, is the list of the agents the active account's person may instruct, for a card of a host's dashboard (data-fair's, in an iframe, as events' `events-compact` is): each agent is its avatar and title, linking out of the frame (`target="_top"`) to its page in the host (`/data-fair/agents-activity/agents/<agentId>`), with the number of open follow-ups as a chip for an organization admin. It reads `GET /api/autonomous-agents/:type/:id/mine` ([planned tasks](./planned-tasks.md#routes)), which is this embed's own read and not a contract with the host. Where `useCanCreateAgents` allows it, it also links to the creation flow. It tells the card, by a d-frame message `{ type: 'agents-compact', empty }`, when there is nothing to list and nothing to do, so the host can hide its card. A personal account has no configured agents: the embed is empty without a request.
 
 ---
 
