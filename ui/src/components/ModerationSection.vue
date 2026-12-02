@@ -38,11 +38,11 @@
     </v-row>
 
     <v-btn
-      :loading="probing"
+      :loading="probe.loading.value"
       size="small"
       variant="tonal"
       class="mb-2"
-      @click="runProbe"
+      @click="probe.execute()"
     >
       {{ t('probe') }}
     </v-btn>
@@ -175,22 +175,27 @@ fr:
 </i18n>
 
 <script lang="ts" setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useLocaleDayjs } from '@data-fair/lib-vue/locale-dayjs.js'
-import { $apiPath } from '~/context'
+import { useFetch } from '@data-fair/lib-vue/fetch.js'
+import { useAsyncAction } from '@data-fair/lib-vue/async-action.js'
+import { $apiPath, $fetch } from '~/context'
 
 const props = defineProps<{ accountType: string, accountId: string }>()
 const { t } = useI18n()
 const { dayjs } = useLocaleDayjs()
 
-const stats = ref<any>(null)
-const blocks = ref<any[]>([])
 const probeResults = ref<any[]>([])
 const tripwireResults = ref<any[]>([])
 const tripwireEnabled = ref(true)
-const probing = ref(false)
-const loadError = ref('')
+
+const base = computed(() => `${$apiPath}/moderation/${props.accountType}/${props.accountId}`)
+
+const statsFetch = useFetch<any>(() => `${base.value}/stats`, { notifError: false })
+const blocksFetch = useFetch<{ results: any[] }>(() => `${base.value}/events`, { query: { action: 'block,late-block', size: 10 }, notifError: false })
+const stats = statsFetch.data
+const blocks = computed(() => blocksFetch.data.value?.results ?? [])
 
 const formatDate = (iso: string) => dayjs(iso).format('lll')
 
@@ -214,31 +219,12 @@ const statCards = computed(() => {
   ]
 })
 
-const base = computed(() => `${$apiPath}/moderation/${props.accountType}/${props.accountId}`)
+const probe = useAsyncAction(async () => {
+  const body = await $fetch<any>(`${base.value}/probe`, { method: 'POST' })
+  probeResults.value = body.results
+  tripwireResults.value = body.tripwire ?? []
+  tripwireEnabled.value = body.tripwireEnabled !== false
+}, { catch: 'error' })
 
-const fetchAll = async () => {
-  try {
-    const [sRes, eRes] = await Promise.all([
-      fetch(`${base.value}/stats`, { credentials: 'include' }),
-      fetch(`${base.value}/events?action=block,late-block&size=10`, { credentials: 'include' })
-    ])
-    if (!sRes.ok || !eRes.ok) { loadError.value = t('loadError'); return }
-    stats.value = await sRes.json()
-    blocks.value = (await eRes.json()).results
-  } catch { loadError.value = t('loadError') }
-}
-
-const runProbe = async () => {
-  probing.value = true
-  try {
-    const res = await fetch(`${base.value}/probe`, { method: 'POST', credentials: 'include' })
-    if (!res.ok) { loadError.value = t('loadError'); return }
-    const body = await res.json()
-    probeResults.value = body.results
-    tripwireResults.value = body.tripwire ?? []
-    tripwireEnabled.value = body.tripwireEnabled !== false
-  } catch { loadError.value = t('loadError') } finally { probing.value = false }
-}
-
-onMounted(fetchAll)
+const loadError = computed(() => statsFetch.error.value || blocksFetch.error.value || probe.error.value ? t('loadError') : '')
 </script>
