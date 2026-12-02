@@ -8,7 +8,7 @@
     <button
       :aria-expanded="open"
       type="button"
-      class="d-inline-flex align-center text-caption text-medium-emphasis text-start"
+      class="d-inline-flex align-center text-body-small text-medium-emphasis text-start"
       @click="open = !open"
     >
       <v-icon
@@ -26,7 +26,7 @@
     </button>
     <div
       v-if="open && text"
-      class="text-caption text-medium-emphasis agent-chat__reasoning-text agent-chat__folded-note-text mt-1"
+      class="text-body-small text-medium-emphasis agent-chat__reasoning-text agent-chat__folded-note-text mt-1"
     >
       {{ text }}
     </div>

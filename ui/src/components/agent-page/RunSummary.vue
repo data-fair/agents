@@ -115,7 +115,7 @@ const props = defineProps<{
   dense?: boolean
 }>()
 
-const textClass = computed(() => props.dense ? 'text-caption' : 'text-body-2')
+const textClass = computed(() => props.dense ? 'text-body-small' : 'text-body-medium')
 const clipClass = computed(() => props.clip ? (props.dense ? 'run-summary__clip run-summary__clip--1' : 'run-summary__clip') : '')
 
 const { t, locale } = useI18n()

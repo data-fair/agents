@@ -12,7 +12,7 @@
 
   <p
     v-if="tasksFetch.data.value && !tasks.length"
-    class="text-body-2 text-medium-emphasis"
+    class="text-body-medium text-medium-emphasis"
   >
     {{ t('noTasks') }}
   </p>
@@ -28,10 +28,10 @@
       :key="task.id"
       data-testid="agent-task"
     >
-      <v-list-item-title class="text-body-2 text-wrap">
+      <v-list-item-title class="text-body-medium text-wrap">
         {{ task.title }}
       </v-list-item-title>
-      <v-list-item-subtitle class="text-caption text-wrap">
+      <v-list-item-subtitle class="text-body-small text-wrap">
         {{ describeScheduling(task.scheduling, lang) }}<span
           v-if="task.nextRunAt"
           data-testid="agent-task-next-run"
@@ -43,7 +43,7 @@
            pause is kept, but "saving resumes it" would not be true of it. -->
       <div
         v-if="task.pausedReason && task.enabled"
-        class="d-flex flex-wrap align-center ga-2 mt-1 text-caption"
+        class="d-flex flex-wrap align-center ga-2 mt-1 text-body-small"
       >
         <v-chip
           :text="t('paused')"
@@ -126,7 +126,7 @@
               :prepend-icon="mdiDelete"
               :title="t('delete')"
               :disabled="!!busy[task.id]"
-              base-color="error"
+              base-color="warning"
               data-testid="agent-task-delete"
               @click="deletedTask = task"
             />
@@ -177,7 +177,7 @@
         />
         <v-btn
           :text="t('confirmDeletion')"
-          color="error"
+          color="warning"
           variant="flat"
           @click="remove(deletedTask)"
         />

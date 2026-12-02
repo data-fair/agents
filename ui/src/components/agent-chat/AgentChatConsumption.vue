@@ -20,7 +20,7 @@
       indeterminate
     />
     <template v-else>
-      <div class="text-caption font-weight-bold text-medium-emphasis mb-2">
+      <div class="text-body-small font-weight-bold text-medium-emphasis mb-2">
         {{ t('yourQuota') }}
         <span v-if="usage.quota.unlimited"> — {{ t('unlimited') }}</span>
       </div>
@@ -45,7 +45,7 @@
           class="my-1"
           rounded
         />
-        <div class="text-caption text-medium-emphasis">
+        <div class="text-body-small text-medium-emphasis">
           {{ t('resets', { date: formatDate(usage.quota[period].resetsAt) }) }}
         </div>
       </div>

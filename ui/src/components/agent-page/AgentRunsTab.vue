@@ -16,7 +16,7 @@
 
     <p
       v-if="runsFetch.data.value && !runs.length"
-      class="text-caption text-medium-emphasis"
+      class="text-body-small text-medium-emphasis"
     >
       {{ t('noRuns') }}
     </p>
@@ -32,7 +32,7 @@
         :to="`/${accountType}/${accountId}/agents/${agent.id}/runs/${run.id}`"
         data-testid="agent-run"
       >
-        <v-list-item-title class="text-body-2">
+        <v-list-item-title class="text-body-medium">
           {{ taskTitle(run.taskId) }}
         </v-list-item-title>
         <run-summary

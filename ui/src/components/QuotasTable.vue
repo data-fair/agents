@@ -42,7 +42,7 @@
             </div>
             <div
               v-if="role === 'untrusted'"
-              class="text-caption text-medium-emphasis"
+              class="text-body-small text-medium-emphasis"
             >
               {{ t('untrustedHint') }}
             </div>
@@ -84,7 +84,7 @@
         </tr>
       </tbody>
     </v-table>
-    <p class="text-caption text-medium-emphasis mt-2">
+    <p class="text-body-small text-medium-emphasis mt-2">
       {{ t('footnote') }}
     </p>
   </div>

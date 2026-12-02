@@ -61,12 +61,12 @@
               is given (instructions, page context, per-call usage) is on the review page, which is the
               exhaustive view; this one is a quick look.
             -->
-            <div class="text-caption font-weight-bold mt-3 mb-1 px-2">
+            <div class="text-body-small font-weight-bold mt-3 mb-1 px-2">
               {{ t('availableTools') }} ({{ availableCount }})
             </div>
             <div
               v-if="!lastTurnTools.names.length"
-              class="text-caption text-medium-emphasis px-2 mb-1"
+              class="text-body-small text-medium-emphasis px-2 mb-1"
             >
               {{ t('beforeFirstTurn') }}
             </div>

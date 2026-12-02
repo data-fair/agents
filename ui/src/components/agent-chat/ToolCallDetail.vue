@@ -4,7 +4,7 @@
     data-testid="tool-call-detail"
   >
     <template v-if="show !== 'output'">
-      <div class="text-caption font-weight-bold mb-1">
+      <div class="text-body-small font-weight-bold mb-1">
         {{ isScript ? t('script') : t('input') }}
       </div>
       <pre
@@ -14,24 +14,24 @@
     </template>
     <!-- Who let the call run or stopped it: the reviewer's verdict, then the person's decision on its card. -->
     <template v-if="show !== 'input' && invocation.decision">
-      <div class="text-caption font-weight-bold mb-1">
+      <div class="text-body-small font-weight-bold mb-1">
         {{ t('review') }}
       </div>
       <div
-        class="text-body-2 mb-2"
+        class="text-body-medium mb-2"
         data-testid="tool-call-review"
       >
         <div v-if="invocation.decision.review">
           {{ reviewerLine }}
           <div
             v-if="invocation.decision.review.reason"
-            class="text-caption text-medium-emphasis"
+            class="text-body-small text-medium-emphasis"
           >
             {{ invocation.decision.review.reason }}
           </div>
           <div
             v-if="invocation.decision.review.personReason && invocation.decision.review.personReason !== invocation.decision.review.reason"
-            class="text-caption text-medium-emphasis"
+            class="text-body-small text-medium-emphasis"
           >
             {{ t('personReason', { reason: invocation.decision.review.personReason }) }}
           </div>
@@ -57,7 +57,7 @@
           <div class="font-weight-bold">
             {{ t('tripwire') }}
           </div>
-          <div class="text-caption">
+          <div class="text-body-small">
             {{ t('tripwireSource', { tool: invocation.tripwire.source.tool, server: invocation.tripwire.source.server }) }}<template v-if="invocation.tripwire.source.url">
               — {{ invocation.tripwire.source.url }}
             </template>
@@ -68,7 +68,7 @@
             data-testid="tool-call-tripwire-excerpt"
           >{{ invocation.tripwire.excerpt }}</pre>
         </v-alert>
-        <div class="text-caption font-weight-bold text-error mb-1">
+        <div class="text-body-small font-weight-bold text-error mb-1">
           {{ t('error') }}
         </div>
         <pre
@@ -78,7 +78,7 @@
       </template>
       <div
         v-else-if="invocation.state === 'denied'"
-        class="text-caption text-error mb-2"
+        class="text-body-small text-error mb-2"
         data-testid="tool-call-denied"
       >
         <template v-if="invocation.cancelled">
@@ -92,7 +92,7 @@
         </template>
       </div>
       <template v-else-if="'output' in invocation">
-        <div class="text-caption font-weight-bold mb-1">
+        <div class="text-body-small font-weight-bold mb-1">
           {{ isScript ? t('returned') : t('output') }}
         </div>
         <pre
@@ -102,7 +102,7 @@
       </template>
       <div
         v-else
-        class="text-caption text-medium-emphasis mb-2"
+        class="text-body-small text-medium-emphasis mb-2"
       >
         {{ t('noOutput') }}
       </div>

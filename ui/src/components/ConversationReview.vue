@@ -74,7 +74,7 @@
       <!-- Who the conversation was between: the agent, and the person who wrote to it. -->
       <div
         v-if="participants"
-        class="px-3 pt-2 text-body-2"
+        class="px-3 pt-2 text-body-medium"
         data-testid="review-participants"
       >
         {{ participants }}
@@ -106,7 +106,7 @@
             class="conversation-review__turn mb-2"
             data-testid="review-turn"
           >
-            <summary class="conversation-review__summary text-caption">
+            <summary class="conversation-review__summary text-body-small">
               <span class="font-weight-bold">{{ t('turn', { n: index + 1 }) }}</span>
               <v-chip
                 :color="turn.run.status === 'done' ? 'success' : turn.run.status === 'running' ? 'info' : 'error'"
@@ -122,18 +122,18 @@
             <div class="conversation-review__turn-body pa-3">
               <div
                 v-if="turn.run.error"
-                class="text-body-2 text-error mb-2"
+                class="text-body-medium text-error mb-2"
               >
                 {{ turn.run.error }}
               </div>
               <div
                 v-if="turn.run.abortRequestedAt"
-                class="text-body-2 text-medium-emphasis mb-2"
+                class="text-body-medium text-medium-emphasis mb-2"
               >
                 {{ t('abortRequested', { at: formatDate(turn.run.abortRequestedAt), reason: turn.run.abortReason ?? '—' }) }}
               </div>
 
-              <div class="text-caption font-weight-bold mb-1">
+              <div class="text-body-small font-weight-bold mb-1">
                 {{ t('modelCalls') }}
               </div>
               <v-table
@@ -211,7 +211,7 @@
                       {{ call.credits?.toFixed(4) ?? '—' }}
                       <div
                         v-if="call.creditsInput !== undefined"
-                        class="text-caption text-medium-emphasis text-no-wrap"
+                        class="text-body-small text-medium-emphasis text-no-wrap"
                       >
                         {{ t('creditBreakdown', { input: call.creditsInput.toFixed(4), cached: call.creditsCachedInput.toFixed(4), output: call.creditsOutput.toFixed(4) }) }}
                       </div>
@@ -229,7 +229,7 @@
 
               <div
                 v-if="turn.samePrompt"
-                class="text-caption mb-2"
+                class="text-body-small mb-2"
               >
                 <span class="font-weight-bold">{{ t('systemPrompt') }}</span> · {{ t('sameAsPrevious') }}
               </div>
@@ -238,7 +238,7 @@
                 class="mb-2"
                 data-testid="review-system-prompt"
               >
-                <summary class="text-caption font-weight-bold">
+                <summary class="text-body-small font-weight-bold">
                   {{ t('systemPrompt') }}
                 </summary>
                 <pre class="conversation-review__pre pa-3 my-1">{{ turn.run.systemPrompt || '—' }}</pre>
@@ -248,7 +248,7 @@
                    time, which the thread does not show. -->
               <div
                 v-if="turn.sameHostContext"
-                class="text-caption mb-2"
+                class="text-body-small mb-2"
               >
                 <span class="font-weight-bold">{{ t('hostContext') }}</span> · {{ t('sameAsPrevious') }}
               </div>
@@ -257,7 +257,7 @@
                 class="mb-2"
                 data-testid="review-host-context"
               >
-                <summary class="text-caption font-weight-bold">
+                <summary class="text-body-small font-weight-bold">
                   {{ t('hostContext') }}
                 </summary>
                 <pre class="conversation-review__pre pa-3 my-1">{{ turn.run.hostContext || '—' }}</pre>
@@ -266,11 +266,11 @@
               <!-- What the model read that the stored messages do not say (the run's context): the transcript marks
                    each where it applies; here, the turn's whole list. -->
               <template v-if="turn.contextLines.length">
-                <div class="text-caption font-weight-bold mb-1">
+                <div class="text-body-small font-weight-bold mb-1">
                   {{ t('contextChanges') }}
                 </div>
                 <ul
-                  class="text-body-2 mb-2 ps-4"
+                  class="text-body-medium mb-2 ps-4"
                   data-testid="review-context-changes"
                 >
                   <li
@@ -279,7 +279,7 @@
                   >
                     {{ line.label }}
                     <details v-if="line.text">
-                      <summary class="text-caption text-medium-emphasis">
+                      <summary class="text-body-small text-medium-emphasis">
                         {{ t('showText') }}
                       </summary>
                       <pre class="conversation-review__pre pa-3 my-1">{{ line.text }}</pre>
@@ -287,12 +287,12 @@
                   </li>
                 </ul>
               </template>
-              <div class="text-caption font-weight-bold mb-1">
+              <div class="text-body-small font-weight-bold mb-1">
                 {{ t('offeredTools', { n: turn.toolCount }) }}
               </div>
               <div
                 v-if="turn.sameTools"
-                class="text-caption text-medium-emphasis mb-2"
+                class="text-body-small text-medium-emphasis mb-2"
               >
                 {{ t('sameAsPrevious') }}
               </div>
@@ -307,7 +307,7 @@
                   class="mt-1 mb-2"
                   data-testid="review-tool-definitions"
                 >
-                  <summary class="text-caption text-medium-emphasis">
+                  <summary class="text-body-small text-medium-emphasis">
                     {{ t('toolDefinitions') }}
                   </summary>
                   <details
@@ -316,7 +316,7 @@
                     class="ms-3 my-1"
                     data-testid="review-tool-definition"
                   >
-                    <summary class="text-body-2">
+                    <summary class="text-body-medium">
                       {{ tool.name }}
                     </summary>
                     <pre class="conversation-review__pre pa-3 my-1">{{ tool.description ?? '—' }}</pre>

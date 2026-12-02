@@ -9,14 +9,14 @@
     />
     <p
       v-if="loadError"
-      class="text-error text-caption"
+      class="text-error text-body-small"
     >
       {{ loadError }}
     </p>
     <v-row
       v-if="stats"
       class="mb-2"
-      dense
+      density="compact"
     >
       <v-col
         v-for="card in statCards"
@@ -26,10 +26,10 @@
       >
         <v-card density="compact">
           <v-card-text>
-            <div class="text-h6">
+            <div class="text-title-large">
               {{ card.value }}
             </div>
-            <div class="text-caption text-medium-emphasis">
+            <div class="text-body-small text-medium-emphasis">
               {{ card.label }}
             </div>
           </v-card-text>
@@ -63,10 +63,10 @@
             {{ row.error ? t('probeError') : row.action }}
           </v-chip>
         </template>
-        <v-list-item-title class="text-body-2">
+        <v-list-item-title class="text-body-medium">
           {{ row.message }}
         </v-list-item-title>
-        <v-list-item-subtitle class="text-caption">
+        <v-list-item-subtitle class="text-body-small">
           {{ t('stage1', { answer: row.stage1 ?? '—' }) }} · {{ row.category || row.error || '—' }} · {{ Math.round(row.latencyMs) }}ms
         </v-list-item-subtitle>
       </v-list-item>
@@ -96,10 +96,10 @@
               {{ row.error && row.suspected === undefined ? t('probeError') : (row.suspected ? t('withheld') : t('passed')) }}
             </v-chip>
           </template>
-          <v-list-item-title class="text-body-2">
+          <v-list-item-title class="text-body-medium">
             {{ row.text }}
           </v-list-item-title>
-          <v-list-item-subtitle class="text-caption">
+          <v-list-item-subtitle class="text-body-small">
             {{ t('stage1', { answer: row.stage1 ?? '—' }) }} · {{ row.error || row.reason || '—' }} · {{ Math.round(row.latencyMs) }}ms
           </v-list-item-subtitle>
         </v-list-item>
@@ -111,7 +111,7 @@
     </h4>
     <p
       v-if="!blocks.length"
-      class="text-caption text-medium-emphasis"
+      class="text-body-small text-medium-emphasis"
     >
       {{ t('noBlocks') }}
     </p>
@@ -123,14 +123,14 @@
         v-for="(row, i) in blocks"
         :key="i"
       >
-        <v-list-item-title class="text-body-2">
+        <v-list-item-title class="text-body-medium">
           {{ row.messageExcerpt || '—' }}
         </v-list-item-title>
-        <v-list-item-subtitle class="text-caption">
+        <v-list-item-subtitle class="text-body-small">
           {{ row.category || '—' }} · {{ row.reason || '—' }} · {{ row.role }}
         </v-list-item-subtitle>
         <template #append>
-          <span class="text-caption text-medium-emphasis text-no-wrap ml-2">
+          <span class="text-body-small text-medium-emphasis text-no-wrap ml-2">
             {{ formatDate(row.createdAt) }}
           </span>
         </template>

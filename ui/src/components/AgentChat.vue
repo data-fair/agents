@@ -25,7 +25,7 @@
     <div
       v-if="audited"
       data-testid="agent-chat-audited-notice"
-      class="d-flex align-center ga-1 px-3 pb-1 text-caption text-medium-emphasis text-no-wrap"
+      class="d-flex align-center ga-1 px-3 pb-1 text-body-small text-medium-emphasis text-no-wrap"
     >
       <v-icon
         :icon="mdiEyeOutline"
@@ -44,7 +44,7 @@
             @click.prevent
           >{{ t('details') }}</a>
         </template>
-        <v-card class="pa-3 text-body-2">
+        <v-card class="pa-3 text-body-medium">
           {{ t('auditedNotice') }}
           <!-- What it remembers is what it may repeat: instructors read it, admins change it on the agent's page. -->
           <div
@@ -119,7 +119,7 @@
       density="compact"
       class="mx-4 mb-2 flex-0-0"
     >
-      <v-card-text class="pb-0 text-body-2">
+      <v-card-text class="pb-0 text-body-medium">
         {{ t('heldAction', { assistant: heldAssistantTitle, agent: heldAgentTitle }) }}
         <div class="mt-1 font-italic">
           {{ heldAction.visiblePrompt }}
@@ -156,7 +156,7 @@
       density="compact"
       class="mx-4 mb-2 flex-0-0"
     >
-      <v-card-text class="pb-0 text-body-2">
+      <v-card-text class="pb-0 text-body-medium">
         {{ t('displaced') }}
       </v-card-text>
       <v-card-actions class="justify-end flex-wrap px-4">

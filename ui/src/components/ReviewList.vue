@@ -2,13 +2,13 @@
   <div>
     <p
       v-if="loadError"
-      class="text-error text-caption"
+      class="text-error text-body-small"
     >
       {{ loadError }}
     </p>
     <p
       v-else-if="!rows.length"
-      class="text-caption text-medium-emphasis"
+      class="text-body-small text-medium-emphasis"
     >
       {{ t('noConversations') }}
     </p>
@@ -19,10 +19,10 @@
         :to="`${base}/review/${row.conversationId}`"
         data-testid="review-row"
       >
-        <v-list-item-title class="text-body-2">
+        <v-list-item-title class="text-body-medium">
           {{ row.preview || row.conversationId }}
         </v-list-item-title>
-        <v-list-item-subtitle class="text-caption">
+        <v-list-item-subtitle class="text-body-small">
           {{ rowLine(row) }}
         </v-list-item-subtitle>
       </v-list-item>

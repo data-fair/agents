@@ -32,7 +32,7 @@
               {{ formatCost(usageFetch.data.value.daily.cost) }} {{ t('credits') }}
             </span>
           </div>
-          <div class="text-caption text-medium-emphasis mt-1">
+          <div class="text-body-small text-medium-emphasis mt-1">
             {{ t('resets') }} {{ formatDate(usageFetch.data.value.daily.resetsAt) }}
           </div>
         </div>
@@ -47,7 +47,7 @@
               {{ formatCost(usageFetch.data.value.weekly.cost) }} {{ t('credits') }}
             </span>
           </div>
-          <div class="text-caption text-medium-emphasis mt-1">
+          <div class="text-body-small text-medium-emphasis mt-1">
             {{ t('resets') }} {{ formatDate(usageFetch.data.value.weekly.resetsAt) }}
           </div>
         </div>
@@ -59,7 +59,7 @@
               {{ formatCost(usageFetch.data.value.monthly.cost) }} {{ t('credits') }}
             </span>
           </div>
-          <div class="text-caption text-medium-emphasis mt-1">
+          <div class="text-body-small text-medium-emphasis mt-1">
             {{ t('resets') }} {{ formatDate(usageFetch.data.value.monthly.resetsAt) }}
           </div>
         </div>

@@ -33,7 +33,7 @@
             :items="scopeItems"
             class="mb-4"
           />
-          <div class="text-subtitle-2 mb-1">
+          <div class="text-title-small mb-1">
             {{ t('example') }}
           </div>
           <v-btn-toggle

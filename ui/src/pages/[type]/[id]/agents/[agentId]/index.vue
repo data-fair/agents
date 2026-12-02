@@ -13,7 +13,7 @@
 
     <template v-else-if="agent && !deleted">
       <div class="d-flex flex-wrap align-center ga-2 mb-4">
-        <h1 class="text-h5">
+        <h1 class="text-headline-small">
           {{ agent.title }}
         </h1>
         <autonomous-agent-state-chips :agent="agent" />
@@ -48,7 +48,7 @@
             <v-list-item
               :prepend-icon="mdiDelete"
               :title="t('delete')"
-              base-color="error"
+              base-color="warning"
               data-testid="autonomous-agent-delete"
               @click="deleteDialog = true"
             />
@@ -124,7 +124,7 @@
             <v-btn
               :loading="deleting"
               :text="t('delete')"
-              color="error"
+              color="warning"
               variant="flat"
               data-testid="autonomous-agent-delete-confirm"
               @click="remove()"

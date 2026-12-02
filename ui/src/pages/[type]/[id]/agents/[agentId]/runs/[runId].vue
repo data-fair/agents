@@ -29,7 +29,7 @@
       <template #header>
         <div class="d-flex flex-wrap align-start ga-2 px-3 pb-2">
           <div class="flex-grow-1">
-            <h1 class="text-h6 text-wrap">
+            <h1 class="text-title-large text-wrap">
               {{ taskTitle }}
             </h1>
             <run-summary :run="run" />

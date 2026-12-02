@@ -4,7 +4,7 @@
     <personal-menu dark-mode-switch />
   </v-app-bar>
   <v-container>
-    <v-row justify="center">
+    <v-row class="justify-center">
       <v-col
         cols="12"
         sm="10"

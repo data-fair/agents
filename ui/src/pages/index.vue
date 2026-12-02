@@ -11,8 +11,7 @@
   </v-app-bar>
   <v-container class="fill-height">
     <v-row
-      align="center"
-      justify="center"
+      class="align-center justify-center"
     >
       <v-col
         cols="12"
