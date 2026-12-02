@@ -92,6 +92,28 @@ test.describe('Continue a task run as a conversation', () => {
     assert.equal((await messagesOf(first.data.id)).length, 2)
   })
 
+  test('a second call marks the run handled when the first one did not (a crash between seeding and marking)', async () => {
+    const agent = await createAgent()
+    const run = await insertRun(agent.id)
+    const first = await cont(orgAdmin, run.id)
+    await admin.post('/api/test-env/unmark-run-handled', { runId: run.id })
+    assert.equal((await admin.get(`${base}/${agent.id}/runs/${run.id}`)).data.handled, undefined)
+    const second = await cont(orgAdmin, run.id)
+    assert.equal(second.status, 200)
+    assert.equal(second.data.id, first.data.id)
+    const read = (await admin.get(`${base}/${agent.id}/runs/${run.id}`)).data
+    assert.equal(read.handled.how, 'continued')
+    assert.equal(read.handled.by.id, 'test_agents_org1_admin')
+  })
+
+  test('a running run is refused', async () => {
+    const agent = await createAgent()
+    const run = await insertRun(agent.id, { status: 'running', outcome: undefined })
+    await assert.rejects(cont(orgAdmin, run.id), { status: 409 })
+    const list = (await orgAdmin.get(conversations, { params: { agentId: agent.id } })).data
+    assert.equal(list.results.length, 0)
+  })
+
   test('concurrent calls make one conversation', async () => {
     const agent = await createAgent()
     const run = await insertRun(agent.id)

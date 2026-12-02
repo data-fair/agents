@@ -52,27 +52,28 @@
             </div>
           </div>
           <div class="d-flex flex-wrap ga-2">
-            <template v-if="openFollowUp">
-              <v-btn
-                color="primary"
-                variant="flat"
-                :prepend-icon="mdiMessageReplyTextOutline"
-                :loading="continuing"
-                :disabled="dismissing"
-                :text="t('continue')"
-                data-testid="agent-run-continue"
-                @click="continueRun()"
-              />
-              <v-btn
-                variant="text"
-                :prepend-icon="mdiCheck"
-                :loading="dismissing"
-                :disabled="continuing"
-                :text="t('dismiss')"
-                data-testid="agent-run-dismiss"
-                @click="dismiss()"
-              />
-            </template>
+            <!-- Any finished run can be continued, by every admin (each in a thread of their own). -->
+            <v-btn
+              v-if="run.status !== 'running'"
+              color="primary"
+              variant="flat"
+              :prepend-icon="mdiMessageReplyTextOutline"
+              :loading="continuing"
+              :disabled="dismissing"
+              :text="t('continue')"
+              data-testid="agent-run-continue"
+              @click="continueRun()"
+            />
+            <v-btn
+              v-if="openFollowUp"
+              variant="text"
+              :prepend-icon="mdiCheck"
+              :loading="dismissing"
+              :disabled="continuing"
+              :text="t('dismiss')"
+              data-testid="agent-run-dismiss"
+              @click="dismiss()"
+            />
             <v-btn
               v-if="run.status === 'running'"
               variant="text"
@@ -128,8 +129,9 @@ fr:
 /**
  * One run of an autonomous agent, in the agent page's main area: a task run is read through the review
  * page's component; a conversation run is a turn of a conversation, so the reader is sent to that
- * conversation's review. A task run that needs attention and was not handled yet is an open follow-up:
- * an admin continues it in a conversation of their own, or dismisses it, which closes it for every admin.
+ * conversation's review. Any finished task run can be continued by an admin in a conversation of their own.
+ * A task run that needs attention and was not handled yet is an open follow-up: continuing it, or
+ * dismissing it, closes it for every admin.
  */
 import { computed, onScopeDispose, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'

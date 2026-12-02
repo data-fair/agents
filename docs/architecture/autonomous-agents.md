@@ -626,8 +626,12 @@ conversation when they already continued that run: it is one conversation per ru
 unique index `from-run-active-keys` on `{ fromRunId, userId, archivedAt }` (partial, on `fromRunId`): including
 `archivedAt` lets a person who deleted their continuation (an archive, not a removal) start another. `fromRunId`
 is written last, so a concurrent call loses on the index after seeding its own copy, purges it and answers the
-winner's, which is never seen half-seeded. Two admins continuing the same run get two threads. Continuing a
-`needs-attention` run also closes its follow-up ([planned tasks](planned-tasks.md#follow-ups)).
+winner's, which is never seen half-seeded. Two admins continuing the same run get two threads. Any finished
+run can be continued, a handled or a `done` one too; a run still `running` is refused with `409` (its parts are
+partial). Continuing a `needs-attention` run also closes its follow-up
+([planned tasks](planned-tasks.md#follow-ups)), on the existing-conversation path too: marking is idempotent, and
+that closes a follow-up left open by a crash between seeding and marking. In the UI, Continue shows on any
+finished run, Dismiss only on an open follow-up.
 
 ## Spend
 

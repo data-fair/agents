@@ -835,9 +835,16 @@ export const continueRun = async (
 ): Promise<{ conversation: Conversation, created: boolean }> => {
   const run = await mongo.runs.findOne({ id: runId, kind: 'task', 'owner.type': owner.type, 'owner.id': owner.id }, { projection: { _id: 0 } })
   if (!run) throw httpError(404, 'unknown run')
+  // A running run has only partial parts, and would stay an open follow-up once it ends needing attention.
+  if (run.status === 'running') throw httpError(409, 'the run is still running')
+  const handledBy = { id: session.user.id, name: session.user.name }
   const existing = async () => mongo.conversations.findOne({ fromRunId: run.id, userId: session.user.id, archivedAt: { $exists: false } }, { projection: { _id: 0 } })
   const found = await existing()
-  if (found) return { conversation: found, created: false }
+  if (found) {
+    // Idempotent, and only effective on an open follow-up: closes the case of a crash between seeding and marking.
+    await markRunHandled(run.id, 'continued', handledBy)
+    return { conversation: found, created: false }
+  }
 
   const conversation = await createConversation(owner, run.agentId, { kind: 'person', session }, run.taskTitle, siteUrl)
   for (const message of runAsMessages(run)) {
@@ -852,6 +859,6 @@ export const continueRun = async (
     if (!winner) throw err
     return { conversation: winner, created: false }
   }
-  await markRunHandled(run.id, 'continued', { id: session.user.id, name: session.user.name })
+  await markRunHandled(run.id, 'continued', handledBy)
   return { conversation: await requireConversation(owner, conversation.id), created: true }
 }

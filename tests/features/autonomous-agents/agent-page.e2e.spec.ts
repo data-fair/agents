@@ -55,7 +55,7 @@ const seedRun = async (agentId: string) => {
   throw new Error('run never ended')
 }
 /** A finished task run that needs attention: an open follow-up, of a task that exists. */
-const seedFollowUp = async (agentId: string) => {
+const seedFollowUp = async (agentId: string, outcome = { status: 'needs-attention', summary: 'Two datasets are stale' }) => {
   const task = (await admin.post(`${agentBase(agentId)}/tasks`, { title: 'Weekly check', prompt: 'check the datasets', scheduling: [daily] })).data
   const run = (await admin.post('/api/test-env/task-run', {
     agentId,
@@ -64,7 +64,7 @@ const seedFollowUp = async (agentId: string) => {
     status: 'done',
     prompt: 'check the datasets',
     parts: [{ type: 'text', text: 'Two datasets are stale.' }],
-    outcome: { status: 'needs-attention', summary: 'Two datasets are stale' },
+    outcome,
     endedAt: new Date().toISOString()
   })).data
   return run.id as string
@@ -75,6 +75,14 @@ const expectRunView = async (page: Page, agentId: string, runId: string) => {
     const url = new URL(page.url())
     return [url.pathname.endsWith(`/agents/${agentId}`), url.searchParams.get('view'), url.searchParams.get('run')]
   }, { timeout: 20000 }).toEqual([true, 'run', runId])
+}
+/** The breadcrumbs the page sends its host; standalone, it logs them (ui/src/utils/breadcrumbs.ts). */
+const watchBreadcrumbs = (page: Page) => {
+  const sent: { text: string, to?: string }[][] = []
+  page.on('console', async (msg) => {
+    if (msg.text().startsWith('Breadcrumbs:')) sent.push(await msg.args()[1].jsonValue())
+  })
+  return sent
 }
 const sendMessage = async (page: Page, text: string) => {
   const input = page.getByTestId('agent-chat-input')
@@ -92,11 +100,14 @@ test.describe('Autonomous agent page', () => {
   test('an instructor sees chat, conversations and profile only', async ({ page, goToWithAuth }) => {
     const agentId = await createEnrolled({ instructors: [{ mode: 'member', type: 'user', id: 'test_agents_org1_user' }] })
     await admin.post(`${agentBase(agentId)}/tasks`, { title: 'Morning digest', prompt: 'hello', scheduling: [daily] })
+    const breadcrumbs = watchBreadcrumbs(page)
     await goToWithAuth(pageUrl(agentId), 'test_agents_org1_user', asOrgUser)
 
     // chat first, in the main area
     await expect(page.getByTestId('agent-chat-input')).toBeVisible({ timeout: 20000 })
     await expect(page.getByTestId('agent-page-header')).toContainText('Page agent')
+    // the agents list of the host is for admins: no link to it
+    await expect.poll(() => breadcrumbs.at(-1)).toEqual([{ text: 'Agents' }, { text: 'Page agent' }])
     await expect(page.getByTestId('agent-page-header').getByTestId('agent-avatar')).toBeVisible()
     for (const key of ['new', 'conversations', 'profile']) await expect(menuItem(page, key)).toBeVisible()
     for (const key of ['tasks', 'runs', 'configure', 'delete']) await expect(menuItem(page, key)).toHaveCount(0)
@@ -124,10 +135,12 @@ test.describe('Autonomous agent page', () => {
 
   test('an admin sees every item and configures in place', async ({ page, goToWithAuth }) => {
     const agentId = await createEnrolled()
+    const breadcrumbs = watchBreadcrumbs(page)
     await goToWithAuth(pageUrl(agentId), 'test_agents_superadmin', asSuperAdmin)
     for (const key of ['new', 'conversations', 'tasks', 'runs', 'profile', 'configure', 'delete']) {
       await expect(menuItem(page, key)).toBeVisible({ timeout: 20000 })
     }
+    await expect.poll(() => breadcrumbs.at(-1)).toEqual([{ text: 'Agents', to: '/agents-activity' }, { text: 'Page agent' }])
     await expect(page.getByTestId('autonomous-agent-enabled')).toBeVisible()
 
     await menuItem(page, 'configure').click()
@@ -212,8 +225,24 @@ test.describe('Autonomous agent page', () => {
     await continued.getByRole('link').click()
     await expectRunView(page, agentId, runId)
     await expect(page.getByTestId('agent-run-handled')).toContainText('Continued by Test Superadmin')
-    await expect(page.getByTestId('agent-run-continue')).toHaveCount(0)
+    await expect(page.getByTestId('agent-run-dismiss')).toHaveCount(0)
     await expect(page.getByTestId('agent-run-conversation')).toHaveCount(1)
+    // still continuable: the person's own thread again
+    await page.getByTestId('agent-run-continue').click()
+    await expect(page).toHaveURL(/view=conversation&conversation=[^&]+/, { timeout: 10000 })
+    await expect(page.getByTestId('agent-chat-transcript')).toContainText('Two datasets are stale.', { timeout: 15000 })
+  })
+
+  test('continue a run that needs no attention', async ({ page, goToWithAuth }) => {
+    const agentId = await createEnrolled()
+    const runId = await seedFollowUp(agentId, { status: 'done', summary: 'All fresh' })
+    await goToWithAuth(pageUrl(agentId, `?view=run&run=${runId}`), 'test_agents_superadmin', asSuperAdmin)
+    await expect(page.getByTestId('agent-run-continue')).toBeVisible({ timeout: 20000 })
+    await expect(page.getByTestId('agent-run-dismiss')).toHaveCount(0)
+    await page.getByTestId('agent-run-continue').click()
+    await expect(page).toHaveURL(/view=conversation&conversation=[^&]+/, { timeout: 10000 })
+    await expect(page.getByTestId('agent-chat-transcript')).toContainText('Two datasets are stale.', { timeout: 15000 })
+    expect((await admin.get(`${agentBase(agentId)}/runs/${runId}`)).data.handled).toBeUndefined()
   })
 
   test('dismiss a run', async ({ page, goToWithAuth }) => {
@@ -225,6 +254,11 @@ test.describe('Autonomous agent page', () => {
     await expect(page.getByTestId('agent-run-handled')).toContainText('Dismissed by Test Superadmin', { timeout: 10000 })
     await expect(page.getByTestId('agent-menu-runs-badge')).toHaveCount(0)
     await expect(page.getByTestId('agent-run-dismiss')).toHaveCount(0)
+    expect((await admin.get(`${agentBase(agentId)}/runs/${runId}`)).data.handled.how).toBe('dismissed')
+    // a dismissed run can still be continued
+    await page.getByTestId('agent-run-continue').click()
+    await expect(page).toHaveURL(/view=conversation&conversation=[^&]+/, { timeout: 10000 })
+    await expect(page.getByTestId('agent-chat-transcript')).toContainText('Two datasets are stale.', { timeout: 15000 })
     expect((await admin.get(`${agentBase(agentId)}/runs/${runId}`)).data.handled.how).toBe('dismissed')
   })
 

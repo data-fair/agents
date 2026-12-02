@@ -392,11 +392,12 @@ const remove = async () => {
   await router.push(`/${accountType}/${accountId}`)
 }
 
-watch(agent, (value) => {
+watch([agent, isAdmin], ([value, admin]) => {
   if (!value) return
-  // Host routes: data-fair frames the account page at /agents-activity, named Agents there.
+  // Host routes: data-fair frames the account page at /agents-activity, named Agents there. That page is
+  // for admins: anyone else gets the crumb without a link.
   setBreadcrumbs([
-    { text: t('agents'), to: '/agents-activity' },
+    admin ? { text: t('agents'), to: '/agents-activity' } : { text: t('agents') },
     { text: value.title }
   ])
 }, { immediate: true })
