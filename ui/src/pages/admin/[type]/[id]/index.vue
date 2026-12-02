@@ -214,8 +214,7 @@ type ProviderModelsError = { providerId: string, providerName: string, providerT
 const modelErrors = ref<ProviderModelsError[]>([])
 const loadModelErrors = async () => {
   try {
-    const res = await fetch(`${$apiPath}/models/${accountType.value}/${accountId.value}`, { credentials: 'include' })
-    modelErrors.value = res.ok ? (await res.json()).errors ?? [] : []
+    modelErrors.value = (await $fetch<{ errors?: ProviderModelsError[] }>(`${$apiPath}/models/${accountType.value}/${accountId.value}`)).errors ?? []
   } catch { modelErrors.value = [] }
 }
 const errorLabel = (err: ProviderModelsError) =>
