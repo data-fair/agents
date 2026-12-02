@@ -114,7 +114,7 @@ All three components (drawer, menu, block) accept:
 | `accountId` | `string` | Account ID for the chat session |
 | `src` | `string` | Custom iframe URL (overrides account-based URL resolution) |
 | `chatTitle` | `string` | Title displayed in the chat header |
-| `agentId` | `string` | Which agent to talk to: a built-in personal assistant (`portal-assistant`, `back-office-assistant`; `api/src/agent-session/personal-agent.ts`) or a configured agent's id. Unset, the portal assistant, unless the chat URL still carries `?agents=1` (see [Back-office chat](#back-office-chat-the-personal-assistant-only)) — the office is the client's to say, as the back office is a path on the main portal's domain. Replaces `systemPrompt` |
+| `agentId` | `string` | Which agent to talk to: a built-in personal assistant (`portal-assistant`, `back-office-assistant`; `api/src/agent-session/personal-agent.ts`) or a configured agent's id. Unset, the portal assistant (see [Back-office chat](#back-office-chat-the-personal-assistant-only)) — the office is the client's to say, as the back office is a path on the main portal's domain. Replaces `systemPrompt` |
 | `systemPrompt` | `string` | **Deprecated, ignored** — logs a one-time console warning (`hostInitConfig`) |
 | `initConfigKey` | `string` | Override the per-variant init-config key. Only needed when mounting several instances of the same variant in one tab (defaults to `'drawer'` / `'menu'` / `'block'`) |
 
@@ -319,7 +319,7 @@ The iframe URL is resolved as follows:
 
 The drawer/menu/block components then append `?initConfig=<key>` (see next section).
 
-> **Direct-URL embeds:** the chat page reads `?title=`, `?agentId=`, `?conversationId=` (one of the person's threads with that agent, which the server refuses if it is not theirs) and the legacy `?agents=1` query params directly. The former `?systemPrompt=` is gone: it let anyone who could craft a link set the model's instructions. An unknown agent id is refused by the server.
+> **Direct-URL embeds:** the chat page reads `?title=`, `?agentId=` and `?conversationId=` (one of the person's threads with that agent, which the server refuses if it is not theirs) query params directly. The former `?systemPrompt=` is gone: it let anyone who could craft a link set the model's instructions. An unknown agent id is refused by the server.
 
 ### Back-office chat: the personal assistant only
 
@@ -332,11 +332,9 @@ For any signed-in person:
 
 A conversation never changes agent, since its identity is the agent that answered in it. The chat creates a conversation on its first message (the socket's `hello` names the agent, the first prompt creates the thread), so opening the chat or asking for a new conversation leaves nothing behind. The `hello` is also answered with a refusal when the person may not talk to that agent, so the chat says so as it opens rather than at the first message.
 
-**Transitional: `?agents=1`.** Earlier versions of the components appended `&agents=1` in the back office, and data-fair (and any host on an older `lib-vuetify`) still does. `ui/src/pages/[type]/[id]/chat.vue` still reads it, but only to default to the back-office assistant when no `agentId` is named, as the option used to imply; it offers nothing else. It can go once the hosts name `back-office-assistant` themselves.
-
 ### The agents-compact embed
 
-`ui/src/pages/embed/agents-compact.vue`, served at `/agents/embed/agents-compact`, is the list of the agents the active account's person may instruct, for a card of a host's dashboard (data-fair's, in an iframe, as events' `events-compact` is): each agent is its avatar and title, linking out of the frame (`target="_top"`) to its page in the host (`/data-fair/agents-activity/agents/<agentId>`), with the number of open follow-ups as a chip for an organization admin. It reads `GET /api/autonomous-agents/:type/:id/mine` ([planned tasks](./planned-tasks.md#routes)), which is this embed's own read and not a contract with the host. Where `useCanCreateAgents` allows it, it also links to the creation flow. It tells the card, by a d-frame message `{ type: 'agents-compact', empty }`, when there is nothing to list and nothing to do, so the host can hide its card. A personal account has no configured agents: the embed is empty without a request.
+`ui/src/pages/embed/agents-compact.vue`, served at `/agents/embed/agents-compact`, is the list of the agents the active account's person may instruct, for a card of a host's dashboard (data-fair's, in an iframe, as events' `events-compact` is): each agent is its avatar (lib-vuetify's `owner-avatar` on the row's `avatarOwner`) and title, linking out of the frame (`target="_top"`) to its page in the host (`/data-fair/agents-activity/agents/<agentId>`), with the number of open follow-ups as a chip for an organization admin. It reads `GET /api/autonomous-agents/:type/:id/mine` ([planned tasks](./planned-tasks.md#routes)), which is this embed's own read and not a contract with the host. Where `useCanCreateAgents` allows it, it also links to the creation flow. It tells the card, by a d-frame message `{ type: 'agents-compact', empty }`, when there is nothing to list and nothing to do, so the host can hide its card. A personal account has no configured agents: the embed is empty without a request.
 
 ---
 

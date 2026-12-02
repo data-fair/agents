@@ -579,8 +579,8 @@ The main area is the chat with the agent (`AgentChat` bound to this agent) on th
 a new one (`useSessionChat`'s `agentId` and `conversationId`, which opens a given thread by id). The other
 views replace it, chosen by the `view` query: `conversation` (with `conversation=<id>`), `conversations`,
 `tasks`, `runs`, `run` (with `run=<runId>`), `profile`, `configure` (`ui/src/utils/agent-page-view.ts`:
-`resolveView` falls back to the chat for a view the person may not have, and `legacyQuery` maps the former
-`?tab=` links, notification links among them, to a view). A right menu (`AgentPageMenu.vue`, `df-navigation-right`)
+`resolveView` falls back to the chat for a view the person may not have). Notification links point straight
+to a view (`api/src/autonomous-agents/page-url.ts`). A right menu (`AgentPageMenu.vue`, `df-navigation-right`)
 lists them, with the number of open follow-ups as the badge of Runs.
 
 Who sees what follows `canInstruct`, not the owner's admin role, so that an instructor who is no admin can use
@@ -600,15 +600,22 @@ reach the agent through its page URL, which carries its owner.
 
 An agent's face is its identity's: the non-human identity is a simple-directory user whose id is the agent's
 `nhi.clientId`, and simple-directory serves `/simple-directory/api/avatars/user/<clientId>/avatar.png`, generated
-initials until someone uploads one. The API computes it as `avatarUrl` on the agent (`agentAvatarUrl` and
-`withAvatar` in `api/src/autonomous-agents/operations.ts`), so the UIs never rebuild the path; an agent not yet
-enrolled has no identity, so no `avatarUrl`, and `AgentAvatar.vue` shows a robot icon. The same component is
-used in the page header and chat, the org list, the review lists and page, and the run lists. Screens whose
-route names the agent but does not carry its avatar read the admin list once (`use-agent-avatars.ts`).
+initials with a robot badge until someone uploads one, so there is always an image. The UIs draw it with
+lib-vuetify's `owner-avatar` (`@data-fair/lib-vuetify/owner-avatar.vue`), the component simple-directory and the
+other services share for any owner, which builds that path from an owner. The API gives that owner as
+`avatarOwner: { type: 'user', id: <nhi.clientId>, name: <agent title> }` (`agentAvatarOwner` and `withAvatar` in
+`api/src/autonomous-agents/operations.ts`) on every read of an agent (its GET, the admin list, `/mine`, the
+follow-ups rows) and on the review rows and thread of a configured agent (`api/src/review/router.ts`). An agent
+not yet enrolled has no identity, so no `avatarOwner`, and no avatar is drawn, except where the layout needs a
+placeholder (the chat header, the org list): a robot icon there. It is used in the page header and profile, the
+chat header and beside the agent's answers, the org list, the review list and page, the run list and the
+compact embed.
 
 The upload is not an agents route: `AgentAvatarField.vue` posts the image (multipart, field `avatar`) from the
 browser to simple-directory's own avatar route for that identity, which already allows the organization's
-admins. The avatar is simple-directory's data, so this service stores nothing.
+admins, then fetches the image again past the browser's cache and re-keys its preview (`owner-avatar` has no
+cache-buster). simple-directory's own upload component is not in the shared lib. The avatar is
+simple-directory's data, so this service stores nothing.
 
 ### Continuing a run
 
