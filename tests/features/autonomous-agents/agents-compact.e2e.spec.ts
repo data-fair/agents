@@ -46,7 +46,6 @@ test.describe('Agents compact', () => {
     await expect(items.first().locator('img')).toHaveAttribute('src', new RegExp(`^${AVATAR}${a.id}/avatar.png`))
     await expect(items.first()).toHaveAttribute('href', new RegExp(`/data-fair/agents-activity/agents/${a.id}$`))
     await expect(items.first()).toHaveAttribute('target', '_top')
-    await expect(page.getByTestId('agents-compact-create')).toHaveCount(0)
     await expect.poll(() => messages(page)).toEqual([{ type: 'agents-compact', empty: false }])
   })
 
@@ -65,21 +64,6 @@ test.describe('Agents compact', () => {
     await collectMessages(page)
     await goToWithAuth(URL, 'test_agents_org1_user', { org: 'test_agents_org1' })
     await expect(page.getByTestId('agents-compact-empty')).toBeVisible({ timeout: 20000 })
-    await expect.poll(() => messages(page)).toEqual([{ type: 'agents-compact', empty: true }])
-  })
-
-  test('offers creation only when the person may create', async ({ page, goToWithAuth }) => {
-    // an org admin outside admin mode: the rollout gate is on, no creation, nothing to list
-    await collectMessages(page)
-    await goToWithAuth(URL, 'test_agents_org1_admin', { org: 'test_agents_org1' })
-    await expect(page.getByTestId('agents-compact-empty')).toBeVisible({ timeout: 20000 })
-    await expect(page.getByTestId('agents-compact-create')).toHaveCount(0)
-
-    // a superadmin in admin mode is no member: its account is personal, which never offers creation.
-    // (The positive case, the rule with the gate off or in admin mode, is can-create-agents.unit.spec.ts.)
-    await goToWithAuth(URL, 'test_agents_superadmin', { adminMode: true })
-    await expect(page.getByTestId('agents-compact-empty')).toBeVisible({ timeout: 20000 })
-    await expect(page.getByTestId('agents-compact-create')).toHaveCount(0)
     await expect.poll(() => messages(page)).toEqual([{ type: 'agents-compact', empty: true }])
   })
 })

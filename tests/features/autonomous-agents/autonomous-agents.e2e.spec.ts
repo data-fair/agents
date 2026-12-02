@@ -6,7 +6,7 @@ import { expect, type Page } from '@playwright/test'
 import { test } from '../../fixtures/login.ts'
 import { clean, superAdmin } from '../../support/axios.ts'
 import { putMockSettings } from '../../support/settings.ts'
-import { exampleFields } from '../../../ui/src/utils/autonomous-agent-examples.ts'
+import { agentDefaults } from '../../../ui/src/utils/autonomous-agent-defaults.ts'
 
 const admin = await superAdmin
 
@@ -38,17 +38,17 @@ test.describe('Autonomous agents configuration', () => {
     })
   }
 
-  test('creation asks only for a name, a role, its scopes and an example', async ({ page, goToWithAuth }) => {
+  test('creation asks only for a name, a role and its scopes', async ({ page, goToWithAuth }) => {
     await goToWithAuth('/agents/organization/test_agents_org1', 'test_agents_superadmin', asSuperAdmin)
     await page.getByTestId('autonomous-agents-add').click({ timeout: 20000 })
     const dialog = page.locator('.v-overlay--active')
     await expect(dialog.getByTestId('autonomous-agent-create-title')).toBeVisible()
     await expect(dialog.getByTestId('autonomous-agent-create-role')).toBeVisible()
     await expect(dialog.getByTestId('autonomous-agent-scopes')).toBeVisible()
-    await expect(dialog.getByTestId('autonomous-agent-create-example-quality')).toBeVisible()
     // nothing else: no persona, no MCP servers, no client id
     await expect(dialog.getByRole('textbox')).toHaveCount(1)
     await expect(dialog.getByText('Persona')).toHaveCount(0)
+    await expect(dialog.getByText('Start from an example')).toHaveCount(0)
     await expect(dialog.getByText('MCP')).toHaveCount(0)
     await expect(dialog.getByText('Client id')).toHaveCount(0)
   })
@@ -59,15 +59,15 @@ test.describe('Autonomous agents configuration', () => {
     await goToWithAuth('/agents/organization/test_agents_org1', 'test_agents_superadmin', asSuperAdmin)
     await page.getByTestId('autonomous-agents-add').click({ timeout: 20000 })
     await page.getByTestId('autonomous-agent-create-title').locator('input').fill('Quality agent')
-    await page.getByTestId('autonomous-agent-create-example-quality').click()
     await page.getByTestId('autonomous-agent-save').click()
     await expect(page).toHaveURL(/\/agents\/organization\/test_agents_org1\/agents\/[^/?]+/, { timeout: 20000 })
 
     const listed = (await admin.get('/api/autonomous-agents/organization/test_agents_org1')).data.results
     const agent = listed.find((a: any) => a.title === 'Quality agent')
     expect(agent.role).toBe('user')
-    expect(agent.approvalRoutes).toEqual({ write: 'reviewer+person', destructive: 'reviewer+person' })
-    expect(agent.persona).toBe(exampleFields('quality', 'en', 'Quality agent').persona)
+    expect(agent.approvalRoutes).toEqual(agentDefaults('en', 'Quality agent').approvalRoutes)
+    expect(agent.persona).toBe(agentDefaults('en', 'Quality agent').persona)
+    expect(agent.instructions).toBeUndefined()
     expect(agent.nhi?.clientId).toBeFalsy()
 
     // the page offers to retry, in the configuration's bar

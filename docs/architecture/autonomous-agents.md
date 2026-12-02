@@ -573,7 +573,10 @@ label reads "Awaiting your approval", with a static icon rather than a spinner, 
 An agent has ONE page, `ui/src/pages/[type]/[id]/agents/[agentId]/index.vue`, for using and configuring it. In
 data-fair it is reached at `/data-fair/agents-activity/agents/<agentId>` (the catch-all frame of that page), so
 each view is deep-linkable. The organization list (`ui/src/components/AutonomousAgentsSection.vue`) creates an
-agent, then opens its page, and links to it; it has no edit dialog.
+agent, then opens its page, and links to it; it has no edit dialog. Creation asks for a name, a role and the
+identity's scopes only; the agent starts with a minimal standard persona naming it and no instructions
+(`ui/src/utils/autonomous-agent-defaults.ts`): it is specialised afterwards, by its instructions and skills, not by
+a template chosen at creation.
 
 The main area is the chat with the agent (`AgentChat` bound to this agent) on the person's most recent thread, or
 a new one (`useSessionChat`'s `agentId` and `conversationId`, which opens a given thread by id). The other

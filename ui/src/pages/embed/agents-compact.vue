@@ -46,13 +46,6 @@
           </template>
         </v-list-item>
       </v-list>
-      <a
-        v-if="canCreate"
-        :href="hostUrl"
-        target="_top"
-        class="d-inline-block text-body-medium my-2"
-        data-testid="agents-compact-create"
-      >{{ t('create') }}</a>
       <p
         v-if="empty"
         class="text-body-medium text-medium-emphasis"
@@ -73,12 +66,10 @@
 en:
   none: No agent for the moment.
   loadError: The agents could not be loaded.
-  create: Create an agent
   followUps: "{count} to follow up"
 fr:
   none: Aucun agent pour le moment.
   loadError: Les agents n'ont pas pu être chargés.
-  create: Créer un agent
   followUps: "{count} à traiter"
 </i18n>
 
@@ -90,7 +81,6 @@ import { useFetch } from '@data-fair/lib-vue/fetch.js'
 import { useSession } from '@data-fair/lib-vue/session.js'
 import { useVueRouterDFrameContent } from '@data-fair/frame/lib/vue-router/d-frame-content.js'
 import OwnerAvatar from '@data-fair/lib-vuetify/owner-avatar.vue'
-import { useCanCreateAgents } from '~/composables/use-can-create-agents'
 import { $apiPath, $siteUrl } from '~/context'
 
 const { t } = useI18n()
@@ -101,7 +91,6 @@ const dFrameContent = useVueRouterDFrameContent()
 const hostUrl = `${$siteUrl}/data-fair/agents-activity`
 
 const account = computed(() => session.state.account)
-const canCreate = useCanCreateAgents(account)
 
 // Configured agents belong to organizations: a personal account lists none, and the API is not asked.
 // The embed says it failed inline (loadError): no notification on top of it, in the frame or its host.
@@ -114,10 +103,10 @@ const agents = computed(() => {
   return agentsFetch.data.value?.results
 })
 
-// Nothing to show and nothing to do: the host may hide its card.
-const empty = computed(() => !!agents.value && !agents.value.length && !canCreate.value)
+// Nothing to show: the host may hide its card. Creating an agent is the agents page's, linked by the host.
+const empty = computed(() => !!agents.value && !agents.value.length)
 
-watch([agents, canCreate, () => agentsFetch.error.value], () => {
+watch([agents, () => agentsFetch.error.value], () => {
   if (agentsFetch.error.value) return
   if (!agents.value) return
   dFrameContent.sendMessage({ type: 'agents-compact', empty: empty.value })
