@@ -69,10 +69,11 @@
               class="text-body-medium"
             >
               <!-- The agent's face, once per answer: on the first of its consecutive messages. -->
-              <agent-avatar
-                v-if="avatarUrl && messages[index - 1]?.role !== 'assistant'"
-                :avatar-url="avatarUrl"
+              <owner-avatar
+                v-if="avatarOwner && messages[index - 1]?.role !== 'assistant'"
+                :owner="avatarOwner"
                 :size="24"
+                :show-tooltip="false"
                 class="mb-1"
               />
               <!-- In the order it happened: the calls a step made show between the text before and after them. -->
@@ -498,7 +499,7 @@ import ApprovalCard from './ApprovalCard.vue'
 import ToolCallDetail from './ToolCallDetail.vue'
 import ToolChip from './ToolChip.vue'
 import FoldedNote from './FoldedNote.vue'
-import AgentAvatar from '../AgentAvatar.vue'
+import OwnerAvatar from '@data-fair/lib-vuetify/owner-avatar.vue'
 import { builtinToolLabel } from '~/utils/builtin-tool-labels'
 import { WAIT_TOOL_NAME } from '@agents/shared/agent-activity'
 import type { MermaidFailure } from '~/utils/mermaid'
@@ -539,15 +540,15 @@ const props = withDefaults(defineProps<{
   // A transcript read to audit it (the admin review, a task run): a call opens on what went in and what
   // came back, and a script's panel shows its source and its value around the calls it made.
   showToolDetails?: boolean
-  // The agent's avatar, shown beside its answers. None: the answers stand alone, as they always did.
-  avatarUrl?: string
+  // Whose avatar the agent shows beside its answers (lib-vuetify's owner-avatar). None: the answers stand alone.
+  avatarOwner?: { type: string, id: string, name: string }
 }>(), {
   activity: null,
   showTraces: false,
   agentPath: undefined,
   readonly: false,
   showToolDetails: false,
-  avatarUrl: undefined
+  avatarOwner: undefined
 })
 
 const isActionPrompt = (message: ChatMessage) => {

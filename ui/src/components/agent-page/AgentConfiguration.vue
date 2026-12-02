@@ -20,7 +20,7 @@
   />
 
   <agent-avatar-field
-    v-if="agent.nhi?.clientId && agent.avatarUrl"
+    v-if="agent.avatarOwner"
     :agent="agent"
     class="mb-2"
     @changed="emit('changed')"

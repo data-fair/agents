@@ -41,11 +41,27 @@
                 :to="`/${accountType}/${accountId}/agents/${agent.id}`"
               >
                 <template #prepend>
-                  <agent-avatar
-                    :avatar-url="agent.avatarUrl"
+                  <owner-avatar
+                    v-if="agent.avatarOwner"
+                    :owner="agent.avatarOwner"
+                    :size="32"
+                    :show-tooltip="false"
                     :class="{ 'opacity-50': !agent.enabled }"
                     class="mr-4"
                   />
+                  <!-- no identity yet: a placeholder keeps the rows aligned -->
+                  <v-avatar
+                    v-else
+                    :size="32"
+                    :class="{ 'opacity-50': !agent.enabled }"
+                    class="mr-4"
+                    data-testid="agent-avatar-placeholder"
+                  >
+                    <v-icon
+                      :icon="mdiRobotOutline"
+                      class="text-secondary"
+                    />
+                  </v-avatar>
                 </template>
                 <template #append>
                   <v-chip
@@ -109,7 +125,7 @@ import { useI18n } from 'vue-i18n'
 import { mdiRobotOutline } from '@mdi/js'
 import DfSectionTabs from '@data-fair/lib-vuetify/section-tabs.vue'
 import { useFetch } from '@data-fair/lib-vue/fetch.js'
-import AgentAvatar from '~/components/AgentAvatar.vue'
+import OwnerAvatar from '@data-fair/lib-vuetify/owner-avatar.vue'
 import AutonomousAgentCreateDialog from '~/components/AutonomousAgentCreateDialog.vue'
 import AutonomousAgentStateChips from '~/components/AutonomousAgentStateChips.vue'
 import { useCanCreateAgents } from '~/composables/use-can-create-agents'

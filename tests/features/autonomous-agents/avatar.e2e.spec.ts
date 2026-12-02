@@ -33,6 +33,8 @@ test.describe('Agent avatar', () => {
 
     await goToWithAuth('/agents/organization/test_agents_org1', 'test_agents_superadmin', asSuperAdmin)
     const row = page.getByTestId('autonomous-agent-list').getByRole('link').filter({ hasText: 'Faced agent' })
+    // owner-avatar's image (a v-img) loads once it is in view
+    await row.scrollIntoViewIfNeeded({ timeout: 20000 })
     await expect(row.locator('img')).toHaveAttribute('src', AVATAR, { timeout: 20000 })
 
     await page.getByRole('tab', { name: 'Stored conversations' }).click()
@@ -52,8 +54,8 @@ test.describe('Agent avatar', () => {
     await goToWithAuth('/agents/organization/test_agents_org1', 'test_agents_superadmin', asSuperAdmin)
     const row = page.getByTestId('autonomous-agent-list').getByRole('link').filter({ hasText: 'Bare agent' })
     await expect(row).toBeVisible({ timeout: 20000 })
-    await expect(row.getByTestId('agent-avatar').locator('img')).toHaveCount(0)
-    await expect(row.getByTestId('agent-avatar').locator('svg')).toBeVisible()
+    await expect(row.locator('img')).toHaveCount(0)
+    await expect(row.getByTestId('agent-avatar-placeholder').locator('svg')).toBeVisible()
     expect(created.data.id).toBeTruthy()
     expect(requests).toEqual([])
   })
@@ -63,10 +65,11 @@ test.describe('Agent avatar', () => {
     await goToWithAuth(`/agents/organization/test_agents_org1/agents/${agent.id}?view=configure`, 'test_agents_superadmin', asSuperAdmin)
     const field = page.getByTestId('agent-avatar-field')
     const preview = field.locator('img')
-    await expect(preview).toHaveAttribute('src', new RegExp(`^${AVATAR}`), { timeout: 20000 })
-    const before = await preview.getAttribute('src')
+    await expect(preview).toHaveAttribute('src', AVATAR, { timeout: 20000 })
+    // the generated avatar first, then the uploaded one-pixel image under the same URL: the preview is refreshed
+    await expect.poll(() => preview.evaluate((img: HTMLImageElement) => img.naturalWidth), { timeout: 20000 }).toBeGreaterThan(1)
     await field.locator('input[type=file]').setInputFiles({ name: 'face.png', mimeType: 'image/png', buffer: ONE_PIXEL_PNG })
-    await expect(preview).not.toHaveAttribute('src', before!, { timeout: 20000 })
-    await expect(preview).toHaveAttribute('src', new RegExp(`^${AVATAR}`))
+    await expect.poll(() => preview.evaluate((img: HTMLImageElement) => img.naturalWidth), { timeout: 20000 }).toBe(1)
+    await expect(preview).toHaveAttribute('src', AVATAR)
   })
 })

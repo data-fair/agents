@@ -1,9 +1,11 @@
 <template>
   <div data-testid="agent-profile">
     <div class="d-flex align-center ga-4 mb-4">
-      <agent-avatar
-        :avatar-url="agent.avatarUrl"
+      <owner-avatar
+        v-if="agent.avatarOwner"
+        :owner="agent.avatarOwner"
         :size="64"
+        :show-tooltip="false"
       />
       <h2 class="text-h6">
         {{ agent.title }}
@@ -119,7 +121,7 @@ import { useI18n } from 'vue-i18n'
 import { mdiCalendarClock, mdiServerNetwork, mdiServerNetworkOutline, mdiWeb } from '@mdi/js'
 import { useFetch } from '@data-fair/lib-vue/fetch.js'
 import { describeScheduling } from '@agents/shared/task-schedule'
-import AgentAvatar from '~/components/AgentAvatar.vue'
+import OwnerAvatar from '@data-fair/lib-vuetify/owner-avatar.vue'
 import { $apiPath } from '~/context'
 
 const props = defineProps<{

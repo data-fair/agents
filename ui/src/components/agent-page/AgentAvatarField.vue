@@ -3,9 +3,11 @@
     class="d-flex align-center ga-4"
     data-testid="agent-avatar-field"
   >
-    <agent-avatar
-      :avatar-url="previewUrl"
+    <owner-avatar
+      :key="version"
+      :owner="agent.avatarOwner"
       :size="64"
+      :show-tooltip="false"
     />
     <div>
       <v-file-input
@@ -39,33 +41,33 @@ fr:
 </i18n>
 
 <script lang="ts" setup>
-import { computed, ref } from 'vue'
+import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { mdiCamera } from '@mdi/js'
 import { useAsyncAction } from '@data-fair/lib-vue/async-action.js'
-import AgentAvatar from '~/components/AgentAvatar.vue'
+import OwnerAvatar from '@data-fair/lib-vuetify/owner-avatar.vue'
 
 /**
  * The agent's avatar, set by the admins of its organization: a multipart POST to simple-directory's own
  * avatar route for the agent's identity (field `avatar`, one image), from the browser with the admin's
- * session, as the enrolment is. The preview then bypasses the browser's cache of the old image.
+ * session, as the enrolment is. owner-avatar builds the same URL and has no cache-buster: after an upload
+ * the image is fetched again past the browser's cache, then the preview is re-keyed to show it.
  */
-const props = defineProps<{ agent: any }>()
+const props = defineProps<{ agent: { avatarOwner: { type: string, id: string, name: string } } }>()
 const emit = defineEmits<{ changed: [] }>()
 const { t } = useI18n()
 
 const version = ref(0)
-const previewUrl = computed(() => {
-  const url: string | undefined = props.agent.avatarUrl
-  return url && version.value ? `${url}?v=${version.value}` : url
-})
 
 const upload = useAsyncAction(async (file: File) => {
+  const { type, id } = props.agent.avatarOwner
+  const url = `/simple-directory/api/avatars/${type}/${id}/avatar.png`
   const body = new FormData()
   body.append('avatar', file)
-  const res = await globalThis.fetch(props.agent.avatarUrl, { method: 'POST', body, credentials: 'include' })
+  const res = await globalThis.fetch(url, { method: 'POST', body, credentials: 'include' })
   if (!res.ok) throw new Error(await res.text() || String(res.status))
-  version.value = Date.now()
+  await globalThis.fetch(url, { cache: 'reload', credentials: 'include' }).catch(() => {})
+  version.value++
   emit('changed')
 }, { success: t('uploaded') })
 

@@ -20,12 +20,13 @@
         data-testid="review-row"
       >
         <template
-          v-if="!agentId && avatars.get(row.agentId)"
+          v-if="!agentId && row.avatarOwner"
           #prepend
         >
-          <agent-avatar
-            :avatar-url="avatars.get(row.agentId)"
+          <owner-avatar
+            :owner="row.avatarOwner"
             :size="28"
+            :show-tooltip="false"
             class="mr-3"
           />
         </template>
@@ -60,8 +61,7 @@ en:
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useLocaleDayjs } from '@data-fair/lib-vue/locale-dayjs.js'
-import AgentAvatar from '~/components/AgentAvatar.vue'
-import { useAgentAvatars } from '~/composables/use-agent-avatars'
+import OwnerAvatar from '@data-fair/lib-vuetify/owner-avatar.vue'
 import { $apiPath } from '~/context'
 
 // `agentId`: one agent's conversations only, on that agent's page (where naming the agent on each row is noise).
@@ -69,8 +69,6 @@ const props = defineProps<{ accountType: string, accountId: string, base: string
 const { t } = useI18n()
 const { dayjs } = useLocaleDayjs()
 const SIZE = 20
-// Only where rows name their agent: on one agent's page they are all its own (no owner, no request).
-const avatars = useAgentAvatars(() => props.agentId ? { type: '', id: '' } : { type: props.accountType, id: props.accountId })
 
 const rows = ref<any[]>([])
 const page = ref(1)

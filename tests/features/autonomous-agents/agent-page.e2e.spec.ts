@@ -108,7 +108,7 @@ test.describe('Autonomous agent page', () => {
     await expect(page.getByTestId('agent-page-header')).toContainText('Page agent')
     // the agents list of the host is for admins: no link to it
     await expect.poll(() => breadcrumbs.at(-1)).toEqual([{ text: 'Agents' }, { text: 'Page agent' }])
-    await expect(page.getByTestId('agent-page-header').getByTestId('agent-avatar')).toBeVisible()
+    await expect(page.getByTestId('agent-page-header').locator('.v-avatar')).toBeVisible()
     for (const key of ['new', 'conversations', 'profile']) await expect(menuItem(page, key)).toBeVisible()
     for (const key of ['tasks', 'runs', 'configure', 'delete']) await expect(menuItem(page, key)).toHaveCount(0)
     await expect(page.getByTestId('autonomous-agent-enabled')).toHaveCount(0)
@@ -262,26 +262,17 @@ test.describe('Autonomous agent page', () => {
     expect((await admin.get(`${agentBase(agentId)}/runs/${runId}`)).data.handled.how).toBe('dismissed')
   })
 
-  test('old run links redirect', async ({ page, goToWithAuth }) => {
-    // What a notification url relies on (api/src/autonomous-agents/page-url.ts): the run's own route,
-    // `?tab=tasks`, and the earlier `?tab=history&run=…`.
+  test('notification links open their view', async ({ page, goToWithAuth }) => {
+    // The links api/src/autonomous-agents/page-url.ts builds: a run's view, and the tasks view for a pause.
     const agentId = await createEnrolled()
     const runId = await seedRun(agentId)
 
-    await goToWithAuth(`${pageUrl(agentId)}/runs/${runId}`, 'test_agents_superadmin', asSuperAdmin)
+    await goToWithAuth(pageUrl(agentId, `?view=run&run=${runId}`), 'test_agents_superadmin', asSuperAdmin)
     await expectRunView(page, agentId, runId)
     await expect(page.getByTestId('task-run-view')).toContainText('Greeting', { timeout: 20000 })
 
-    await goToWithAuth(pageUrl(agentId, `?tab=history&run=${runId}`), 'test_agents_superadmin', asSuperAdmin)
-    await expectRunView(page, agentId, runId)
-    await expect(page.getByTestId('task-run-view')).toContainText('Greeting', { timeout: 20000 })
-
-    await goToWithAuth(pageUrl(agentId, '?tab=tasks'), 'test_agents_superadmin', asSuperAdmin)
-    await expect(page).toHaveURL(/view=tasks/, { timeout: 20000 })
-    await expect(page.getByTestId('agent-task')).toHaveCount(1)
-    await goToWithAuth(pageUrl(agentId, '?tab=history'), 'test_agents_superadmin', asSuperAdmin)
-    await expect(page).toHaveURL(/view=runs/, { timeout: 20000 })
-    await expect(page.getByTestId('agent-run')).toHaveCount(1)
+    await goToWithAuth(pageUrl(agentId, '?view=tasks'), 'test_agents_superadmin', asSuperAdmin)
+    await expect(page.getByTestId('agent-task')).toHaveCount(1, { timeout: 20000 })
   })
 
   test('a person who may not instruct gets the 403 notice', async ({ page, goToWithAuth }) => {

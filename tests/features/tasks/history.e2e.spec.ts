@@ -55,7 +55,7 @@ const openRuns = async (page: Page, goToWithAuth: any, agentId: string, view = '
   await goToWithAuth(`/agents/organization/test_agents_org1/agents/${agentId}?view=${view}`, 'test_agents_superadmin', asSuperAdmin)
 }
 const openRun = async (page: Page, goToWithAuth: any, agentId: string, runId: string) => {
-  await goToWithAuth(`/agents/organization/test_agents_org1/agents/${agentId}/runs/${runId}`, 'test_agents_superadmin', asSuperAdmin)
+  await goToWithAuth(`/agents/organization/test_agents_org1/agents/${agentId}?view=run&run=${runId}`, 'test_agents_superadmin', asSuperAdmin)
 }
 const runItem = (page: Page, text: string) => page.getByTestId('agent-run').filter({ hasText: text })
 

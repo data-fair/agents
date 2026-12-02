@@ -77,10 +77,11 @@
         class="px-3 pt-2 text-body-2 d-flex align-center ga-2"
         data-testid="review-participants"
       >
-        <agent-avatar
-          v-if="participantAvatar"
-          :avatar-url="participantAvatar"
+        <owner-avatar
+          v-if="avatarOwner"
+          :owner="avatarOwner"
           :size="24"
+          :show-tooltip="false"
         />
         <span>{{ participants }}</span>
       </div>
@@ -498,8 +499,7 @@ import { useI18n } from 'vue-i18n'
 import { useLocaleDayjs } from '@data-fair/lib-vue/locale-dayjs.js'
 import { useSession } from '@data-fair/lib-vue/session.js'
 import { mdiDownload } from '@mdi/js'
-import AgentAvatar from '~/components/AgentAvatar.vue'
-import { useAgentAvatars } from '~/composables/use-agent-avatars'
+import OwnerAvatar from '@data-fair/lib-vuetify/owner-avatar.vue'
 import AgentChatMessages from '~/components/agent-chat/AgentChatMessages.vue'
 import ToolGroupList from '~/components/agent-chat/ToolGroupList.vue'
 import { groupTools, turnTools, type SourcedTools } from '~/utils/tool-groups'
@@ -539,6 +539,8 @@ const loaded = ref(false)
 const loadError = ref('')
 const conversation = ref<any>()
 const agentTitle = ref<string>()
+// Whose avatar the agent shows, when it has an identity: the review route carries it.
+const avatarOwner = ref<{ type: string, id: string, name: string }>()
 const messages = ref<ChatMessage[]>([])
 const runs = ref<any[]>([])
 // The tool sets the runs reference (toolDefinitionsRef), as the review and run routes resolve them.
@@ -598,10 +600,6 @@ const turns = computed(() => runs.value.map((run, i) => {
   }
 }))
 
-// The agent's face, when it has one: the review route names the agent but does not carry its avatar.
-const avatars = useAgentAvatars(() => props.owner)
-const participantAvatar = computed(() => conversation.value?.agentId ? avatars.value.get(conversation.value.agentId) : undefined)
-
 const formatDate = (date: string) => dayjs(date).format('lll')
 // A task run's page says its agent and trigger itself; a conversation says it here.
 const participants = computed(() => {
@@ -631,6 +629,7 @@ const load = async () => {
     runs.value = data.runs ?? []
     conversation.value = data.conversation
     agentTitle.value = data.agentTitle
+    avatarOwner.value = data.avatarOwner
     toolDefinitions.value = data.toolDefinitions ?? {}
     storedMessages.value = data.messages ?? []
     messages.value = buildMessages(storedMessages.value, runs.value)

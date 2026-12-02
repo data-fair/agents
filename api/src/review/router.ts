@@ -35,31 +35,39 @@ import { PERSONAL_AGENT_IDS } from '@agents/shared/agent-audit'
 import { personalAgentTitle } from '../agent-session/personal-agent.ts'
 import { splitHiddenContext } from '@agents/shared/hidden-context'
 import { readToolDefinitions } from '../conversations/tool-definitions.ts'
+import { agentAvatarOwner, type AvatarOwner } from '../autonomous-agents/operations.ts'
 
 const router = Router()
 export default router
 
 /**
- * The names of the agents these conversations were with, by id: a personal assistant's built-in one, a
- * configured agent's title. A deleted agent has none, and the id stands.
+ * The agents these conversations were with, by id: a personal assistant's built-in name, a configured agent's
+ * title and, when it has an identity, the owner its avatar is drawn for. A deleted agent has none, and the id stands.
  */
-const agentTitles = async (owner: AccountKeys, agentIds: Array<string | undefined>): Promise<Record<string, string>> => {
+const agentLabels = async (owner: AccountKeys, agentIds: Array<string | undefined>): Promise<Record<string, { title: string, avatarOwner?: AvatarOwner }>> => {
   const ids = [...new Set(agentIds.filter((id): id is string => !!id))]
-  const titles: Record<string, string> = {}
+  const labels: Record<string, { title: string, avatarOwner?: AvatarOwner }> = {}
   const configured: string[] = []
   for (const id of ids) {
     const title = personalAgentTitle(id)
-    if (title) titles[id] = title
+    if (title) labels[id] = { title }
     else configured.push(id)
   }
   if (configured.length) {
     const agents = await mongo.autonomousAgents
-      .find({ 'owner.type': owner.type, 'owner.id': owner.id, id: { $in: configured } }, { projection: { _id: 0, id: 1, title: 1 } })
+      .find({ 'owner.type': owner.type, 'owner.id': owner.id, id: { $in: configured } }, { projection: { _id: 0, id: 1, title: 1, nhi: 1 } })
       .toArray()
-    for (const agent of agents) titles[agent.id] = agent.title
+    for (const agent of agents) {
+      const avatarOwner = agentAvatarOwner(agent)
+      labels[agent.id] = { title: agent.title, ...(avatarOwner ? { avatarOwner } : {}) }
+    }
   }
-  return titles
+  return labels
 }
+
+/** The fields a review row or payload carries about its agent. */
+const agentFields = (label: { title: string, avatarOwner?: AvatarOwner } | undefined) =>
+  label ? { agentTitle: label.title, ...(label.avatarOwner ? { avatarOwner: label.avatarOwner } : {}) } : {}
 
 const reqOwner = (req: any): AccountKeys => ({ type: req.params.type, id: req.params.id })
 
@@ -125,7 +133,7 @@ router.get('/:type/:id', async (req, res, next) => {
 
     // The preview is the first thing the person said, read from the conversation rather than dug out
     // of a stored request body — which is why it is a real preview again.
-    const titles = await agentTitles(owner, results.map(conversation => conversation.agentId))
+    const labels = await agentLabels(owner, results.map(conversation => conversation.agentId))
     const previews = await Promise.all(results.map(async conversation => {
       const first = await mongo.messages.findOne(
         { conversationId: conversation.id, role: 'user' },
@@ -145,7 +153,7 @@ router.get('/:type/:id', async (req, res, next) => {
         userId: conversation.userId,
         userName: conversation.userName,
         agentId: conversation.agentId,
-        ...(conversation.agentId && titles[conversation.agentId] ? { agentTitle: titles[conversation.agentId] } : {}),
+        ...agentFields(conversation.agentId ? labels[conversation.agentId] : undefined),
         // Surfaced so an admin can see the person has deleted their side of it. An audited thread is
         // kept as the organization's record; a personal assistant's is purged when its review window
         // closes, which is worth knowing before relying on it still being there tomorrow.
@@ -195,8 +203,8 @@ router.get('/:type/:id/:conversationId', async (req, res, next) => {
     const scope = await assertMayReview(req, owner)
     const loaded = await loadForReview(owner, scope, req.params.conversationId)
     const agentId = loaded.conversation.agentId
-    const agentTitle = agentId ? (await agentTitles(owner, [agentId]))[agentId] : undefined
-    res.json({ ...loaded, ...(agentTitle ? { agentTitle } : {}) })
+    const label = agentId ? (await agentLabels(owner, [agentId]))[agentId] : undefined
+    res.json({ ...loaded, ...agentFields(label) })
   } catch (err) { next(err) }
 })
 

@@ -33,7 +33,7 @@ test.describe('Agents of a person', () => {
     assert.equal(res.count, 1)
     assert.deepEqual(res.results.map((r: any) => r.id), [a.id])
     assert.equal(res.results[0].title, 'A agent')
-    assert.equal(res.results[0].avatarUrl, `/simple-directory/api/avatars/user/client-${a.id}/avatar.png`)
+    assert.deepEqual(res.results[0].avatarOwner, { type: 'user', id: `client-${a.id}`, name: 'A agent' })
     assert.equal('followUps' in res.results[0], false)
   })
 
@@ -63,14 +63,14 @@ test.describe('Agents of a person', () => {
     assert.deepEqual(res, { results: [], count: 0 })
   })
 
-  test('the agent carries its avatarUrl', async () => {
+  test('the agent carries its avatarOwner', async () => {
     const a = await createAgent({ instructors: instructor })
-    const expected = `/simple-directory/api/avatars/user/client-${a.id}/avatar.png`
-    assert.equal((await admin.get(`${base}/${a.id}`)).data.avatarUrl, expected)
-    assert.equal((await orgMember.get(`${base}/${a.id}`)).data.avatarUrl, expected, 'an instructor gets it too')
-    assert.equal((await admin.get(base)).data.results.find((r: any) => r.id === a.id).avatarUrl, expected)
+    const expected = { type: 'user', id: `client-${a.id}`, name: 'Probe' }
+    assert.deepEqual((await admin.get(`${base}/${a.id}`)).data.avatarOwner, expected)
+    assert.deepEqual((await orgMember.get(`${base}/${a.id}`)).data.avatarOwner, expected, 'an instructor gets it too')
+    assert.deepEqual((await admin.get(base)).data.results.find((r: any) => r.id === a.id).avatarOwner, expected)
     const bare = (await admin.post(base, { title: 'Bare', persona: 'x', mcpServers: [], enabled: true })).data
-    assert.equal((await admin.get(`${base}/${bare.id}`)).data.avatarUrl, undefined)
+    assert.equal((await admin.get(`${base}/${bare.id}`)).data.avatarOwner, undefined)
   })
 
   test('the conversations list without agentId omits configured agents', async () => {

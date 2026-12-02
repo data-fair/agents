@@ -40,7 +40,7 @@ const pausedTask = async (agentId: string) => {
 }
 
 const openTasks = async (page: Page, goToWithAuth: any, agentId: string) => {
-  await goToWithAuth(`/agents/organization/test_agents_org1/agents/${agentId}?tab=tasks`, 'test_agents_superadmin', asSuperAdmin)
+  await goToWithAuth(`/agents/organization/test_agents_org1/agents/${agentId}?view=tasks`, 'test_agents_superadmin', asSuperAdmin)
   await expect(page.getByRole('button', { name: 'New task' })).toBeVisible({ timeout: 20000 })
 }
 const taskItem = (page: Page, title: string) => page.getByTestId('agent-task').filter({ hasText: title })

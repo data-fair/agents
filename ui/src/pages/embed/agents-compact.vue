@@ -24,9 +24,11 @@
           data-testid="agents-compact-item"
         >
           <template #prepend>
-            <agent-avatar
-              :avatar-url="agent.avatarUrl"
+            <owner-avatar
+              v-if="agent.avatarOwner"
+              :owner="agent.avatarOwner"
               :size="28"
+              :show-tooltip="false"
               class="mr-3"
             />
           </template>
@@ -86,7 +88,7 @@ import { useI18n } from 'vue-i18n'
 import { useFetch } from '@data-fair/lib-vue/fetch.js'
 import { useSession } from '@data-fair/lib-vue/session.js'
 import { useVueRouterDFrameContent } from '@data-fair/frame/lib/vue-router/d-frame-content.js'
-import AgentAvatar from '~/components/AgentAvatar.vue'
+import OwnerAvatar from '@data-fair/lib-vuetify/owner-avatar.vue'
 import { useCanCreateAgents } from '~/composables/use-can-create-agents'
 import { $apiPath, $siteUrl } from '~/context'
 
@@ -102,7 +104,7 @@ const canCreate = useCanCreateAgents(account)
 
 // Configured agents belong to organizations: a personal account lists none, and the API is not asked.
 // The embed says it failed inline (loadError): no notification on top of it, in the frame or its host.
-const agentsFetch = useFetch<{ results: Array<{ id: string, title: string, avatarUrl?: string, followUps?: number }> }>(
+const agentsFetch = useFetch<{ results: Array<{ id: string, title: string, avatarOwner?: { type: string, id: string, name: string }, followUps?: number }> }>(
   () => account.value?.type === 'organization' ? `${$apiPath}/autonomous-agents/organization/${account.value.id}/mine` : null,
   { notifError: false }
 )

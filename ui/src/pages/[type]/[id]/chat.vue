@@ -6,7 +6,6 @@
       :agent-id="agentId"
       :conversation-id="conversationId || undefined"
       :narrow-viewport="narrowViewport"
-      :back-office="backOffice"
       :account-type="accountType"
       :account-id="accountId"
     />
@@ -35,12 +34,6 @@ const chatTitle = useStringSearchParam('title')
 const agentId = useStringSearchParam('agentId')
 // One of the person's threads with that agent; the server refuses one that is not theirs.
 const conversationId = useStringSearchParam('conversationId')
-
-// `?agents=1` is what the embeddable components of earlier versions add in the back office. It no
-// longer offers other agents: it only says which personal assistant answers when none is named, so a
-// host not yet naming `back-office-assistant` keeps it.
-const agentsParam = useStringSearchParam('agents')
-const backOffice = computed(() => agentsParam.value === '1' || agentsParam.value === 'true')
 
 const narrowViewport = ref(window.innerWidth < 500)
 onMounted(() => {

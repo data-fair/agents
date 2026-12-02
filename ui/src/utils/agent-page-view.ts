@@ -20,17 +20,3 @@ export const resolveView = (query: Query, isAdmin: boolean): AgentPageView => {
   if (view === 'run' && typeof query.run !== 'string') return 'runs'
   return view as AgentPageView
 }
-
-const LEGACY_TABS: Record<string, AgentPageView> = { tasks: 'tasks', runs: 'runs', history: 'runs', conversations: 'conversations' }
-
-/**
- * The query an earlier link means, or undefined when it is a current one: the tabs of the former page
- * (`?tab=tasks` is still the shape of notification links) and its `?tab=history&run=…`.
- */
-export const legacyQuery = (query: Query): Query | undefined => {
-  if (query.view !== undefined) return undefined
-  if (typeof query.run === 'string') return { view: 'run', run: query.run }
-  if (typeof query.tab !== 'string') return undefined
-  const view = LEGACY_TABS[query.tab]
-  return view ? { view } : {}
-}

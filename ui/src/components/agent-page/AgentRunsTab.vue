@@ -42,9 +42,11 @@
         data-testid="agent-run"
       >
         <template #prepend>
-          <agent-avatar
-            :avatar-url="agent.avatarUrl"
+          <owner-avatar
+            v-if="agent.avatarOwner"
+            :owner="agent.avatarOwner"
             :size="28"
+            :show-tooltip="false"
             class="mr-3"
           />
         </template>
@@ -98,7 +100,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { mdiFlagOutline } from '@mdi/js'
 import { useFetch } from '@data-fair/lib-vue/fetch.js'
-import AgentAvatar from '~/components/AgentAvatar.vue'
+import OwnerAvatar from '@data-fair/lib-vuetify/owner-avatar.vue'
 import RunSummary from '~/components/agent-page/RunSummary.vue'
 import { runStatuses, runStatusLabel } from '~/utils/run-statuses'
 import { isOpenFollowUp } from '~/utils/follow-ups'

@@ -4,11 +4,24 @@
     class="agent-chat-header d-flex align-center py-2 px-4"
     data-testid="agent-chat-header"
   >
-    <agent-avatar
-      :avatar-url="avatarUrl"
+    <owner-avatar
+      v-if="avatarOwner"
+      :owner="avatarOwner"
       :size="28"
+      :show-tooltip="false"
       class="mr-2"
     />
+    <v-avatar
+      v-else
+      :size="28"
+      class="mr-2"
+      data-testid="agent-avatar-placeholder"
+    >
+      <v-icon
+        :icon="mdiRobotOutline"
+        class="text-secondary"
+      />
+    </v-avatar>
 
     <span
       class="text-title-medium text-truncate text-secondary"
@@ -101,9 +114,9 @@ en:
 
 <script lang="ts" setup>
 import { useI18n } from 'vue-i18n'
-import { mdiCog, mdiRefresh, mdiHistory } from '@mdi/js'
+import { mdiCog, mdiRefresh, mdiHistory, mdiRobotOutline } from '@mdi/js'
+import OwnerAvatar from '@data-fair/lib-vuetify/owner-avatar.vue'
 import type { ConversationSummary } from '~/utils/chat-agents'
-import AgentAvatar from '../AgentAvatar.vue'
 
 defineProps<{
   isAdmin?: boolean
@@ -111,8 +124,8 @@ defineProps<{
   // Raised (box-shadow) when the transcript is scrolled under the header, mirroring
   // v-app-bar's scroll-behavior="elevate". Driven by the messages container's scroll.
   elevated?: boolean
-  /** The agent's avatar; the robot icon without one. */
-  avatarUrl?: string
+  /** Whose avatar the agent shows (lib-vuetify's owner-avatar); the robot icon without one. */
+  avatarOwner?: { type: string, id: string, name: string }
   /** The person's threads with this chat's agent (the personal assistants' for theirs), newest first. */
   conversations?: ConversationSummary[]
   activeConversationId?: string

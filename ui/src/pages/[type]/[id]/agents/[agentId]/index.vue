@@ -16,9 +16,11 @@
         class="d-flex flex-wrap align-center ga-3 mb-4"
         data-testid="agent-page-header"
       >
-        <agent-avatar
-          :avatar-url="agent.avatarUrl"
+        <owner-avatar
+          v-if="agent.avatarOwner"
+          :owner="agent.avatarOwner"
           :size="40"
+          :show-tooltip="false"
         />
         <h1 class="text-h5">
           {{ agent.title }}
@@ -67,7 +69,7 @@
             :is-admin="isAdmin"
             :agent-id="agentId"
             :conversation-id="chatConversationId"
-            :avatar-url="agent.avatarUrl"
+            :avatar-owner="agent.avatarOwner"
             :account-type="accountType"
             :account-id="accountId"
             @conversation="onConversation"
@@ -218,7 +220,7 @@ import { getAccountRole, useSession } from '@data-fair/lib-vue/session.js'
 import { useUiNotif } from '@data-fair/lib-vue/ui-notif.js'
 import { useLocaleDayjs } from '@data-fair/lib-vue/locale-dayjs.js'
 import AgentChat from '~/components/AgentChat.vue'
-import AgentAvatar from '~/components/AgentAvatar.vue'
+import OwnerAvatar from '@data-fair/lib-vuetify/owner-avatar.vue'
 import AgentConfiguration from '~/components/agent-page/AgentConfiguration.vue'
 import AgentConversations from '~/components/agent-page/AgentConversations.vue'
 import AgentPageMenu from '~/components/agent-page/AgentPageMenu.vue'
@@ -231,7 +233,7 @@ import { setBreadcrumbs } from '~/utils/breadcrumbs'
 import { autonomousAgentEditDraft } from '~/utils/autonomous-agent-draft'
 import { enrolmentErrorMessage } from '~/utils/autonomous-agent-enrolment-error'
 import { apiErrorMessage } from '~/utils/api-error'
-import { legacyQuery, resolveView } from '~/utils/agent-page-view'
+import { resolveView } from '~/utils/agent-page-view'
 import { useAutonomousAgentEnrolment } from '~/composables/use-autonomous-agent-enrolment'
 import { $apiPath, $fetch, $uiConfig } from '~/context'
 
@@ -244,10 +246,6 @@ const session = useSession()
 const accountType = route.params.type as string
 const accountId = route.params.id as string
 const agentId = route.params.agentId as string
-
-// Links of earlier versions (the former tabs, notification urls among them): on to the view they meant.
-const legacy = legacyQuery(route.query)
-if (legacy) router.replace({ query: legacy as Record<string, string> })
 
 // An organization admin, as the API decides it (a superadmin in admin mode is one): the admin views.
 const isAdmin = computed(() =>
@@ -296,7 +294,7 @@ const onConversation = (id: string | undefined) => {
  * from the menu, which must stay new. The chat waits for this, or it would resume the tab's own thread first.
  */
 const chatReady = ref(true)
-if (!legacy && view.value === 'chat' && !queryConversation.value) {
+if (view.value === 'chat' && !queryConversation.value) {
   chatReady.value = false
   // A few, not one: the list keeps threads whose first message never came, which are not history.
   $fetch<{ results: any[] }>(`${$apiPath}/conversations/${accountType}/${accountId}`, { query: { agentId, size: 10 }, credentials: 'include' })

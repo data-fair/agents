@@ -1,9 +1,9 @@
 /**
- * The agent page's views, read from its query: who sees which, and the older links it still opens.
+ * The agent page's views, read from its query: who sees which.
  */
 import { test } from 'playwright/test'
 import assert from 'node:assert/strict'
-import { resolveView, legacyQuery } from '../../../ui/src/utils/agent-page-view.ts'
+import { resolveView } from '../../../ui/src/utils/agent-page-view.ts'
 import { isOpenFollowUp } from '../../../ui/src/utils/follow-ups.ts'
 
 test.describe('agent page view', () => {
@@ -30,19 +30,6 @@ test.describe('agent page view', () => {
     assert.equal(resolveView({ view: 'run', run: 'r1' }, true), 'run')
     assert.equal(resolveView({ view: 'run' }, true), 'runs')
     assert.equal(resolveView({ view: 'run', run: 'r1' }, false), 'chat')
-  })
-
-  test('the links of earlier versions', () => {
-    // notification urls: api/src/autonomous-agents/page-url.ts
-    assert.deepEqual(legacyQuery({ tab: 'tasks' }), { view: 'tasks' })
-    assert.deepEqual(legacyQuery({ tab: 'runs' }), { view: 'runs' })
-    assert.deepEqual(legacyQuery({ tab: 'history' }), { view: 'runs' })
-    assert.deepEqual(legacyQuery({ tab: 'conversations' }), { view: 'conversations' })
-    assert.deepEqual(legacyQuery({ tab: 'history', run: 'r1' }), { view: 'run', run: 'r1' })
-    assert.deepEqual(legacyQuery({ tab: 'whatever' }), {})
-    // nothing to redirect
-    assert.equal(legacyQuery({}), undefined)
-    assert.equal(legacyQuery({ view: 'run', run: 'r1' }), undefined)
   })
 })
 

@@ -4,8 +4,8 @@
  *
  * An agent's page embeds the chat bound to one agent and, from its list of conversations, to one of
  * them: the chat must open THAT thread rather than the one its tab last followed. The agent is shown by
- * its avatar, in the header and beside its answers, and an avatar that cannot load leaves the robot
- * icon rather than a broken image.
+ * its avatar (simple-directory's for its identity, through lib-vuetify's owner-avatar), in the header and
+ * beside its answers.
  */
 import { expect, type Page } from '@playwright/test'
 import { test } from '../../fixtures/login.ts'
@@ -38,8 +38,9 @@ test.describe('The chat bound to an agent and a conversation', () => {
     })
     agentId = created.data.id
     await admin.post('/api/test-env/enrol-autonomous-agent', { agentId })
-    avatarUrl = (await admin.get(`/api/autonomous-agents/organization/test_agents_org1/${agentId}`)).data.avatarUrl
-    expect(avatarUrl).toBeTruthy()
+    const { avatarOwner } = (await admin.get(`/api/autonomous-agents/organization/test_agents_org1/${agentId}`)).data
+    expect(avatarOwner).toBeTruthy()
+    avatarUrl = `/simple-directory/api/avatars/user/${avatarOwner.id}/avatar.png`
   })
 
   const chatUrl = (query = '') => `/agents/organization/test_agents_org1/chat?agentId=${agentId}${query}`
@@ -75,14 +76,6 @@ test.describe('The chat bound to an agent and a conversation', () => {
     await expect(transcript).toContainText('world', { timeout: 15000 })
     await expect(transcript.locator(`img[src="${avatarUrl}"]`).first()).toBeVisible()
   })
-
-  test('an avatar that cannot load leaves the robot icon, not a broken image', async ({ page, goToWithAuth }) => {
-    await page.route('**/simple-directory/api/avatars/**', route => route.fulfill({ status: 404, body: '' }))
-    await goToWithAuth(chatUrl(), login, loginOpts)
-    const avatar = page.getByTestId('agent-chat-header').getByTestId('agent-avatar')
-    await expect(avatar.locator('.v-icon')).toBeVisible({ timeout: 20000 })
-    await expect(avatar.locator('img')).toHaveCount(0)
-  })
 })
 
 test.describe('The back-office chat', () => {
@@ -96,7 +89,7 @@ test.describe('The back-office chat', () => {
   })
 
   test('the back-office chat has no agent picker', async ({ page, goToWithAuth }) => {
-    await goToWithAuth('/agents/organization/test_agents_org1/chat?agents=1', login, loginOpts)
+    await goToWithAuth('/agents/organization/test_agents_org1/chat?agentId=back-office-assistant', login, loginOpts)
     await page.getByTestId('agent-chat-input').waitFor({ state: 'visible', timeout: 20000 })
     await expect(page.getByTestId('agent-chat-title')).toBeVisible()
     await expect(page.getByTestId('agent-chat-agent-picker')).toHaveCount(0)

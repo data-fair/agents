@@ -58,15 +58,18 @@ export function buildNhi (clientId: string | undefined, existing: StoredNhi | un
   return { clientId, ...capture() }
 }
 
-/**
- * The avatar of an autonomous agent: the one simple-directory serves for its identity (an NHI is a user there),
- * as a site-relative path. Absent while the agent has no identity.
- */
-export const agentAvatarUrl = (agent: { nhi?: { clientId?: string } }): string | undefined =>
-  agent.nhi?.clientId ? `/simple-directory/api/avatars/user/${encodeURIComponent(agent.nhi.clientId)}/avatar.png` : undefined
+/** The owner an avatar is drawn for, in the shape lib-vuetify's owner-avatar takes. */
+export type AvatarOwner = { type: 'user', id: string, name: string }
 
-/** The agent as the API returns it: with its avatar when it has an identity. */
-export const withAvatar = <A extends { nhi?: { clientId?: string } }>(agent: A): A & { avatarUrl?: string } => {
-  const avatarUrl = agentAvatarUrl(agent)
-  return avatarUrl ? { ...agent, avatarUrl } : agent
+/**
+ * Whose avatar an autonomous agent shows: its identity, a user in simple-directory (which serves an NHI's avatar,
+ * generated until one is uploaded), named by the agent's title. Absent while the agent has no identity.
+ */
+export const agentAvatarOwner = (agent: { title?: string, nhi?: { clientId?: string } }): AvatarOwner | undefined =>
+  agent.nhi?.clientId ? { type: 'user', id: agent.nhi.clientId, name: agent.title ?? '' } : undefined
+
+/** The agent as the API returns it: with its avatar owner when it has an identity. */
+export const withAvatar = <A extends { title?: string, nhi?: { clientId?: string } }>(agent: A): A & { avatarOwner?: AvatarOwner } => {
+  const avatarOwner = agentAvatarOwner(agent)
+  return avatarOwner ? { ...agent, avatarOwner } : agent
 }

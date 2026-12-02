@@ -7,7 +7,7 @@
       :is-admin="isAdmin"
       :title="chatTitle"
       :elevated="headerElevated"
-      :avatar-url="agentAvatarUrl"
+      :avatar-owner="agentAvatarOwner"
       :conversations="conversations"
       :active-conversation-id="chat.conversationId.value"
       :history-enabled="signedIn"
@@ -77,7 +77,7 @@
       :action-visible-prompt="actionVisiblePrompt"
       mermaid-enabled
       :agent-path="agentPath"
-      :avatar-url="agentAvatarUrl"
+      :avatar-owner="agentAvatarOwner"
       @navigate="url => sendDFrameMessage({ type: 'navigate', url })"
       @fix-mermaid="handleFixMermaid"
       @mermaid-error="handleMermaidError"
@@ -279,22 +279,20 @@ const props = defineProps<{
   title?: string
   /**
    * Which agent to talk to: a personal assistant (`portal-assistant`, `back-office-assistant`) or a
-   * configured agent's id. Unset: the back-office assistant when `backOffice`, the portal one otherwise.
+   * configured agent's id. Unset: the portal assistant (the back office names its own).
    * The server resolves its persona and instructions.
    */
   agentId?: string
   /** The conversation to open, one of the person's threads with this agent (an agent's page opens the
    * one picked in its list). Unset: the tab's own conversation with the agent, else a new one. */
   conversationId?: string
-  /** The agent's avatar, in the header and beside its answers. Unset: the configured agent's own, read
-   * with its title; the robot icon for a personal assistant. */
-  avatarUrl?: string
+  /** Whose avatar the agent shows, in the header and beside its answers. Unset: the configured agent's own,
+   * read with its title; the robot icon for a personal assistant. */
+  avatarOwner?: { type: string, id: string, name: string }
   narrowViewport?: boolean
   initialMessages?: ChatMessage[]
   accountType: string
   accountId: string
-  /** Which personal assistant answers when no agent is named: the back-office one, not the portal's. */
-  backOffice?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -384,9 +382,9 @@ const chat = useSessionChat({
   // The page's `?agentId=` first, then the embedding component's init config: the drawer, menu and
   // block write `agentId` there, and it used to be read for `title` only, so an embedded chat always
   // talked to the personal assistant whatever agent its host had named.
-  // Unnamed (the page passes `''` without `?agentId=`), the office decides which personal assistant: the
-  // host cannot, as the back office is a path on the main portal's domain.
-  agentId: props.agentId || initConfig?.agentId || (props.backOffice ? BACK_OFFICE_ASSISTANT_ID : PORTAL_ASSISTANT_ID),
+  // Unnamed (the page passes `''` without `?agentId=`), the portal assistant: the back office names its own,
+  // as the server cannot tell it apart (it is a path on the main portal's domain).
+  agentId: props.agentId || initConfig?.agentId || PORTAL_ASSISTANT_ID,
   ...(props.conversationId ? { conversationId: props.conversationId } : {}),
   initialMessages: props.initialMessages,
   // A host-named chat titles its threads; otherwise they are titled by the date, which is what tells
@@ -457,16 +455,16 @@ const loadConversations = async () => {
  * a name and an avatar even though it must not run. The personal assistant has no document there; its
  * name is the built-in one the fallback title uses, and it has no avatar, so it is not asked.
  */
-const resolvedAvatarUrl = ref<string | undefined>()
-const agentAvatarUrl = computed(() => props.avatarUrl || resolvedAvatarUrl.value)
+const resolvedAvatarOwner = ref<{ type: string, id: string, name: string } | undefined>()
+const agentAvatarOwner = computed(() => props.avatarOwner || resolvedAvatarOwner.value)
 const resolveAgent = async () => {
   if (!configuredAgentId || !session.state.user) return
   try {
-    const agent = await $fetch<{ title: string, avatarUrl?: string }>(
+    const agent = await $fetch<{ title: string, avatarOwner?: { type: string, id: string, name: string } }>(
       `${$apiPath}/autonomous-agents/${props.accountType}/${props.accountId}/${configuredAgentId}`,
       { credentials: 'include' })
     resolvedAgentTitle.value = agent.title
-    resolvedAvatarUrl.value = agent.avatarUrl
+    resolvedAvatarOwner.value = agent.avatarOwner
   } catch { /* not a configured agent on this account, or not ours to read: the defaults stand */ }
 }
 

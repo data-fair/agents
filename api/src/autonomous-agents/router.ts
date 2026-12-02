@@ -15,7 +15,7 @@ import * as writeReqBody from '#doc/autonomous-agents/autonomous-agent-write-req
 import writeReqSchema from '#doc/autonomous-agents/autonomous-agent-write-req/schema.js'
 import { reqAgent, reqAgentOwner, getMcpServerCatalog, describeAutonomousAgentSession, assertEnrolmentWorks, describeAutonomousAgentTools, forgetAgentSessions, assertMcpServerRefs, deleteAutonomousAgentData } from './service.ts'
 import { nhiIssuerUrl } from '../nhi/operations.ts'
-import { buildNhi, withAvatar, agentAvatarUrl, type StoredNhi } from './operations.ts'
+import { buildNhi, withAvatar, agentAvatarOwner, type StoredNhi } from './operations.ts'
 import { talkRefusal } from '../conversations/service.ts'
 import { getSettings } from '../settings/service.ts'
 import { countFollowUps } from '../tasks/service.ts'
@@ -146,7 +146,7 @@ router.get('/:type/:id/mine', async (req, res, next) => {
     const results = mine.map(agent => ({
       id: agent.id,
       title: agent.title,
-      ...(agentAvatarUrl(agent) ? { avatarUrl: agentAvatarUrl(agent) } : {}),
+      ...(agentAvatarOwner(agent) ? { avatarOwner: agentAvatarOwner(agent) } : {}),
       ...(counts ? { followUps: counts.get(agent.id) ?? 0 } : {})
     }))
     res.json({ results, count: results.length })
