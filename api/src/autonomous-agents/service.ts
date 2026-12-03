@@ -204,16 +204,19 @@ export const describeAutonomousAgentTools = async (autonomousAgent: DescribedAut
  * The skills an autonomous agent's servers list (catalog, built-in, external), with their activation, listed as
  * the tool list is, so an admin chooses the opt-in ones from what the agent would actually be offered. A name
  * the agent activated that no server lists any more is reported unavailable rather than dropped: the server may
- * be down, or the skill renamed, and the admin decides.
+ * be down (a failing server is skipped and named in `skipped`, never an error), or the skill renamed, and the admin
+ * decides.
  */
 export const describeAutonomousAgentSkills = async (autonomousAgent: DescribedAutonomousAgent & { activatedSkills?: string[] }) => {
   const { sites, builtIn } = await listingContext(autonomousAgent)
-  const listed: (SkillDescriptor & { available: true })[] = (await listAutonomousAgentSkillDescriptors(autonomousAgent, sites, { builtIn }))
-    .map(s => ({ ...s, available: true as const }))
+  const catalog = await listAutonomousAgentSkillDescriptors(autonomousAgent, sites, { builtIn })
+  const listed: (SkillDescriptor & { available: true })[] = catalog.descriptors.map(s => ({ ...s, available: true as const }))
+  const skipped: SkippedServer[] = [...catalog.skipped]
   if (autonomousAgent.externalMcpServers?.length) {
     const external = await openExternalMcpTools(autonomousAgent.externalMcpServers, { publicIps: envPublicIps() })
     try {
       listed.push(...skillDescriptorsOf(external.guides).map(s => ({ ...s, available: true as const })))
+      skipped.push(...external.skippedServers)
     } finally {
       await external.close()
     }
@@ -221,7 +224,7 @@ export const describeAutonomousAgentSkills = async (autonomousAgent: DescribedAu
   const unavailable = (autonomousAgent.activatedSkills ?? [])
     .filter(name => !listed.some(s => s.name === name))
     .map(name => ({ name, activation: 'opt-in' as const, available: false as const }))
-  return { results: [...listed, ...unavailable] }
+  return { results: [...listed, ...unavailable], skipped }
 }
 
 /**

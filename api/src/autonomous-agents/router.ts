@@ -162,8 +162,8 @@ router.get('/:type/:id/:agentId/tools', async (req, res, next) => {
 router.get('/:type/:id/:agentId/skills', async (req, res, next) => {
   try {
     const { agent: autonomousAgent } = await reqAgent(req, 'admin')
-    const { results } = await describeAutonomousAgentSkills(autonomousAgent)
-    res.json({ results, count: results.length })
+    const { results, skipped } = await describeAutonomousAgentSkills(autonomousAgent)
+    res.json({ results, count: results.length, skipped })
   } catch (err) { next(err) }
 })
 

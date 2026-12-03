@@ -356,16 +356,17 @@ export const skillDescriptorsOf = (guides: ServerGuide[]): SkillDescriptor[] =>
 /**
  * The skills an autonomous agent's catalog servers list, FRESH, as the tool list is (listAutonomousAgentToolDescriptors):
  * the opt-in ones included, activated or not. A skill whose every tool its toolFilter removed is left out, as the
- * agent could not follow it.
+ * agent could not follow it. A failing server is skipped and named, not an error: the picker still offers what the
+ * other servers publish, and an activated name of the skipped one shows as unavailable.
  */
 export const listAutonomousAgentSkillDescriptors = async (
   autonomousAgent: AutonomousAgentForTools,
   sites: SiteCredentials,
   opts?: { builtIn?: GlobalMcpServer }
-): Promise<SkillDescriptor[]> => {
-  const { guides, close } = await openAutonomousAgentTools(autonomousAgent, sites, { fresh: true, ...opts })
+): Promise<{ descriptors: SkillDescriptor[], skipped: SkippedServer[] }> => {
+  const { guides, skippedServers, close } = await openAutonomousAgentTools(autonomousAgent, sites, { fresh: true, onServerError: 'skip', ...opts })
   await close()
-  return skillDescriptorsOf(guides)
+  return { descriptors: skillDescriptorsOf(guides), skipped: skippedServers }
 }
 
 export interface McpToolDescriptor {

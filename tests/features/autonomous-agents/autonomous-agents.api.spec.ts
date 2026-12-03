@@ -348,3 +348,21 @@ test.describe('Opt-in skills of an autonomous agent', () => {
     await assert.rejects(skillsOf(created.data.id, orgMember), { status: 403 })
   })
 })
+
+test.describe('Opt-in skills of an autonomous agent, one server down', () => {
+  // No test fixture started here: dev-public-mcp (its port) is down, dev-review-mcp (the mcp process) answers.
+  test.beforeEach(async () => { await clean() })
+
+  test('the skills route lists what the other servers publish and names the server it skipped', async () => {
+    const created = await admin.post('/api/autonomous-agents/organization/test_agents_org1', {
+      ...validAgent(),
+      mcpServers: [{ serverId: 'dev-public-mcp' }, { serverId: 'dev-review-mcp' }],
+      activatedSkills: ['closure-report']
+    })
+    const { data } = await orgAdmin.get(`/api/autonomous-agents/organization/test_agents_org1/${created.data.id}/skills`)
+    const reviewSkills = (data.results as any[]).filter(s => s.server === 'dev-review-mcp')
+    assert.ok(reviewSkills.some(s => s.name === 'closure-report' && s.activation === 'opt-in' && s.available === true), JSON.stringify(data.results))
+    assert.equal((data.results as any[]).some(s => s.server === 'dev-public-mcp'), false)
+    assert.deepEqual((data.skipped as any[]).map(s => s.id), ['dev-public-mcp'])
+  })
+})

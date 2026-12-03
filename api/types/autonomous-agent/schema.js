@@ -277,18 +277,21 @@ export default {
       uniqueItems: true,
       title: 'Opt-in skills',
       'x-i18n-title': { en: 'Opt-in skills', fr: 'Compétences optionnelles' },
-      description: 'Skills its servers publish as opt-in, offered to the agent only when chosen here. The other skills of its servers are always offered.',
+      description: 'Skills its servers publish as opt-in, offered to the agent only when chosen here. The other skills of its servers are always offered. The list reflects the servers of the saved agent: save a change of its servers to see their skills.',
       'x-i18n-description': {
-        en: 'Skills its servers publish as opt-in, offered to the agent only when chosen here. The other skills of its servers are always offered.',
-        fr: "Compétences que ses serveurs publient comme optionnelles, proposées à l'agent seulement si elles sont choisies ici. Les autres compétences de ses serveurs sont toujours proposées."
+        en: 'Skills its servers publish as opt-in, offered to the agent only when chosen here. The other skills of its servers are always offered. The list reflects the servers of the saved agent: save a change of its servers to see their skills.',
+        fr: "Compétences que ses serveurs publient comme optionnelles, proposées à l'agent seulement si elles sont choisies ici. Les autres compétences de ses serveurs sont toujours proposées. La liste reflète les serveurs de l'agent enregistré : enregistrez un changement de ses serveurs pour voir leurs compétences."
       },
       layout: {
         comp: 'autocomplete',
         getItems: {
           // eslint-disable-next-line no-template-curly-in-string
           url: '${context.apiPath}/autonomous-agents/${context.accountType}/${context.accountId}/${context.agentId}/skills',
-          itemsResults: 'data.results.filter(item => item.activation === "opt-in")',
-          itemTitle: 'item.name',
+          // one item per name: two servers may publish one name, and the agent activates names
+          itemsResults: 'data.results.filter((item, i, all) => item.activation === "opt-in" && all.findIndex(other => other.activation === "opt-in" && other.name === item.name) === i)',
+          // an activated name no server lists any more (a server down, a skill renamed) shows as such, in the list and
+          // on its chip (json-layout's getItems has no item subtitle, so the mark is in the title)
+          itemTitle: 'item.available === false ? item.name + (context.locale === "fr" ? " (indisponible)" : " (unavailable)") : item.name',
           itemKey: 'item.name',
           itemValue: 'item.name'
         }

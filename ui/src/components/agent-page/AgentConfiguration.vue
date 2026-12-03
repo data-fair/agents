@@ -370,6 +370,8 @@ const vjsfOptions = computed(() => ({
     accountId: props.accountId,
     // the opt-in skills picker lists what this agent's servers publish (…/${context.agentId}/skills)
     agentId: props.agent.id,
+    // the skills picker marks an unavailable skill in this language
+    locale: locale.value,
     owner: { type: props.accountType, id: props.accountId }
   },
   fetch: async (url: string, fetchOptions: RequestInit) => {
