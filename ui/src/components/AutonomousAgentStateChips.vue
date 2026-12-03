@@ -6,13 +6,13 @@
       v-if="!agent.enabled"
       size="small"
       color="warning"
-      variant="tonal"
+      variant="outlined"
       :text="t('disabled')"
     />
     <v-chip
       v-if="agent.nhi?.clientId"
       size="small"
-      variant="tonal"
+      variant="outlined"
       :title="agent.nhi.clientId"
       :text="t('enrolled')"
     />
@@ -20,7 +20,7 @@
       v-else
       size="small"
       color="warning"
-      variant="tonal"
+      variant="outlined"
       :text="t('notEnrolled')"
     />
   </div>

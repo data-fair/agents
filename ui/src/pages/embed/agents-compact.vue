@@ -40,7 +40,7 @@
               :text="t('followUps', { count: agent.followUps })"
               color="warning"
               size="small"
-              variant="tonal"
+              variant="outlined"
               data-testid="agents-compact-follow-ups"
             />
           </template>
