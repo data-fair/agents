@@ -17,26 +17,26 @@
       <div class="conversation-review__bar d-flex align-center flex-wrap ga-2 px-3 py-2">
         <v-chip
           size="small"
-          variant="tonal"
+          variant="outlined"
         >
-          {{ t('turns', { n: runs.length }) }}
+          {{ t('turns', { n: runs.length }, runs.length) }}
         </v-chip>
         <v-chip
           size="small"
-          variant="tonal"
+          variant="outlined"
         >
-          {{ t('calls', { n: callCount }) }}
+          {{ t('calls', { n: callCount }, callCount) }}
         </v-chip>
         <v-chip
           size="small"
-          variant="tonal"
+          variant="outlined"
         >
-          {{ t('credits', { n: totalCredits.toFixed(4) }) }}
+          {{ t('credits', { n: credits(totalCredits) }) }}
         </v-chip>
         <v-chip
           v-if="cachedShare !== undefined"
           size="small"
-          variant="tonal"
+          variant="outlined"
           data-testid="cached-share"
         >
           {{ t('cachedShare', { n: cachedShare }) }}
@@ -116,10 +116,10 @@
               <span class="font-weight-bold">{{ t('turn', { n: index + 1 }) }}</span>
               <v-chip
                 size="small"
-                variant="tonal"
+                variant="outlined"
                 :color="turn.run.status === 'done' ? 'success' : turn.run.status === 'running' ? 'info' : 'error'"
               >
-                {{ turn.run.status }}{{ turn.run.stopReason ? ` · ${turn.run.stopReason}` : '' }}
+                {{ turnStatus(turn.run) }}
               </v-chip>
               <span class="text-medium-emphasis">
                 {{ turnLine(turn.run) }}
@@ -136,7 +136,7 @@
                 v-if="turn.run.abortRequestedAt"
                 class="text-body-2 text-medium-emphasis mb-2"
               >
-                {{ t('abortRequested', { at: formatDate(turn.run.abortRequestedAt), reason: turn.run.abortReason ?? '—' }) }}
+                {{ turn.run.abortReason ? t('abortRequested', { at: formatDate(turn.run.abortRequestedAt), reason: turn.run.abortReason }) : t('abortRequestedAt', { at: formatDate(turn.run.abortRequestedAt) }) }}
               </div>
 
               <div class="text-caption font-weight-bold mb-1">
@@ -214,12 +214,12 @@
                       {{ call.outputTokens ?? '—' }}
                     </td>
                     <td class="text-right">
-                      {{ call.credits?.toFixed(4) ?? '—' }}
+                      {{ call.credits !== undefined ? credits(call.credits) : '—' }}
                       <div
                         v-if="call.creditsInput !== undefined"
                         class="text-caption text-medium-emphasis text-no-wrap"
                       >
-                        {{ t('creditBreakdown', { input: call.creditsInput.toFixed(4), cached: call.creditsCachedInput.toFixed(4), output: call.creditsOutput.toFixed(4) }) }}
+                        {{ t('creditBreakdown', { input: credits(call.creditsInput), cached: credits(call.creditsCachedInput), output: credits(call.creditsOutput) }) }}
                       </div>
                     </td>
                     <td class="text-right">
@@ -343,8 +343,8 @@
 
 <i18n lang="yaml">
 fr:
-  turns: "{n} tours"
-  calls: "{n} appels de modèle"
+  turns: "{n} tour | {n} tours"
+  calls: "{n} appel de modèle | {n} appels de modèle"
   credits: "{n} crédits"
   cachedShare: "{n} % de l'entrée en cache"
   creditsShort: Crédits
@@ -385,7 +385,9 @@ fr:
   noteInjected: Message ajouté par le service à cette étape
   reminderNote: Rappel envoyé au modèle
   abortRequested: "Arrêt demandé le {at} : {reason}"
-  by: "par {name} ({role})"
+  abortRequestedAt: "Arrêt demandé le {at}"
+  by: "par {name}"
+  byRole: "par {name} ({role})"
   provider: Fournisseur
   steps: Étapes
   messages: Messages
@@ -410,9 +412,20 @@ fr:
   duration: Durée
   finish: Fin
   notFound: Conversation introuvable ou accès refusé.
+  stopReasons:
+    waiting: en attente
+    awaiting-approval: en attente d'approbation
+    step-limit: limite d'étapes atteinte
+    repeated-calls: appels répétés
+    budget: budget atteint
+    injection-suspected: injection suspectée
+    review-denied: refusé par la revue
+    timeout: délai dépassé
+    aborted: arrêté
+    error: erreur
 en:
-  turns: "{n} turns"
-  calls: "{n} model calls"
+  turns: "{n} turn | {n} turns"
+  calls: "{n} model call | {n} model calls"
   credits: "{n} credits"
   cachedShare: "{n}% of input cached"
   creditsShort: Credits
@@ -453,7 +466,9 @@ en:
   noteInjected: A message the service added at this step
   reminderNote: Reminder sent to the model
   abortRequested: "Abort requested on {at}: {reason}"
-  by: "by {name} ({role})"
+  abortRequestedAt: "Abort requested on {at}"
+  by: "by {name}"
+  byRole: "by {name} ({role})"
   provider: Provider
   steps: Steps
   messages: Messages
@@ -478,6 +493,17 @@ en:
   duration: Duration
   finish: Finish
   notFound: Conversation not found or access denied.
+  stopReasons:
+    waiting: waiting
+    awaiting-approval: awaiting approval
+    step-limit: step limit reached
+    repeated-calls: repeated calls
+    budget: budget reached
+    injection-suspected: injection suspected
+    review-denied: denied by the review
+    timeout: timed out
+    aborted: aborted
+    error: error
 </i18n>
 
 <script lang="ts" setup>
@@ -507,6 +533,8 @@ import { groupTools, turnTools, type SourcedTools } from '~/utils/tool-groups'
 import { createToolTitleMemo } from '~/composables/tool-titles'
 import { annotateTranscript, turnContextLines, type ContextLabels } from '~/utils/review-context'
 import type { ChatMessage } from '~/utils/chat-message'
+import { formatCredits } from '~/utils/credits'
+import { runStatusLabel } from '~/utils/run-statuses'
 import { $apiPath, $fetch } from '~/context'
 
 /**
@@ -524,8 +552,16 @@ const props = defineProps<{
 
 const emit = defineEmits<{ loaded: [{ owner: { type: string, id: string }, label: string }] }>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const { dayjs } = useLocaleDayjs()
+// One format for credits wherever a run or a conversation shows them (RunSummary's too): localized, 3 significant digits.
+const credits = (amount: number) => formatCredits(locale.value, amount)
+/** A turn's status and why it stopped, in the reader's words; a completed turn that is done says done. */
+const turnStatus = (run: any) => {
+  const status = runStatusLabel(run.status, locale.value)
+  if (!run.stopReason || run.stopReason === 'completed' || run.stopReason === run.status) return status
+  return `${status} · ${t(`stopReasons.${run.stopReason}`)}`
+}
 const session = useSession()
 
 const agentUrl = (agentId: string) => `${$apiPath}/autonomous-agents/${props.owner.type}/${props.owner.id}/${agentId}`
@@ -616,9 +652,11 @@ const turnLine = (run: any) => [
   run.startedAt && formatDate(run.startedAt),
   run.startedAt && run.endedAt && `${new Date(run.endedAt).getTime() - new Date(run.startedAt).getTime()}ms`,
   run.trigger && t(`trigger.${run.trigger}`),
-  run.triggeredBy?.userName && t('by', { name: run.triggeredBy.userName, role: run.triggeredByRole ?? '—' }),
+  run.triggeredBy?.userName && (run.triggeredByRole
+    ? t('byRole', { name: run.triggeredBy.userName, role: run.triggeredByRole })
+    : t('by', { name: run.triggeredBy.userName })),
   run.steps !== undefined && t('steps') + ' ' + run.steps,
-  run.credits !== undefined && t('credits', { n: run.credits.toFixed(4) })
+  run.credits !== undefined && t('credits', { n: credits(run.credits) })
 ].filter(Boolean).join(' · ')
 
 const load = async () => {
@@ -636,7 +674,7 @@ const load = async () => {
     messages.value = buildMessages(storedMessages.value, runs.value)
     agentPath.value = data.conversation?.agentId ? agentUrl(data.conversation.agentId) : undefined
     loaded.value = true
-    emit('loaded', { owner: props.owner, label: data.conversation?.title ?? props.conversationId })
+    emit('loaded', { owner: props.owner, label: data.conversation?.title || (data.conversation?.createdAt ? formatDate(data.conversation.createdAt) : props.conversationId) })
   } catch (err: any) {
     loadError.value = err?.status === 404 ? t('notFound') : (err?.message ?? t('notFound'))
   }

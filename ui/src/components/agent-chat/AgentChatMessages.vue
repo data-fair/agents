@@ -51,6 +51,13 @@
                   :color="isActionPrompt(message) ? 'accent' : 'secondary'"
                   variant="flat"
                 >
+                  <div
+                    v-if="message.taskTitle"
+                    class="text-caption font-weight-bold"
+                    data-testid="task-prompt-title"
+                  >
+                    {{ t('taskPrompt', { title: message.taskTitle }) }}
+                  </div>
                   {{ message.content }}
                 </v-card>
               </div>
@@ -196,7 +203,7 @@
                             v-for="group in scriptCallGroups(message, invocation)"
                             :key="group.label"
                             size="x-small"
-                            variant="tonal"
+                            variant="outlined"
                             label
                             :color="group.failed ? 'error' : undefined"
                             class="mr-1 mb-1"
@@ -375,7 +382,7 @@
           <v-alert
             type="error"
             density="compact"
-            variant="tonal"
+            variant="outlined"
           >
             {{ chatError }}
           </v-alert>
@@ -401,6 +408,7 @@
 fr:
   reasoning: Raisonnement
   hiddenContext: Contexte ajouté par la page, non affiché
+  taskPrompt: "Tâche planifiée « {title} »"
   scriptTitle: Script
   scriptDone: Script terminé.
   jumpToBottom: Aller en bas
@@ -445,6 +453,7 @@ fr:
 en:
   reasoning: Reasoning
   hiddenContext: Context added by the page, not shown
+  taskPrompt: "Planned task “{title}”"
   scriptTitle: Script
   scriptDone: Script finished.
   jumpToBottom: Jump to bottom

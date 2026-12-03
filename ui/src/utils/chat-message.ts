@@ -14,6 +14,8 @@ export interface ChatMessage {
    * review page) shows it folded under the bubble.
    */
   hiddenContext?: string
+  /** Set on the prompt a planned task gave the agent: the task's title, which the bubble names above it. */
+  taskTitle?: string
   /**
    * Set where the model's context stopped being the messages above (a compaction recap replaced them): what the
    * review page shows folded above this message. Set by the review page, from the runs' records.

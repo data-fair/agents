@@ -1,18 +1,10 @@
 <template>
   <div data-testid="task-run-view">
-    <v-btn
-      variant="text"
-      class="mb-2"
-      :prepend-icon="mdiArrowLeft"
-      :to="{ query: { view: 'runs' } }"
-      :text="t('back')"
-    />
-
     <!-- Only when there is no run to show: a failed re-read of a running run keeps the run on screen. -->
     <v-alert
       v-if="runFetch.error.value && !run"
       type="warning"
-      variant="tonal"
+      variant="outlined"
       :text="t('notFound')"
     />
 
@@ -92,34 +84,36 @@
 
 <i18n lang="yaml">
 en:
-  back: Back to the runs
   abort: Abort
   continue: Continue in a conversation
-  dismiss: Dismiss
+  dismiss: Mark as handled
   notFound: This run does not exist, or no longer does.
   abortFailed: The run could not be aborted
   continueFailed: The run could not be continued in a conversation
-  dismissFailed: The run could not be dismissed
+  dismissFailed: The run could not be marked as handled
   deletedTask: Deleted task
   handled:
-    continued: "Continued by {name} on {date}"
-    dismissed: "Dismissed by {name} on {date}"
-  someone: an administrator
+    continued: "Handled by {name} on {date}: continued in a conversation"
+    dismissed: "Marked as handled by {name} on {date}"
+  handledAnonymous:
+    continued: "Handled on {date}: continued in a conversation"
+    dismissed: "Marked as handled on {date}"
   myConversation: "My conversation continued from this run, started on {date}"
 fr:
-  back: Retour aux exécutions
   abort: Arrêter
   continue: Continuer dans une conversation
-  dismiss: Classer
+  dismiss: Marquer comme traitée
   notFound: Cette exécution n'existe pas, ou plus.
   abortFailed: L'exécution n'a pas pu être arrêtée
   continueFailed: L'exécution n'a pas pu être continuée dans une conversation
-  dismissFailed: L'exécution n'a pas pu être classée
+  dismissFailed: L'exécution n'a pas pu être marquée comme traitée
   deletedTask: Tâche supprimée
   handled:
-    continued: "Continuée par {name} le {date}"
-    dismissed: "Classée par {name} le {date}"
-  someone: un administrateur
+    continued: "Traitée par {name} le {date} : continuée dans une conversation"
+    dismissed: "Marquée comme traitée par {name} le {date}"
+  handledAnonymous:
+    continued: "Traitée le {date} : continuée dans une conversation"
+    dismissed: "Marquée comme traitée le {date}"
   myConversation: "Ma conversation à la suite de cette exécution, commencée le {date}"
 </i18n>
 
@@ -127,14 +121,15 @@ fr:
 /**
  * One run of an autonomous agent, in the agent page's main area: a task run is read through the review
  * page's component; a conversation run is a turn of a conversation, so the reader is sent to that
- * conversation's review. Any finished task run can be continued by an admin in a conversation of their own.
+ * conversation, in the page's history of conversations. Any finished task run can be continued by an admin in a
+ * conversation of their own.
  * A task run that needs attention and was not handled yet is an open follow-up: continuing it, or
  * dismissing it, closes it for every admin.
  */
 import { computed, onScopeDispose, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { mdiArrowLeft, mdiCheck, mdiMessageReplyTextOutline, mdiStop } from '@mdi/js'
+import { mdiCheck, mdiMessageReplyTextOutline, mdiStop } from '@mdi/js'
 import { useFetch } from '@data-fair/lib-vue/fetch.js'
 import { useUiNotif } from '@data-fair/lib-vue/ui-notif.js'
 import { useLocaleDayjs } from '@data-fair/lib-vue/locale-dayjs.js'
@@ -151,7 +146,7 @@ const props = defineProps<{
   runId: string
 }>()
 /** The run's follow-up state changed: the page re-reads its count. */
-const emit = defineEmits<{ changed: [] }>()
+const emit = defineEmits<{ changed: [], label: [label: string] }>()
 
 const { t } = useI18n()
 const { dayjs } = useLocaleDayjs()
@@ -166,7 +161,8 @@ const run = computed(() => runFetch.data.value)
 
 watch(run, (value) => {
   if (value?.kind === 'conversation' && value.conversationId) {
-    router.replace(`/${props.accountType}/${props.accountId}/review/${value.conversationId}`)
+    // the organization's conversation it belongs to, read in this page
+    router.replace({ query: { view: 'history', conversation: value.conversationId } })
   }
 }, { immediate: true })
 
@@ -179,9 +175,16 @@ const handledLine = computed(() => {
   const handled = run.value?.handled
   if (!handled) return ''
   const date = dayjs(handled.at).format('lll')
-  const name = handled.by?.name ?? t('someone')
-  return t(`handled.${handled.how}`, { name, date })
+  // Each part that is there, read as a sentence: no placeholder for a missing name.
+  return handled.by?.name
+    ? t(`handled.${handled.how}`, { name: handled.by.name, date })
+    : t(`handledAnonymous.${handled.how}`, { date })
 })
+
+// What the host's crumbs name this run by: its task and when it started.
+watch([taskTitle, () => run.value?.startedAt], ([title, startedAt]) => {
+  if (title && startedAt) emit('label', `${title}, ${dayjs(startedAt).format('lll')}`)
+}, { immediate: true })
 
 const threadsFetch = useFetch<{ results: any[] }>(() => `${$apiPath}/conversations/${props.accountType}/${props.accountId}`, {
   query: computed(() => ({ agentId: props.agentId })),

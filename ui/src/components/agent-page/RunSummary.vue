@@ -15,17 +15,14 @@
       <!-- A finished run that reported an outcome says only the outcome: "done" is implied by it. -->
       <v-chip
         v-if="!(run.status === 'done' && run.outcome)"
-        :size="dense ? 'x-small' : 'small'"
-        variant="tonal"
+        size="small"
+        variant="outlined"
         :color="statusColor[run.status]"
         :text="runStatusLabel(run.status, locale)"
       />
-      <v-chip
+      <run-outcome-chip
         v-if="run.outcome"
-        :size="dense ? 'x-small' : 'small'"
-        variant="outlined"
-        :color="outcomeColor[run.outcome.status]"
-        :text="t(`outcomes.${run.outcome.status}`)"
+        :run="run"
       />
       <span
         v-if="run.outcome && reminded"
@@ -67,10 +64,6 @@ en:
   noOutcome: No outcome reported
   noOutcomeReminded: No outcome reported, even after a reminder
   afterReminder: after a reminder
-  outcomes:
-    done: Done
-    nothing-to-do: Nothing to do
-    needs-attention: Needs attention
   trigger:
     user: Message
     wake: Wake-up
@@ -83,10 +76,6 @@ fr:
   noOutcome: Aucun résultat signalé
   noOutcomeReminded: Aucun résultat signalé, même après un rappel
   afterReminder: après un rappel
-  outcomes:
-    done: Fait
-    nothing-to-do: Rien à faire
-    needs-attention: Demande attention
   trigger:
     user: Message
     wake: Réveil
@@ -106,6 +95,7 @@ import { useI18n } from 'vue-i18n'
 import { useLocaleDayjs } from '@data-fair/lib-vue/locale-dayjs.js'
 import { formatCredits } from '~/utils/credits'
 import { runStatusLabel } from '~/utils/run-statuses'
+import RunOutcomeChip from '~/components/agent-page/RunOutcomeChip.vue'
 
 const props = defineProps<{
   run: any
@@ -126,7 +116,6 @@ const { dayjs } = useLocaleDayjs()
 const reminded = computed(() => (props.run.messages ?? []).some((m: any) => m.parts?.some((p: any) => p.type === 'data-outcome-reminder')))
 
 const statusColor: Record<string, string> = { running: 'info', done: 'success', error: 'error', interrupted: 'error', aborted: 'warning', skipped: 'default' }
-const outcomeColor: Record<string, string> = { done: 'success', 'nothing-to-do': 'default', 'needs-attention': 'warning' }
 </script>
 
 <style scoped>
