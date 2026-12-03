@@ -276,7 +276,7 @@ import DfSectionTabs from '@data-fair/lib-vuetify/section-tabs.vue'
 import OwnerAvatar from '@data-fair/lib-vuetify/owner-avatar.vue'
 import { useAsyncAction } from '@data-fair/lib-vue/async-action.js'
 import { useLeaveGuard } from '@data-fair/lib-vue/leave-guard.js'
-import { identityPatch } from '@agents/shared/autonomous-agent-identity'
+import { autonomousAgentNhiName, identityPatch } from '@agents/shared/autonomous-agent-identity'
 import missionSlice from '../../../../api/doc/autonomous-agents/autonomous-agent-form-mission/schema.js'
 import toolsSlice from '../../../../api/doc/autonomous-agents/autonomous-agent-form-tools/schema.js'
 import securitySlice from '../../../../api/doc/autonomous-agents/autonomous-agent-form-security/schema.js'
@@ -444,13 +444,31 @@ const vjsfOptions = computed(() => ({
 
 // ---- identity (federated with simple-directory, client-side) ----
 
-const { enrolling, error: enrolError, enrol, syncIdentity, readScopes, readIdentityScopes } = useAutonomousAgentEnrolment(props.accountType, props.accountId)
+const { enrolling, error: enrolError, enrol, syncIdentity, readScopes, readIdentity } = useAutonomousAgentEnrolment(props.accountType, props.accountId)
+
+const syncError = ref<string | null>(null)
+
+/**
+ * The identity's name is the agent's title (its avatar's initials come from it). The name is written when the
+ * identity is created and when the title changes; an identity named otherwise (an earlier naming rule, an edit
+ * in the directory) is renamed here, once its configuration is opened by who may configure it.
+ */
+const resyncName = async (clientId: string, directoryName: string | undefined) => {
+  const expected = autonomousAgentNhiName(props.agent.title)
+  if (directoryName === undefined || directoryName === expected) return
+  try {
+    await syncIdentity(clientId, { name: expected })
+  } catch (err) {
+    syncError.value = t('syncFailed', { field: t('fields.name'), message: enrolmentErrorMessage(err) })
+  }
+}
 
 const loadScopes = async (clientId: string | undefined) => {
   if (!clientId) return
   readScopes().then(rows => { scopeItems.value = rows }).catch(() => { scopeItems.value = [] })
   try {
-    const identity = await readIdentityScopes(clientId)
+    const identity = await readIdentity(clientId)
+    if (!identity.managedElsewhere) await resyncName(clientId, identity.name)
     savedScopes.value = identity.scopes
     scopesElsewhere.value = identity.managedElsewhere
   } catch {
@@ -492,8 +510,6 @@ const createIdentity = async () => {
     // enrolError carries simple-directory's own message, shown above the block.
   }
 }
-
-const syncError = ref<string | null>(null)
 
 const save = useAsyncAction(async () => {
   const body = draft.value

@@ -457,12 +457,12 @@ test.describe('Scopes of an autonomous agent\'s identity', () => {
   })
 
   // The NHI list as simple-directory answers it, and every write the page sends, in order.
-  const stubDirectory = async (page: Page, stored: string[] | undefined, patchAnswer?: { status: number, json: any }) => {
+  const stubDirectory = async (page: Page, stored: string[] | undefined, patchAnswer?: { status: number, json: any }, name?: string) => {
     await stubScopes(page)
     const sent: Array<{ method: string, path: string, body: any }> = []
     await page.route('**/simple-directory/api/organizations/test_agents_org1/nhis**', async route => {
       const req = route.request()
-      if (req.method() === 'GET') return route.fulfill({ json: { count: 1, results: [{ id: 'test_agents_org1_agent_nhi', ...(stored ? { scopes: stored } : {}) }] } })
+      if (req.method() === 'GET') return route.fulfill({ json: { count: 1, results: [{ id: 'test_agents_org1_agent_nhi', ...(name ? { name } : {}), ...(stored ? { scopes: stored } : {}) }] } })
       sent.push({ method: req.method(), path: new URL(req.url()).pathname, body: req.postDataJSON() })
       return route.fulfill(patchAnswer ?? { status: 200, json: {} })
     })
@@ -501,6 +501,22 @@ test.describe('Scopes of an autonomous agent\'s identity', () => {
     await goToWithAuth(AGENT_PAGE, 'test_agents_superadmin', asSuperAdmin)
     await expect(page.getByTestId('autonomous-agent-scopes')).toContainText('datasets:read', { timeout: 20000 })
     await expect(page.getByTestId('autonomous-agent-unreachable-sites')).toHaveCount(0)
+  })
+
+  test('an identity named otherwise than the agent is renamed when its configuration opens', async ({ page, goToWithAuth }) => {
+    // the earlier naming rule, whose parenthesized suffix drew "Aut" as the avatar's initials
+    const sent = await stubDirectory(page, ['datasets:read'], undefined, 'Scoped agent (autonomous agent)')
+    await goToWithAuth(AGENT_PAGE, 'test_agents_superadmin', asSuperAdmin)
+    await expect.poll(() => sent.map(r => r.method)).toEqual(['PATCH'])
+    expect(sent[0].path).toBe('/simple-directory/api/organizations/test_agents_org1/nhis/test_agents_org1_agent_nhi')
+    expect(sent[0].body).toEqual({ name: 'Scoped agent' })
+  })
+
+  test('an identity named as the agent is left as it is', async ({ page, goToWithAuth }) => {
+    const sent = await stubDirectory(page, ['datasets:read'], undefined, 'Scoped agent')
+    await goToWithAuth(AGENT_PAGE, 'test_agents_superadmin', asSuperAdmin)
+    await expect(page.getByTestId('autonomous-agent-scopes')).toContainText('datasets:read', { timeout: 20000 })
+    expect(sent).toEqual([])
   })
 
   test('no stored scopes reads as no restriction', async ({ page, goToWithAuth }) => {

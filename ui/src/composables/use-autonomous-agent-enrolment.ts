@@ -115,14 +115,14 @@ export function useAutonomousAgentEnrolment (accountType: string, accountId: str
   const readScopes = async (): Promise<ScopeRow[]> => scopeRows(await $crossServiceFetch(`${$sdUrl}/api/scopes`, { credentials: 'include' }))
 
   /**
-   * The maximum scopes of this identity, from the organization's identity list (simple-directory has no
+   * The name and maximum scopes of this identity, from the organization's identity list (simple-directory has no
    * single-identity read). One missing from the list is declared outside the directory's API (its files, in
    * dev): its scopes are not editable here.
    */
-  const readIdentityScopes = async (clientId: string): Promise<{ scopes: string[], managedElsewhere: boolean }> => {
-    const list = await $crossServiceFetch<{ results?: { id: string, scopes?: string[] }[] }>(nhisUrl, { credentials: 'include' })
+  const readIdentity = async (clientId: string): Promise<{ name?: string, scopes: string[], managedElsewhere: boolean }> => {
+    const list = await $crossServiceFetch<{ results?: { id: string, name?: string, scopes?: string[] }[] }>(nhisUrl, { credentials: 'include' })
     const nhi = list.results?.find(n => n.id === clientId)
-    return nhi ? { scopes: nhi.scopes ?? [], managedElsewhere: false } : { scopes: [], managedElsewhere: true }
+    return nhi ? { name: nhi.name, scopes: nhi.scopes ?? [], managedElsewhere: false } : { scopes: [], managedElsewhere: true }
   }
 
   /** Delete the identity from the directory. Throws; the caller formats the error. */
@@ -130,5 +130,5 @@ export function useAutonomousAgentEnrolment (accountType: string, accountId: str
     await $crossServiceFetch(`${nhisUrl}/${clientId}`, { method: 'DELETE', credentials: 'include' })
   }
 
-  return { enrolling, error, enrol, readIssuer, syncIdentity, readScopes, readIdentityScopes, removeIdentity }
+  return { enrolling, error, enrol, readIssuer, syncIdentity, readScopes, readIdentity, removeIdentity }
 }

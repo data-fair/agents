@@ -622,7 +622,8 @@ An agent's face is its identity's: the non-human identity is a simple-directory 
 initials with a robot badge until someone uploads one, so there is always an image. The identity is named
 as the agent, its title and nothing more (`autonomousAgentNhiName`, synced on rename by `identityPatch`): the
 `initials` library simple-directory uses takes a parenthesized part of a name as the initials, so a suffix such as
-" (autonomous agent)" drew "Aut" on every agent. The UIs draw it with
+" (autonomous agent)" drew "Aut" on every agent. An identity named otherwise is renamed when its configuration
+opens (`resyncName` in `AgentConfiguration.vue`). The UIs draw it with
 lib-vuetify's `owner-avatar` (`@data-fair/lib-vuetify/owner-avatar.vue`), the component simple-directory and the
 other services share for any owner, which builds that path from an owner. The API gives that owner as
 `avatarOwner: { type: 'user', id: <nhi.clientId>, name: <agent title> }` (`agentAvatarOwner` and `withAvatar` in
