@@ -1,7 +1,14 @@
 <template>
-  <div>
-    <div class="d-flex flex-wrap align-center ga-2 mb-2">
-      <!-- In the query, so a link can open the agent's open follow-ups directly. -->
+  <div data-testid="agent-runs">
+    <h1 class="text-h6 mb-2">
+      {{ t('title') }}
+    </h1>
+    <!-- Filters only over runs to filter: an agent that never ran says so, alone. -->
+    <div
+      v-if="hasRuns"
+      class="d-flex flex-wrap align-center ga-2 mb-2"
+    >
+      <!-- In the query, so a link can open the agent's open follow-ups, or one task's runs, directly. -->
       <v-checkbox
         v-model="followUpsOnly"
         :label="t('followUpsOnly')"
@@ -11,6 +18,17 @@
         data-testid="agent-runs-follow-up-filter"
       />
       <v-spacer />
+      <v-select
+        v-model="taskId"
+        :items="taskItems"
+        :label="t('task')"
+        density="compact"
+        variant="outlined"
+        hide-details
+        clearable
+        style="max-width: 260px; min-width: 160px"
+        data-testid="agent-runs-task-filter"
+      />
       <v-select
         v-model="status"
         :items="statusItems"
@@ -26,8 +44,9 @@
     <p
       v-if="runsFetch.data.value && !runs.length"
       class="text-caption text-medium-emphasis"
+      data-testid="agent-runs-empty"
     >
-      {{ t('noRuns') }}
+      {{ hasRuns ? t('noMatch') : t('noRuns') }}
     </p>
 
     <!-- The same list as the conversations tab's: a run opens on its own page, read like a conversation. -->
@@ -81,16 +100,22 @@
 
 <i18n lang="yaml">
 en:
+  title: Runs
   status: Status
-  followUpsOnly: Needing follow-up only
-  followUp: Needs follow-up
+  task: Task
+  followUpsOnly: To follow up only
+  followUp: To follow up
   noRuns: No task run yet.
+  noMatch: No run matches these filters.
   deletedTask: Deleted task
 fr:
+  title: Exécutions
   status: Statut
+  task: Tâche
   followUpsOnly: À traiter uniquement
   followUp: À traiter
   noRuns: Aucune exécution de tâche pour l'instant.
+  noMatch: Aucune exécution ne correspond à ces filtres.
   deletedTask: Tâche supprimée
 </i18n>
 
@@ -127,7 +152,11 @@ const followUpsOnly = computed({
   get: () => route.query.followUp === 'open',
   set: (value) => { router.replace({ query: { ...route.query, followUp: value ? 'open' : undefined } }) }
 })
-watch([status, followUpsOnly], () => { page.value = 1 })
+const taskId = computed({
+  get: () => typeof route.query.task === 'string' ? route.query.task : null,
+  set: (value) => { router.replace({ query: { ...route.query, task: value || undefined } }) }
+})
+watch([status, followUpsOnly, taskId], () => { page.value = 1 })
 
 const runsFetch = useFetch<{ results: any[], count: number }>(() => `${agentUrl.value}/runs`, {
   query: computed(() => ({
@@ -135,19 +164,32 @@ const runsFetch = useFetch<{ results: any[], count: number }>(() => `${agentUrl.
     page: page.value,
     size,
     ...(status.value ? { status: status.value } : {}),
-    ...(followUpsOnly.value ? { followUp: 'open' } : {})
+    ...(followUpsOnly.value ? { followUp: 'open' } : {}),
+    ...(taskId.value ? { taskId: taskId.value } : {})
   }))
 })
 const runs = computed(() => runsFetch.data.value?.results ?? [])
 const pageCount = computed(() => Math.ceil((runsFetch.data.value?.count ?? 0) / size))
 
+// Whether the agent ran at all, whatever the filters.
+const anyRunFetch = useFetch<{ count: number }>(() => `${agentUrl.value}/runs`, { query: { kind: 'task', size: 1 } })
+const hasRuns = computed(() => (anyRunFetch.data.value?.count ?? 0) > 0)
+
 // A run records its task's id, not its title: titles come from the agent's tasks, and a run outliving
 // its task says so (once the tasks are known — not while they load).
 const tasksFetch = useFetch<{ results: any[] }>(() => `${agentUrl.value}/tasks`)
-const taskTitle = (taskId?: string) => {
+const taskTitle = (id?: string) => {
   if (!tasksFetch.data.value) return ''
-  return tasksFetch.data.value.results.find(task => task.id === taskId)?.title ?? t('deletedTask')
+  return tasksFetch.data.value.results.find(task => task.id === id)?.title ?? t('deletedTask')
 }
+const taskItems = computed(() => {
+  const items = (tasksFetch.data.value?.results ?? []).map(task => ({ value: task.id, title: task.title }))
+  // a link to the runs of a task since deleted still names what it filters on
+  if (taskId.value && tasksFetch.data.value && !items.some(item => item.value === taskId.value)) {
+    items.push({ value: taskId.value, title: t('deletedTask') })
+  }
+  return items
+})
 
 // In the same words as each run's summary.
 const statusItems = computed(() => runStatuses.map(value => ({ value, title: runStatusLabel(value, locale.value) })))

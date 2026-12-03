@@ -55,7 +55,7 @@ const taskAction = async (page: Page, title: string, action: 'edit' | 'notificat
 /** Adds a schedule rule of `type` at hour:minute to the dialog's form. */
 const addRule = async (page: Page, type: string, hour: string, minute = '0') => {
   const dialog = page.getByRole('dialog')
-  await dialog.getByRole('button', { name: 'Add item' }).click()
+  await dialog.getByRole('button', { name: 'Add a schedule' }).click()
   // the outer combobox wrapper, not the input it overlays (which intercepts clicks); a new rule
   // starts as the first variant
   await dialog.getByRole('combobox').filter({ hasText: 'Monthly' }).last().click()
