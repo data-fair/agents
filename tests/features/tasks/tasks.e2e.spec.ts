@@ -40,7 +40,7 @@ const pausedTask = async (agentId: string) => {
 }
 
 const openTasks = async (page: Page, goToWithAuth: any, agentId: string) => {
-  await goToWithAuth(`/agents/organization/test_agents_org1/agents/${agentId}?tab=tasks`, 'test_agents_superadmin', asSuperAdmin)
+  await goToWithAuth(`/agents/organization/test_agents_org1/agents/${agentId}?view=tasks`, 'test_agents_superadmin', asSuperAdmin)
   await expect(page.getByRole('button', { name: 'New task' })).toBeVisible({ timeout: 20000 })
 }
 const taskItem = (page: Page, title: string) => page.getByTestId('agent-task').filter({ hasText: title })
@@ -55,7 +55,7 @@ const taskAction = async (page: Page, title: string, action: 'edit' | 'notificat
 /** Adds a schedule rule of `type` at hour:minute to the dialog's form. */
 const addRule = async (page: Page, type: string, hour: string, minute = '0') => {
   const dialog = page.getByRole('dialog')
-  await dialog.getByRole('button', { name: 'Add item' }).click()
+  await dialog.getByRole('button', { name: 'Add a schedule' }).click()
   // the outer combobox wrapper, not the input it overlays (which intercepts clicks); a new rule
   // starts as the first variant
   await dialog.getByRole('combobox').filter({ hasText: 'Monthly' }).last().click()

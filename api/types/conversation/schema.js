@@ -34,6 +34,8 @@ export default {
       }
     },
     title: { type: 'string' },
+    // The task run this conversation continues (POST .../from-run/:runId): one conversation per run and person.
+    fromRunId: { type: 'string' },
     // When the title was generated from the first exchange (api/src/conversations/title.ts). Set once,
     // when the call is claimed: the title a client sends at creation is a placeholder.
     titledAt: { type: 'string', format: 'date-time' },

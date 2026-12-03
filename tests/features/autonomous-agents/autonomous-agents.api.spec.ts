@@ -22,9 +22,9 @@ test.describe('Autonomous agents API', () => {
   })
 
   test('a title longer than the directory accepts for an identity name is refused', async () => {
-    // simple-directory caps an NHI name at 150 characters and ours adds " (autonomous agent)"
-    await assert.rejects(admin.post('/api/autonomous-agents/organization/test_agents_org1', { ...validAgent(), title: 'x'.repeat(132) }), { status: 400 })
-    const ok = await admin.post('/api/autonomous-agents/organization/test_agents_org1', { ...validAgent(), title: 'x'.repeat(131) })
+    // the title is the NHI's name, which simple-directory caps at 150 characters
+    await assert.rejects(admin.post('/api/autonomous-agents/organization/test_agents_org1', { ...validAgent(), title: 'x'.repeat(151) }), { status: 400 })
+    const ok = await admin.post('/api/autonomous-agents/organization/test_agents_org1', { ...validAgent(), title: 'x'.repeat(150) })
     assert.equal(ok.status, 200)
   })
 
@@ -201,8 +201,11 @@ test.describe('Autonomous agents API', () => {
     assert.equal(updated.data.createdAt, created.data.createdAt)
     assert.notEqual(updated.data.updatedAt, created.data.createdAt)
     // What was stored, not only what was answered.
-    const stored = (await admin.get(`/api/autonomous-agents/organization/test_agents_org1/${created.data.id}`)).data
+    const { mcpServerTitles, ...stored } = (await admin.get(`/api/autonomous-agents/organization/test_agents_org1/${created.data.id}`)).data
     assert.deepEqual(stored, updated.data)
+    // the read names its servers as the catalog does, for the profile: a read-only field, never stored
+    assert.deepEqual(mcpServerTitles, { 'dev-public-mcp': 'Dev Public MCP' })
+    assert.equal(updated.data.mcpServerTitles, undefined)
     assert.ok(stored.createdBy, 'set at creation')
     assert.deepEqual(stored.createdBy, created.data.createdBy)
   })

@@ -7,7 +7,7 @@ import { expect, type Locator, type Page } from '@playwright/test'
  * before it lands is built with a tool set missing them.
  */
 const withDialog = async (page: Page, check: (dialog: Locator) => Promise<void>) => {
-  await page.getByRole('button', { name: /Settings|Paramètres/ }).click()
+  await page.getByRole('button', { name: /Technical details|Détails techniques/ }).click()
   await page.getByRole('tab', { name: 'Tools' }).click()
   try {
     await check(page.locator('.v-dialog .v-window-item--active'))

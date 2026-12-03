@@ -5,6 +5,7 @@
 
 import { matchAccessRef, type AccessRef } from '@data-fair/lib-common-types/access-ref/index.js'
 import type { SessionStateAuthenticated } from '@data-fair/lib-common-types/session/index.js'
+import type { AvatarOwner } from '@agents/shared/autonomous-agent-identity'
 
 export interface InstructableAgent {
   owner: { type: string, id: string, department?: string }
@@ -56,4 +57,19 @@ export function buildNhi (clientId: string | undefined, existing: StoredNhi | un
     return { clientId, siteUrl: existing.siteUrl, issuer: existing.issuer }
   }
   return { clientId, ...capture() }
+}
+
+export type { AvatarOwner }
+
+/**
+ * Whose avatar an autonomous agent shows: its identity, a user in simple-directory (which serves an NHI's avatar,
+ * generated until one is uploaded), named by the agent's title. Absent while the agent has no identity.
+ */
+export const agentAvatarOwner = (agent: { title?: string, nhi?: { clientId?: string } }): AvatarOwner | undefined =>
+  agent.nhi?.clientId ? { type: 'user', id: agent.nhi.clientId, name: agent.title ?? '' } : undefined
+
+/** The agent as the API returns it: with its avatar owner when it has an identity. */
+export const withAvatar = <A extends { title?: string, nhi?: { clientId?: string } }>(agent: A): A & { avatarOwner?: AvatarOwner } => {
+  const avatarOwner = agentAvatarOwner(agent)
+  return avatarOwner ? { ...agent, avatarOwner } : agent
 }

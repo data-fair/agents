@@ -1,11 +1,17 @@
 <template>
   <div class="d-flex flex-wrap align-center ga-2 mb-4">
+    <h1 class="text-h6">
+      {{ t('title') }}
+    </h1>
     <v-spacer />
+    <!-- Writes follow the write routes: an admin held back by the rollout gate reads the list. -->
     <v-btn
+      v-if="canConfigure"
       color="primary"
       variant="flat"
       :prepend-icon="mdiPlus"
       :text="t('newTask')"
+      data-testid="agent-task-new"
       @click="openForm()"
     />
   </div>
@@ -17,8 +23,8 @@
     {{ t('noTasks') }}
   </p>
 
-  <!-- The same list as the conversations and task runs tabs: one row per task, what it does at a glance,
-       its switch and Run now at hand, the rest in its menu. -->
+  <!-- The same list as the conversations and task runs views: one row per task, what it does at a glance,
+       its last run, its switch and Run now at hand, the rest in its menu. -->
   <v-list
     v-if="tasks.length"
     density="compact"
@@ -29,7 +35,10 @@
       data-testid="agent-task"
     >
       <v-list-item-title class="text-body-2 text-wrap">
-        {{ task.title }}
+        {{ task.title }}<span
+          v-if="!canConfigure && !task.enabled"
+          class="text-medium-emphasis"
+        > · {{ t('disabled') }}</span>
       </v-list-item-title>
       <v-list-item-subtitle class="text-caption text-wrap">
         {{ describeScheduling(task.scheduling, lang) }}<span
@@ -37,6 +46,35 @@
           data-testid="agent-task-next-run"
         > · {{ t('nextRun', { date: dayjs(task.nextRunAt).format('lll') }) }}</span>
       </v-list-item-subtitle>
+      <!-- Its last run, and the way to all of them. -->
+      <div
+        class="d-flex flex-wrap align-center ga-2 mt-1 text-caption"
+        data-testid="agent-task-last-run"
+      >
+        <template v-if="lastRuns[task.id]">
+          <span class="text-medium-emphasis">{{ t('lastRun', { date: dayjs(lastRuns[task.id].startedAt).format('lll') }) }}</span>
+          <run-outcome-chip
+            v-if="lastRuns[task.id].outcome"
+            :run="lastRuns[task.id]"
+          />
+          <v-chip
+            v-else
+            size="small"
+            variant="outlined"
+            :text="runStatusLabel(lastRuns[task.id].status, locale)"
+          />
+          <router-link
+            :to="{ query: { view: 'runs', task: task.id } }"
+            data-testid="agent-task-runs"
+          >
+            {{ t('seeRuns') }}
+          </router-link>
+        </template>
+        <span
+          v-else-if="lastRuns[task.id] === null"
+          class="text-medium-emphasis"
+        >{{ t('neverRan') }}</span>
+      </div>
       <!-- Paused by the server (the failure streak, or a schedule it could not compute) while still
            enabled: the admin is told why, and that the way out is to save it (updateTask resumes a
            paused task on any save that leaves it enabled). A task switched off reads as disabled: its
@@ -46,19 +84,22 @@
         class="d-flex flex-wrap align-center ga-2 mt-1 text-caption"
       >
         <v-chip
-          size="x-small"
+          size="small"
           color="warning"
-          variant="tonal"
+          variant="outlined"
           data-testid="agent-task-paused"
           :text="t('paused')"
         />
         <span>{{ task.pausedReason }}</span>
-        <span class="text-medium-emphasis">{{ t('resumeHint') }}</span>
+        <span
+          v-if="canConfigure"
+          class="text-medium-emphasis"
+        >{{ t('resumeHint') }}</span>
       </div>
       <v-alert
         v-if="runErrors[task.id]"
         type="warning"
-        variant="tonal"
+        variant="outlined"
         density="compact"
         class="mt-1"
         closable
@@ -67,27 +108,30 @@
         @click:close="delete runErrors[task.id]"
       />
       <template #append>
-        <v-switch
-          :model-value="task.enabled"
-          :label="t('enabled')"
-          color="primary"
-          density="compact"
-          hide-details
-          class="flex-grow-0 me-2"
-          :loading="busy[task.id] === 'enabled'"
-          :disabled="!!busy[task.id]"
-          @update:model-value="setEnabled(task, !!$event)"
-        />
-        <v-btn
-          variant="text"
-          size="small"
-          :icon="mdiPlay"
-          :aria-label="t('runNow')"
-          :title="t('runNow')"
-          :loading="busy[task.id] === 'run'"
-          :disabled="!!busy[task.id]"
-          @click="runNow(task)"
-        />
+        <template v-if="canConfigure">
+          <v-switch
+            :model-value="task.enabled"
+            :label="t('enabled')"
+            color="primary"
+            density="compact"
+            hide-details
+            class="flex-grow-0 me-2"
+            :loading="busy[task.id] === 'enabled'"
+            :disabled="!!busy[task.id]"
+            @update:model-value="setEnabled(task, !!$event)"
+          />
+          <v-btn
+            variant="text"
+            size="small"
+            :icon="mdiPlay"
+            :aria-label="t('runNow')"
+            :title="t('runNow')"
+            :loading="busy[task.id] === 'run'"
+            :disabled="!!busy[task.id]"
+            data-testid="agent-task-run-now"
+            @click="runNow(task)"
+          />
+        </template>
         <v-menu>
           <template #activator="{ props: activatorProps }">
             <v-btn
@@ -102,6 +146,7 @@
           </template>
           <v-list density="compact">
             <v-list-item
+              v-if="canConfigure"
               :prepend-icon="mdiPencil"
               :title="t('edit')"
               data-testid="agent-task-edit"
@@ -109,27 +154,29 @@
             />
             <!-- Who hears of a task's runs is who subscribed to its topics in the events service, as for
                  data-fair processings: the subscription page of the events service, embedded, for this
-                 task's four topics. -->
+                 task's four topics. A subscription is the person's own: no write to the task. -->
             <v-list-item
               :prepend-icon="mdiBell"
               :title="t('notifications')"
               data-testid="agent-task-notifications"
               @click="notificationsTask = task"
             />
-            <v-list-item
-              :prepend-icon="mdiWebhook"
-              :title="t('triggerUrl')"
-              data-testid="agent-task-trigger"
-              @click="openTrigger(task)"
-            />
-            <v-list-item
-              :prepend-icon="mdiDelete"
-              base-color="error"
-              :title="t('delete')"
-              data-testid="agent-task-delete"
-              :disabled="!!busy[task.id]"
-              @click="deletedTask = task"
-            />
+            <template v-if="canConfigure">
+              <v-list-item
+                :prepend-icon="mdiWebhook"
+                :title="t('triggerUrl')"
+                data-testid="agent-task-trigger"
+                @click="openTrigger(task)"
+              />
+              <v-list-item
+                :prepend-icon="mdiDelete"
+                base-color="error"
+                :title="t('delete')"
+                data-testid="agent-task-delete"
+                :disabled="!!busy[task.id]"
+                @click="deletedTask = task"
+              />
+            </template>
           </v-list>
         </v-menu>
       </template>
@@ -207,7 +254,7 @@
         <v-alert
           v-if="formError"
           type="warning"
-          variant="tonal"
+          variant="outlined"
           density="compact"
           class="mt-4"
           data-testid="agent-task-form-error"
@@ -313,6 +360,11 @@
 
 <i18n lang="yaml">
 en:
+  title: Planned tasks
+  disabled: disabled
+  lastRun: "Last run: {date}"
+  neverRan: Never ran yet
+  seeRuns: See its runs
   newTask: New task
   editTask: Edit task
   noTasks: No planned task yet. A task runs an instruction on a schedule, without anyone in the conversation.
@@ -348,6 +400,11 @@ en:
   notifFailed: "The task \"{title}\" failed"
   notifPaused: "The task \"{title}\" was paused"
 fr:
+  title: Tâches planifiées
+  disabled: désactivée
+  lastRun: "Dernière exécution : {date}"
+  neverRan: Jamais exécutée
+  seeRuns: Voir ses exécutions
   newTask: Nouvelle tâche
   editTask: Modifier la tâche
   noTasks: Aucune tâche planifiée. Une tâche exécute une consigne selon une planification, sans personne dans la conversation.
@@ -385,7 +442,7 @@ fr:
 </i18n>
 
 <script lang="ts" setup>
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useLocaleDayjs } from '@data-fair/lib-vue/locale-dayjs.js'
 import { mdiBell, mdiContentCopy, mdiDelete, mdiDotsVertical, mdiPencil, mdiPlay, mdiPlus, mdiRefresh, mdiWebhook } from '@mdi/js'
@@ -393,7 +450,9 @@ import { useFetch } from '@data-fair/lib-vue/fetch.js'
 import { useUiNotif } from '@data-fair/lib-vue/ui-notif.js'
 import { describeScheduling } from '@agents/shared/task-schedule'
 import VjsfTaskWriteReq from '~/components/vjsf/vjsf-task-write-req.vue'
+import RunOutcomeChip from '~/components/agent-page/RunOutcomeChip.vue'
 import { apiErrorMessage } from '~/utils/api-error'
+import { runStatusLabel } from '~/utils/run-statuses'
 import { $apiPath, $fetch, $sitePath } from '~/context'
 import '@data-fair/frame/lib/d-frame.js'
 
@@ -401,6 +460,8 @@ const props = defineProps<{
   agent: any
   accountType: string
   accountId: string
+  /** As the write routes decide it (the rollout gate): without it, the list is read-only. */
+  canConfigure: boolean
 }>()
 
 const { t, locale } = useI18n()
@@ -411,6 +472,25 @@ const lang = computed(() => locale.value === 'fr' ? 'fr' : 'en')
 const tasksUrl = computed(() => `${$apiPath}/autonomous-agents/${props.accountType}/${props.accountId}/${props.agent.id}/tasks`)
 const tasksFetch = useFetch<{ results: any[] }>(tasksUrl)
 const tasks = computed(() => tasksFetch.data.value?.results ?? [])
+
+/**
+ * Each task's last run (null: it never ran), read once per task as its runs filtered on it: an agent has a few
+ * tasks (a per-agent cap), and the run list is the one read that knows them.
+ */
+const lastRuns = ref<Record<string, any>>({})
+const readLastRuns = async () => {
+  const runsUrl = `${$apiPath}/autonomous-agents/${props.accountType}/${props.accountId}/${props.agent.id}/runs`
+  const entries = await Promise.all(tasks.value.map(async task => {
+    try {
+      const { results } = await $fetch<{ results: any[] }>(runsUrl, { query: { kind: 'task', taskId: task.id, size: 1 }, credentials: 'include' })
+      return [task.id, results[0] ?? null]
+    } catch {
+      return [task.id, undefined]
+    }
+  }))
+  lastRuns.value = Object.fromEntries(entries)
+}
+watch(tasks, readLastRuns)
 
 /**
  * The body every write sends: the PUT replaces the whole writable task, so the switch sends the task

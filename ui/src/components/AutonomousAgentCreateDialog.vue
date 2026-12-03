@@ -31,26 +31,7 @@
           <nhi-scopes-field
             v-model="scopes"
             :items="scopeItems"
-            class="mb-4"
           />
-          <div class="text-subtitle-2 mb-1">
-            {{ t('example') }}
-          </div>
-          <v-btn-toggle
-            v-model="example"
-            mandatory
-            color="primary"
-            variant="outlined"
-            divided
-          >
-            <v-btn
-              v-for="key of AUTONOMOUS_AGENT_EXAMPLE_KEYS"
-              :key="key"
-              :value="key"
-              :text="t('examples.' + key)"
-              :data-testid="`autonomous-agent-create-example-${key}`"
-            />
-          </v-btn-toggle>
         </v-form>
       </v-card-text>
       <v-card-actions>
@@ -80,11 +61,6 @@ en:
   required: Required
   role: Role in the organization
   roleHint: What the autonomous agent can do in data-fair, like a member with this role.
-  example: Start from an example
-  examples:
-    publication: Data publication
-    quality: Quality monitoring
-    blank: Blank
   cancel: Cancel
   create: Create
   createFailed: Could not create this autonomous agent.
@@ -96,11 +72,6 @@ fr:
   required: Obligatoire
   role: Rôle dans l'organisation
   roleHint: Ce que l'agent autonome peut faire dans data-fair, comme un membre ayant ce rôle.
-  example: Partir d'un exemple
-  examples:
-    publication: Publication de données
-    quality: Suivi de qualité
-    blank: Vierge
   cancel: Annuler
   create: Créer
   createFailed: Impossible de créer cet agent autonome.
@@ -116,8 +87,7 @@ import { ofetch } from 'ofetch'
 import { useUiNotif } from '@data-fair/lib-vue/ui-notif.js'
 import { $apiPath, $fetch, $sdUrl } from '~/context'
 import { useAutonomousAgentEnrolment } from '~/composables/use-autonomous-agent-enrolment'
-import { AUTONOMOUS_AGENT_EXAMPLE_KEYS, exampleFields } from '~/utils/autonomous-agent-examples'
-import type { AutonomousAgentExampleKey } from '~/utils/autonomous-agent-examples'
+import { agentDefaults } from '~/utils/autonomous-agent-defaults'
 import { enrolmentErrorMessage } from '~/utils/autonomous-agent-enrolment-error'
 import NhiScopesField from '~/components/agent-page/NhiScopesField.vue'
 import type { ScopeRow } from '~/utils/nhi-scopes'
@@ -130,13 +100,12 @@ const router = useRouter()
 const { sendUiNotif } = useUiNotif()
 const { enrol, readScopes } = useAutonomousAgentEnrolment(props.accountType, props.accountId)
 
-// simple-directory caps an identity name at 150 characters and ours adds " (autonomous agent)" (19): keep in step with api/types/autonomous-agent/schema.js.
-const AUTONOMOUS_AGENT_TITLE_MAX = 131
+// The identity's name in simple-directory, which caps it at 150 characters: keep in step with api/types/autonomous-agent/schema.js.
+const AUTONOMOUS_AGENT_TITLE_MAX = 150
 const DEFAULT_ROLES = ['admin', 'user']
 const formRef = ref<any>(null)
 const title = ref('')
 const role = ref('user')
-const example = ref<AutonomousAgentExampleKey>('blank')
 const roles = ref<string[]>(DEFAULT_ROLES)
 // Nothing chosen by default: an identity with no maximum scopes is unrestricted, what its role allows.
 const scopes = ref<string[]>([])
@@ -161,7 +130,6 @@ watch(open, (isOpen) => {
   if (!isOpen) return
   title.value = ''
   role.value = 'user'
-  example.value = 'blank'
   scopes.value = []
   loadRoles()
   readScopes().then(rows => { scopeItems.value = rows }).catch(() => { scopeItems.value = [] })
@@ -174,12 +142,11 @@ const create = async () => {
   let created: { id: string, title: string, role?: string }
   try {
     const name = title.value.trim()
-    // An empty instructions string is left out rather than stored, as the configuration form holds an
-    // empty field.
-    const { instructions, ...fields } = exampleFields(example.value, locale.value === 'fr' ? 'fr' : 'en', name)
+    // A minimal standard persona: the agent is specialised afterwards, by its instructions and skills.
+    const fields = agentDefaults(locale.value === 'fr' ? 'fr' : 'en', name)
     created = await $fetch(`${$apiPath}/autonomous-agents/${props.accountType}/${props.accountId}`, {
       method: 'POST',
-      body: { title: name, role: role.value, ...fields, ...(instructions ? { instructions } : {}), mcpServers: [], enabled: true },
+      body: { title: name, role: role.value, ...fields, mcpServers: [], enabled: true },
       credentials: 'include'
     })
   } catch (error) {
@@ -198,7 +165,8 @@ const create = async () => {
   }
   open.value = false
   saving.value = false
-  // The page shows the reason persistently beside its retry button (the notification above is transient).
-  await router.push({ path: `/${props.accountType}/${props.accountId}/agents/${created.id}`, state: enrolReason ? { enrolError: enrolReason } : {} })
+  // On its configuration, which a new agent needs first; it shows the reason persistently beside its retry
+  // button (the notification above is transient).
+  await router.push({ path: `/${props.accountType}/${props.accountId}/agents/${created.id}`, query: { view: 'configure' }, state: enrolReason ? { enrolError: enrolReason } : {} })
 }
 </script>

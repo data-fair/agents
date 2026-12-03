@@ -77,7 +77,7 @@ test.describe('resolveAgentChatUrl', () => {
     try { fn() } finally { (globalThis as any).window = previous }
   }
 
-  test('the account chat route, with init config and no agent switcher by default', () => {
+  test('the account chat route, with init config', () => {
     withWindow('https://koumoul.com', () => {
       assert.equal(
         resolveAgentChatUrl({ accountType: 'organization', accountId: 'abc' }, 'drawer'),
@@ -86,21 +86,18 @@ test.describe('resolveAgentChatUrl', () => {
     })
   })
 
-  test('the agents flag asks the back-office for the switcher and history', () => {
+  test('a custom src keeps its own query string', () => {
     withWindow('https://koumoul.com', () => {
-      const url = new URL(resolveAgentChatUrl({ accountType: 'organization', accountId: 'abc', agents: true }, 'drawer'))
-      assert.equal(url.searchParams.get('agents'), '1')
-      // The init-config key must survive the rewrite: dropping it would send the chat to the personal
-      // assistant whatever agent its host had named.
+      const url = new URL(resolveAgentChatUrl({ src: 'https://other.example/chat?title=x' }, 'drawer'))
+      assert.equal(url.searchParams.get('title'), 'x')
       assert.equal(url.searchParams.get('initConfig'), 'drawer')
     })
   })
 
-  test('a custom src keeps its own query string', () => {
+  test('no agent switcher is asked for: the back office names its assistant instead', () => {
     withWindow('https://koumoul.com', () => {
-      const url = new URL(resolveAgentChatUrl({ src: 'https://other.example/chat?title=x', agents: true }))
-      assert.equal(url.searchParams.get('title'), 'x')
-      assert.equal(url.searchParams.get('agents'), '1')
+      const url = new URL(resolveAgentChatUrl({ accountType: 'organization', accountId: 'abc', agents: true } as any, 'drawer'))
+      assert.equal(url.searchParams.get('agents'), null)
     })
   })
 })

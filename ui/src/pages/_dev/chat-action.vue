@@ -9,11 +9,10 @@
   </v-app-bar>
 
   <df-agent-chat-drawer
-    :src="devAgents ? undefined : chatSrc"
+    :src="devBackOffice ? undefined : chatSrc"
     :account-type="session.account.value?.type"
     :account-id="session.account.value?.id"
-    :agent-id="devAgentId"
-    :agents="devAgents"
+    :agent-id="devBackOffice ? 'back-office-assistant' : devAgentId"
     :drawer-props="drawerProps"
   />
 
@@ -125,13 +124,13 @@ useFrameServer('parent')
 
 const showDestroyable = ref(true)
 
-// `?agentId=` pins the drawer to an agent, `?agents=1` makes it the back-office chat (agent switcher and
-// history) on the account's real chat route: the shapes in which an action button must still reach the
-// assistant only.
+// `?agentId=` pins the drawer to an agent, `?backOffice=1` makes it the back-office chat (the back-office
+// assistant, as data-fair names it) on the account's real chat route: the shapes in which an action button
+// must still reach the assistant only.
 const session = useSession()
 const route = useRoute()
 const devAgentId = computed(() => route.query.agentId as string | undefined)
-const devAgents = computed(() => route.query.agents === '1')
+const devBackOffice = computed(() => route.query.backOffice === '1')
 
 const chatSrc = computed(() => {
   return `${window.location.origin}/agents/_dev/chat`

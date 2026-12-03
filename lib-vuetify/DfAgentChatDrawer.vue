@@ -37,15 +37,10 @@ const props = withDefaults(defineProps<{
   accountId?: string
   src?: string
   chatTitle?: string
-  /** Which agent to talk to: `personal` (the personal assistant, the default) or a configured agent's id. Replaces `systemPrompt`. */
+  /** Which agent to talk to: a personal assistant (`portal-assistant`, the default, or `back-office-assistant` in a back office) or a configured agent's id. Replaces `systemPrompt`. */
   agentId?: string
   /** @deprecated Use `agentId`. Ignored, with a one-time console warning. */
   systemPrompt?: string
-  /**
-   * Back-office: show the agent switcher and the person's conversation history. The back-office host
-   * (data-fair) sets it; portals leave it off and keep the mono-agent assistant.
-   */
-  agents?: boolean
   initConfigKey?: string
   drawerProps?: DrawerProps
 }>(), {
