@@ -368,6 +368,8 @@ const vjsfOptions = computed(() => ({
     apiPath: $apiPath,
     accountType: props.accountType,
     accountId: props.accountId,
+    // the opt-in skills picker lists what this agent's servers publish (…/${context.agentId}/skills)
+    agentId: props.agent.id,
     owner: { type: props.accountType, id: props.accountId }
   },
   fetch: async (url: string, fetchOptions: RequestInit) => {

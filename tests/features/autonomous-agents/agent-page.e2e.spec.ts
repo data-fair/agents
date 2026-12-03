@@ -288,6 +288,22 @@ test.describe('Autonomous agent page', () => {
     expect((await getAgent(agentId)).persona).toBe('You answer at length.')
   })
 
+  test('the tools tab offers the opt-in skills of the agent\'s servers, and a picked one is saved', async ({ page, goToWithAuth }) => {
+    // dev-review-mcp is the dev MCP process over the fixture: skills closures and templates (always), closure-report (opt-in)
+    const agentId = await createAgent({ mcpServers: [{ serverId: 'dev-review-mcp' }] })
+    await goToWithAuth(pageUrl(agentId), 'test_agents_superadmin', asSuperAdmin)
+    await page.getByTestId('autonomous-agent-config-tab-tools').click({ timeout: 20000 })
+    const picker = page.getByRole('combobox', { name: 'Opt-in skills' })
+    await picker.click()
+    const options = page.getByRole('listbox', { name: 'Opt-in skills' }).getByRole('option')
+    await expect(options).toHaveText(['closure-report'], { timeout: 10000 })
+    await options.first().click()
+    await page.keyboard.press('Escape')
+    await saveButton(page).click()
+    await expect(saveButton(page)).toBeHidden({ timeout: 10000 })
+    expect((await getAgent(agentId)).activatedSkills).toEqual(['closure-report'])
+  })
+
   test('a non-admin instructor is told to use the chat panel, and can post to the agent from the chat', async ({ page, goToWithAuth }) => {
     // The capability the cross-account instructor grant exists for, on the same chat every other
     // person uses (the server side: runtime.api.spec.ts).

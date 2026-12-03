@@ -8,7 +8,7 @@
  */
 import { tool, jsonSchema, type Tool } from 'ai'
 import { resolveSkillUri } from './skills-client.ts'
-import { skillEnvelope, type ServerGuide } from './guides.ts'
+import { skillEnvelope, notActivatedMessage, type ServerGuide } from './guides.ts'
 import { wrapToolResult } from '../conversations/operations.ts'
 
 export const READ_SKILL_TOOL_NAME = 'read_skill'
@@ -51,7 +51,23 @@ export const createReadSkillTool = (opts: { guides: ServerGuide[] | (() => Serve
     // a relative path is looked up among the named server's skills, else among the turn's
     if (/^[a-z][a-z0-9+.-]*:/i.test(asked) && !asked.startsWith('skill://')) throw new Error(`a skill URI starts with skill:// (got ${asked})`)
     const scoped = guides.find(g => g.server === named)
-    const uri = resolveSkillUri((scoped ? [scoped] : guides).flatMap(g => g.skills), asked)
+    const pool = scoped ? [scoped] : guides
+    const offered = pool.flatMap(g => g.skills)
+    const withheld = pool.flatMap(g => g.withheld ?? [])
+    // An opt-in skill the agent did not activate is refused by its name, by full URI or by a relative path of its
+    // files (which only its own listing resolves); the read itself checks again (readServerSkill).
+    let uri: string
+    try {
+      uri = resolveSkillUri(offered, asked)
+    } catch (err) {
+      let hidden: string | undefined
+      try { hidden = resolveSkillUri(withheld, asked) } catch {}
+      if (!hidden) throw err
+      uri = hidden
+    }
+    const listedAs = (s: { uri: string, resources?: string[] }) => s.uri === uri || !!s.resources?.includes(uri)
+    const refused = !offered.some(listedAs) && withheld.find(listedAs)
+    if (refused) throw new Error(notActivatedMessage(refused.name))
     const server = resolveServer(guides, named, uri)
     let body: string
     try {

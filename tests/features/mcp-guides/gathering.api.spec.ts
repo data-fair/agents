@@ -106,6 +106,28 @@ test.describe('Server instructions and skills', () => {
     assert.equal(fixture.methodCounts()['skills/get'], 1)
   })
 
+  test('an opt-in skill is offered and read only once the agent activates it', async () => {
+    const agent = await createAgent()
+    await admin.post('/api/test-env/enrol-autonomous-agent', { agentId: agent.id })
+    const off = await runTurn(agent.id, 'call tool read_skill {"server":"dev-public-mcp","uri":"skill://fixture/closure-report/SKILL.md"}')
+    const offPrompt = await systemPromptOf(off.conversationId, off.run.id)
+    assert.match(offPrompt, /dev-public-mcp · closures/)
+    assert.doesNotMatch(offPrompt, /closure-report/)
+    const refused = toolCall(off.assistant, 'read_skill')
+    assert.equal(refused?.state, 'output-error')
+    assert.match(refused.errorText, /skill "closure-report" is opt-in and not activated for this agent/)
+    const file = await runTurn(agent.id, 'call tool read_skill {"uri":"weekly.md"}')
+    assert.match(toolCall(file.assistant, 'read_skill').errorText, /skill "closure-report" is opt-in and not activated/)
+
+    await admin.put(`/api/autonomous-agents/organization/test_agents_org1/${agent.id}`, { title: agent.title, persona: agent.persona, mcpServers: agent.mcpServers, enabled: true, activatedSkills: ['closure-report'] })
+    await admin.post('/api/test-env/enrol-autonomous-agent', { agentId: agent.id })
+    const on = await runTurn(agent.id, 'call tool read_skill {"server":"dev-public-mcp","uri":"skill://fixture/closure-report/SKILL.md"}')
+    assert.match(await systemPromptOf(on.conversationId, on.run.id), /- dev-public-mcp · closure-report — How to write the weekly closure report/)
+    const read = toolCall(on.assistant, 'read_skill')
+    assert.equal(read?.state, 'output-available')
+    assert.match(read.output, /List the closures, then fill the weekly template\./)
+  })
+
   test('read_skill reads a skill\'s attached file by relative path, and its SKILL.md lists the file', async () => {
     const agent = await createAgent()
     await admin.post('/api/test-env/enrol-autonomous-agent', { agentId: agent.id })

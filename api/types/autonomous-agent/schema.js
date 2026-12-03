@@ -269,6 +269,32 @@ export default {
         }
       }
     },
+    // By NAME, never a server's URI: the same skill may be served by another server or under another prefix.
+    // A name no server lists any more is kept (the skills route reports it unavailable), and offers nothing.
+    activatedSkills: {
+      type: 'array',
+      maxItems: 100,
+      uniqueItems: true,
+      title: 'Opt-in skills',
+      'x-i18n-title': { en: 'Opt-in skills', fr: 'Compétences optionnelles' },
+      description: 'Skills its servers publish as opt-in, offered to the agent only when chosen here. The other skills of its servers are always offered.',
+      'x-i18n-description': {
+        en: 'Skills its servers publish as opt-in, offered to the agent only when chosen here. The other skills of its servers are always offered.',
+        fr: "Compétences que ses serveurs publient comme optionnelles, proposées à l'agent seulement si elles sont choisies ici. Les autres compétences de ses serveurs sont toujours proposées."
+      },
+      layout: {
+        comp: 'autocomplete',
+        getItems: {
+          // eslint-disable-next-line no-template-curly-in-string
+          url: '${context.apiPath}/autonomous-agents/${context.accountType}/${context.accountId}/${context.agentId}/skills',
+          itemsResults: 'data.results.filter(item => item.activation === "opt-in")',
+          itemTitle: 'item.name',
+          itemKey: 'item.name',
+          itemValue: 'item.name'
+        }
+      },
+      items: { type: 'string', minLength: 1 }
+    },
     enabled: {
       type: 'boolean',
       default: true,

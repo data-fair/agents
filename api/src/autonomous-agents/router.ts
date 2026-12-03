@@ -13,7 +13,7 @@ import { ownerLogFields } from '../log-fields.ts'
 import { getAccountRole } from '@data-fair/lib-common-types/session/index.js'
 import * as writeReqBody from '#doc/autonomous-agents/autonomous-agent-write-req/index.ts'
 import writeReqSchema from '#doc/autonomous-agents/autonomous-agent-write-req/schema.js'
-import { reqAgent, reqAgentOwner, getMcpServerCatalog, describeAutonomousAgentSession, assertEnrolmentWorks, describeAutonomousAgentTools, forgetAgentSessions, assertMcpServerRefs, deleteAutonomousAgentData } from './service.ts'
+import { reqAgent, reqAgentOwner, getMcpServerCatalog, describeAutonomousAgentSession, assertEnrolmentWorks, describeAutonomousAgentTools, describeAutonomousAgentSkills, forgetAgentSessions, assertMcpServerRefs, deleteAutonomousAgentData } from './service.ts'
 import { nhiIssuerUrl } from '../nhi/operations.ts'
 import { buildNhi, type StoredNhi } from './operations.ts'
 import { abortRunsOfAgent } from '../conversations/live-runs.ts'
@@ -155,6 +155,15 @@ router.get('/:type/:id/:agentId/tools', async (req, res, next) => {
 
     const { results, skipped } = await describeAutonomousAgentTools(autonomousAgent)
     res.json({ results, count: results.length, skipped })
+  } catch (err) { next(err) }
+})
+
+// What its servers publish as skills, with their activation: what the opt-in picker of the tools tab offers.
+router.get('/:type/:id/:agentId/skills', async (req, res, next) => {
+  try {
+    const { agent: autonomousAgent } = await reqAgent(req, 'admin')
+    const { results } = await describeAutonomousAgentSkills(autonomousAgent)
+    res.json({ results, count: results.length })
   } catch (err) { next(err) }
 })
 

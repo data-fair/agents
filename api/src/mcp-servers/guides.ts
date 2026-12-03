@@ -9,10 +9,18 @@
  * be treated as untrusted, never above other context).
  */
 
+import { isPersonalAgentId } from '@agents/shared/agent-audit'
+
 export const SKILLS_EXTENSION = 'io.modelcontextprotocol/skills'
 
-export interface GuideSkill { name: string, description: string, uri: string, tools?: string[], /** The entry's resource URIs other than its SKILL.md: files attached to the skill. */ resources?: string[] }
-export interface ServerGuide { server: string, instructions?: string, skills: GuideSkill[] }
+/**
+ * `metadata.activation` of a skill: `always` (offered to every agent) or `opt-in` (offered only to an agent that
+ * activated it by name). A skill built here without it (the agent's own, the page's) is `always`.
+ */
+export type SkillActivation = 'always' | 'opt-in'
+export interface GuideSkill { name: string, description: string, uri: string, activation?: SkillActivation, tools?: string[], /** The entry's resource URIs other than its SKILL.md: files attached to the skill. */ resources?: string[] }
+/** `withheld`: the opt-in skills the agent did not activate, never shown, only so read_skill refuses them by name. */
+export interface ServerGuide { server: string, instructions?: string, skills: GuideSkill[], withheld?: GuideSkill[] }
 
 /**
  * Bounds, so no server floods the prompt. `skillBody` is TOOL_RESULT_LIMIT's value, restated rather than
@@ -22,6 +30,9 @@ export interface ServerGuide { server: string, instructions?: string, skills: Gu
 export const GUIDE_LIMITS = { instructions: 8000, skills: 50, description: 1024, skillBody: 100_000, attachedFiles: 100 }
 
 const str = (value: unknown): string | undefined => typeof value === 'string' && value.trim() ? value.trim() : undefined
+
+/** Absent is `always`, so a server that never heard of the field loses nothing; any value but `always` is `opt-in`. */
+const activationOf = (value: unknown): SkillActivation => value === undefined || value === null || value === 'always' ? 'always' : 'opt-in'
 
 /** One `skills/list` page's entries as skills; an entry without a name or a `skill://` URI is skipped. */
 export function skillsFromList (result: unknown): GuideSkill[] {
@@ -37,10 +48,32 @@ export function skillsFromList (result: unknown): GuideSkill[] {
     const resources = Array.isArray(rawResources)
       ? rawResources.map(r => str(r?.uri)).filter((u): u is string => !!u && u.startsWith('skill://') && u !== uri)
       : []
-    skills.push({ name, description: str((entry as any)?.frontmatter?.description) ?? '', uri, ...(tools?.length ? { tools } : {}), ...(resources.length ? { resources } : {}) })
+    const activation = activationOf((entry as any)?.frontmatter?.metadata?.activation)
+    skills.push({ name, description: str((entry as any)?.frontmatter?.description) ?? '', uri, activation, ...(tools?.length ? { tools } : {}), ...(resources.length ? { resources } : {}) })
   }
   return skills
 }
+
+/** The skills an agent is offered: every `always` one, and the opt-in ones it activated by name. */
+export function activatedSkills (skills: GuideSkill[], activated: string[]): GuideSkill[] {
+  return skills.filter(s => s.activation !== 'opt-in' || activated.includes(s.name))
+}
+
+/** The opt-in skills an agent activated: a personal assistant activates none (it has no such setting). */
+export const activatedSkillNames = (agent: { id: string, activatedSkills?: string[] }): string[] =>
+  isPersonalAgentId(agent.id) ? [] : agent.activatedSkills ?? []
+
+/** A guide's skills split into the offered ones and the withheld opt-in ones. */
+export const splitByActivation = (skills: GuideSkill[], activated: string[]): { skills: GuideSkill[], withheld: GuideSkill[] } => {
+  const offered = activatedSkills(skills, activated)
+  return { skills: offered, withheld: skills.filter(s => !offered.includes(s)) }
+}
+
+/** The opt-in skill not activated that `uri` (its SKILL.md or one of its files) belongs to, if any. */
+export const withheldSkillOf = (skills: GuideSkill[], activated: string[], uri: string): GuideSkill | undefined =>
+  skills.find(s => (s.uri === uri || s.resources?.includes(uri)) && s.activation === 'opt-in' && !activated.includes(s.name))
+
+export const notActivatedMessage = (name: string) => `skill "${name}" is opt-in and not activated for this agent`
 
 /** Bounded, so no server can flood the prompt: instructions, number of skills, each description. */
 export function boundGuide (guide: ServerGuide): ServerGuide {
@@ -50,7 +83,8 @@ export function boundGuide (guide: ServerGuide): ServerGuide {
   return {
     server: guide.server,
     ...(instructions ? { instructions } : {}),
-    skills: guide.skills.slice(0, GUIDE_LIMITS.skills).map(s => ({ ...s, description: s.description.slice(0, GUIDE_LIMITS.description) }))
+    skills: guide.skills.slice(0, GUIDE_LIMITS.skills).map(s => ({ ...s, description: s.description.slice(0, GUIDE_LIMITS.description) })),
+    ...(guide.withheld?.length ? { withheld: guide.withheld } : {})
   }
 }
 
@@ -80,7 +114,7 @@ export function guideForTools (guide: ServerGuide, serverTools: string[], kept: 
     .map(section => section.trim())
     .filter(Boolean)
     .join('\n\n')
-  return { server: guide.server, ...(instructions ? { instructions } : {}), skills: visibleSkills(guide.skills, kept) }
+  return { server: guide.server, ...(instructions ? { instructions } : {}), skills: visibleSkills(guide.skills, kept), ...(guide.withheld?.length ? { withheld: guide.withheld } : {}) }
 }
 
 const attributeSafe = (value: string): string => value.replace(/[^a-zA-Z0-9._/:-]/g, '') || 'unknown'

@@ -88,3 +88,28 @@ test('a relative path no skill lists is refused, nothing is read', async () => {
   await assert.rejects(run(t, { server: 's', uri: 'nope.json' }), /no listed skill has an attached file nope\.json/)
   assert.equal(read, false)
 })
+
+// An opt-in skill the agent did not activate is withheld from its guide: absent from the index, and refused by name.
+const withheld = [{
+  server: 's',
+  skills: [{ name: 'obs', description: '', uri: 'skill://obs/SKILL.md' }],
+  withheld: [{ name: 'report', description: '', uri: 'skill://report/SKILL.md', activation: 'opt-in' as const, resources: ['skill://report/templates/weekly.md'] }]
+}]
+
+test('an opt-in skill not activated is refused by full URI, with or without the server, and nothing is read', async () => {
+  let read = false
+  const t = createReadSkillTool({ guides: withheld, read: async () => { read = true; return 'body' } })
+  const refused = /skill "report" is opt-in and not activated for this agent/
+  await assert.rejects(run(t, { server: 's', uri: 'skill://report/SKILL.md' }), refused)
+  await assert.rejects(run(t, { uri: 'skill://report/SKILL.md' }), refused)
+  await assert.rejects(run(t, { server: 's', uri: 'skill://report/templates/weekly.md' }), refused)
+  assert.equal(read, false)
+})
+
+test('an opt-in skill not activated is refused by a relative path of its files, and nothing is read', async () => {
+  let read = false
+  const t = createReadSkillTool({ guides: withheld, read: async () => { read = true; return 'body' } })
+  await assert.rejects(run(t, { uri: 'templates/weekly.md' }), /skill "report" is opt-in and not activated for this agent/)
+  await assert.rejects(run(t, { server: 's', uri: 'templates/weekly.md' }), /skill "report" is opt-in and not activated for this agent/)
+  assert.equal(read, false)
+})

@@ -364,8 +364,8 @@ return errors === 0;
 validate25.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 const export3 = validate26;
-const schema33 = {"$id":"export3","$ref":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/web/properties/allowedUrls/items"};
-const schema34 = {"type":"string","minLength":1,"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/web/properties/allowedUrls/items","errorMessage":{}};
+const schema33 = {"$id":"export3","$ref":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/activatedSkills/items"};
+const schema34 = {"type":"string","minLength":1,"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/activatedSkills/items","errorMessage":{}};
 
 function validate26(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 /*# sourceURL="export3" */;
@@ -380,7 +380,7 @@ evaluated0.items = undefined;
 }
 if(typeof data === "string"){
 if(func1(data) < 1){
-const err0 = {instancePath,schemaPath:"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/web/properties/allowedUrls/items/minLength",keyword:"minLength",params:{limit: 1},message:"must NOT have fewer than 1 characters",schema:1,parentSchema:schema34,data};
+const err0 = {instancePath,schemaPath:"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/activatedSkills/items/minLength",keyword:"minLength",params:{limit: 1},message:"must NOT have fewer than 1 characters",schema:1,parentSchema:schema34,data};
 if(vErrors === null){
 vErrors = [err0];
 }
@@ -391,7 +391,7 @@ errors++;
 }
 }
 else {
-const err1 = {instancePath,schemaPath:"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/web/properties/allowedUrls/items/type",keyword:"type",params:{type: "string"},message:"must be string",schema:schema34.type,parentSchema:schema34,data};
+const err1 = {instancePath,schemaPath:"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/activatedSkills/items/type",keyword:"type",params:{type: "string"},message:"must be string",schema:schema34.type,parentSchema:schema34,data};
 if(vErrors === null){
 vErrors = [err1];
 }
@@ -416,14 +416,66 @@ return errors === 0;
 validate26.evaluated = {"dynamicProps":false,"dynamicItems":false};
 
 const export4 = validate27;
-const schema35 = {"$id":"export4","$ref":"https://github.com/data-fair/agents/autonomous-agent/form-tools#"};
-const schema27 = {"$id":"https://github.com/data-fair/agents/autonomous-agent/form-tools","x-exports":["vjsf"],"x-vjsf":{"xI18n":true,"pluginsImports":["@koumoul/vjsf-markdown"]},"x-vjsf-locales":["en","fr"],"type":"object","additionalProperties":false,"required":["mcpServers"],"layout":{"title":null},"properties":{"mcpServers":{"type":"array","default":[],"title":"Serveurs MCP","description":"Choisis parmi les serveurs configurés pour ce déploiement.","layout":{"itemTitle":"item?.serverId || \"\"","listActions":["add","edit","delete"]},"items":{"type":"object","additionalProperties":false,"required":["serverId"],"properties":{"serverId":{"type":"string","title":"Serveur","layout":{"comp":"autocomplete","getItems":{"url":{"type":"js-tpl","expr":"${context.apiPath}/autonomous-agents/${context.accountType}/${context.accountId}/mcp-servers","pure":true,"dataAlias":"value","ref":2},"itemsResults":{"type":"js-eval","expr":"data.results","pure":true,"dataAlias":"body","ref":5},"itemTitle":{"type":"js-eval","expr":"item.name","pure":true,"dataAlias":"item","ref":3},"itemKey":{"type":"js-eval","expr":"item.id","pure":true,"dataAlias":"item","ref":4},"itemValue":{"type":"js-eval","expr":"item.id","pure":true,"dataAlias":"item","ref":4}}},"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/mcpServers/items/properties/serverId","errorMessage":{}},"toolFilter":{"type":"array","title":"Uniquement ces outils","description":"Laissez vide pour exposer tous les outils proposés par ce serveur.","items":{"type":"string","__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/mcpServers/items/properties/toolFilter/items","errorMessage":{}},"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/mcpServers/items/properties/toolFilter","errorMessage":{}}},"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/mcpServers/items","errorMessage":{"required":{"serverId":"information obligatoire"}}},"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/mcpServers","errorMessage":{}},"externalMcpServers":{"type":"array","maxItems":50,"default":[],"title":"Serveurs MCP externes","description":"Serveurs MCP publics que l'agent utilise de façon anonyme — un autre portail de données, sur cette plateforme ou ailleurs. Leurs auteurs écrivent les descriptions que l'agent lit, et ce qu'il leur envoie quitte la plateforme : comme l'accès au web, cela leur permet de fait de donner des instructions à l'agent.","layout":{"itemTitle":"item?.url || \"\"","listActions":["add","edit","delete"]},"items":{"type":"object","additionalProperties":false,"required":["url"],"properties":{"url":{"type":"string","minLength":1,"title":"URL","__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/externalMcpServers/items/properties/url","errorMessage":{}}},"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/externalMcpServers/items","errorMessage":{"required":{"url":"information obligatoire"}}},"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/externalMcpServers","errorMessage":{}},"web":{"type":"object","additionalProperties":false,"required":["enabled"],"title":"Accès au web","description":"Les pages sous les URL autorisées sont lues par l'agent comme du texte, et un texte peut contenir des instructions : leurs auteurs peuvent de fait donner des instructions à cet agent, avec son identité et tous ses outils, et lui faire envoyer des informations à l'extérieur. N'activez cet accès que sur des agents aux capacités d'écriture et d'administration très restreintes.","properties":{"enabled":{"type":"boolean","default":false,"title":"Lire des pages web","description":"L'agent peut lire les pages, flux et plans de site sous les URL autorisées, et demander à un administrateur de l'organisation, dans une conversation, d'en autoriser d'autres.","__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/web/properties/enabled","errorMessage":{}},"allowedUrls":{"type":"array","maxItems":100,"default":[],"title":"URL autorisées","description":"Une adresse peut être lue quand elle commence par l'une de celles-ci : « https://github.com/data-fair » n'autorise que les dépôts de cette organisation, « https://www.data.gouv.fr/ » tout le site. Le robots.txt, les plans de site et la description de recherche d'un site sont lisibles dès que l'une de ses adresses est autorisée.","layout":{"if":"parent.data?.enabled"},"items":{"type":"string","minLength":1,"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/web/properties/allowedUrls/items","errorMessage":{}},"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/web/properties/allowedUrls","errorMessage":{}}},"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/web","errorMessage":{"required":{"enabled":"information obligatoire"}}}},"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#","errorMessage":{"required":{"mcpServers":"information obligatoire"}}};
+const schema35 = {"$id":"export4","$ref":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/web/properties/allowedUrls/items"};
+const schema36 = {"type":"string","minLength":1,"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/web/properties/allowedUrls/items","errorMessage":{}};
 
 function validate27(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 /*# sourceURL="export4" */;
 let vErrors = null;
 let errors = 0;
 const evaluated0 = validate27.evaluated;
+if(evaluated0.dynamicProps){
+evaluated0.props = undefined;
+}
+if(evaluated0.dynamicItems){
+evaluated0.items = undefined;
+}
+if(typeof data === "string"){
+if(func1(data) < 1){
+const err0 = {instancePath,schemaPath:"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/web/properties/allowedUrls/items/minLength",keyword:"minLength",params:{limit: 1},message:"must NOT have fewer than 1 characters",schema:1,parentSchema:schema36,data};
+if(vErrors === null){
+vErrors = [err0];
+}
+else {
+vErrors.push(err0);
+}
+errors++;
+}
+}
+else {
+const err1 = {instancePath,schemaPath:"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/web/properties/allowedUrls/items/type",keyword:"type",params:{type: "string"},message:"must be string",schema:schema36.type,parentSchema:schema36,data};
+if(vErrors === null){
+vErrors = [err1];
+}
+else {
+vErrors.push(err1);
+}
+errors++;
+}
+if(errors > 0){
+const emErrs0 = [];
+for(const err2 of vErrors){
+if(!err2.emUsed){
+emErrs0.push(err2);
+}
+}
+vErrors = emErrs0;
+errors = emErrs0.length;
+}
+validate27.errors = vErrors;
+return errors === 0;
+}
+validate27.evaluated = {"dynamicProps":false,"dynamicItems":false};
+
+const export5 = validate28;
+const schema37 = {"$id":"export5","$ref":"https://github.com/data-fair/agents/autonomous-agent/form-tools#"};
+const schema27 = {"$id":"https://github.com/data-fair/agents/autonomous-agent/form-tools","x-exports":["vjsf"],"x-vjsf":{"xI18n":true,"pluginsImports":["@koumoul/vjsf-markdown"]},"x-vjsf-locales":["en","fr"],"type":"object","additionalProperties":false,"required":["mcpServers"],"layout":{"title":null},"properties":{"mcpServers":{"type":"array","default":[],"title":"Serveurs MCP","description":"Choisis parmi les serveurs configurés pour ce déploiement.","layout":{"itemTitle":"item?.serverId || \"\"","listActions":["add","edit","delete"]},"items":{"type":"object","additionalProperties":false,"required":["serverId"],"properties":{"serverId":{"type":"string","title":"Serveur","layout":{"comp":"autocomplete","getItems":{"url":{"type":"js-tpl","expr":"${context.apiPath}/autonomous-agents/${context.accountType}/${context.accountId}/mcp-servers","pure":true,"dataAlias":"value","ref":2},"itemsResults":{"type":"js-eval","expr":"data.results","pure":true,"dataAlias":"body","ref":5},"itemTitle":{"type":"js-eval","expr":"item.name","pure":true,"dataAlias":"item","ref":3},"itemKey":{"type":"js-eval","expr":"item.id","pure":true,"dataAlias":"item","ref":4},"itemValue":{"type":"js-eval","expr":"item.id","pure":true,"dataAlias":"item","ref":4}}},"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/mcpServers/items/properties/serverId","errorMessage":{}},"toolFilter":{"type":"array","title":"Uniquement ces outils","description":"Laissez vide pour exposer tous les outils proposés par ce serveur.","items":{"type":"string","__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/mcpServers/items/properties/toolFilter/items","errorMessage":{}},"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/mcpServers/items/properties/toolFilter","errorMessage":{}}},"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/mcpServers/items","errorMessage":{"required":{"serverId":"information obligatoire"}}},"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/mcpServers","errorMessage":{}},"externalMcpServers":{"type":"array","maxItems":50,"default":[],"title":"Serveurs MCP externes","description":"Serveurs MCP publics que l'agent utilise de façon anonyme — un autre portail de données, sur cette plateforme ou ailleurs. Leurs auteurs écrivent les descriptions que l'agent lit, et ce qu'il leur envoie quitte la plateforme : comme l'accès au web, cela leur permet de fait de donner des instructions à l'agent.","layout":{"itemTitle":"item?.url || \"\"","listActions":["add","edit","delete"]},"items":{"type":"object","additionalProperties":false,"required":["url"],"properties":{"url":{"type":"string","minLength":1,"title":"URL","__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/externalMcpServers/items/properties/url","errorMessage":{}}},"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/externalMcpServers/items","errorMessage":{"required":{"url":"information obligatoire"}}},"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/externalMcpServers","errorMessage":{}},"activatedSkills":{"type":"array","maxItems":100,"uniqueItems":true,"title":"Compétences optionnelles","description":"Compétences que ses serveurs publient comme optionnelles, proposées à l'agent seulement si elles sont choisies ici. Les autres compétences de ses serveurs sont toujours proposées.","layout":{"comp":"autocomplete","getItems":{"url":{"type":"js-tpl","expr":"${context.apiPath}/autonomous-agents/${context.accountType}/${context.accountId}/${context.agentId}/skills","pure":true,"dataAlias":"value","ref":7},"itemsResults":{"type":"js-eval","expr":"data.results.filter(item => item.activation === \"opt-in\")","pure":true,"dataAlias":"body","ref":8},"itemTitle":{"type":"js-eval","expr":"item.name","pure":true,"dataAlias":"item","ref":3},"itemKey":{"type":"js-eval","expr":"item.name","pure":true,"dataAlias":"item","ref":3},"itemValue":{"type":"js-eval","expr":"item.name","pure":true,"dataAlias":"item","ref":3}}},"items":{"type":"string","minLength":1,"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/activatedSkills/items","errorMessage":{}},"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/activatedSkills","errorMessage":{}},"web":{"type":"object","additionalProperties":false,"required":["enabled"],"title":"Accès au web","description":"Les pages sous les URL autorisées sont lues par l'agent comme du texte, et un texte peut contenir des instructions : leurs auteurs peuvent de fait donner des instructions à cet agent, avec son identité et tous ses outils, et lui faire envoyer des informations à l'extérieur. N'activez cet accès que sur des agents aux capacités d'écriture et d'administration très restreintes.","properties":{"enabled":{"type":"boolean","default":false,"title":"Lire des pages web","description":"L'agent peut lire les pages, flux et plans de site sous les URL autorisées, et demander à un administrateur de l'organisation, dans une conversation, d'en autoriser d'autres.","__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/web/properties/enabled","errorMessage":{}},"allowedUrls":{"type":"array","maxItems":100,"default":[],"title":"URL autorisées","description":"Une adresse peut être lue quand elle commence par l'une de celles-ci : « https://github.com/data-fair » n'autorise que les dépôts de cette organisation, « https://www.data.gouv.fr/ » tout le site. Le robots.txt, les plans de site et la description de recherche d'un site sont lisibles dès que l'une de ses adresses est autorisée.","layout":{"if":"parent.data?.enabled"},"items":{"type":"string","minLength":1,"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/web/properties/allowedUrls/items","errorMessage":{}},"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/web/properties/allowedUrls","errorMessage":{}}},"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/web","errorMessage":{"required":{"enabled":"information obligatoire"}}}},"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#","errorMessage":{"required":{"mcpServers":"information obligatoire"}}};
+
+function validate28(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+/*# sourceURL="export5" */;
+let vErrors = null;
+let errors = 0;
+const evaluated0 = validate28.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -442,7 +494,7 @@ vErrors.push(err0);
 errors++;
 }
 for(const key0 in data){
-if(!(((key0 === "mcpServers") || (key0 === "externalMcpServers")) || (key0 === "web"))){
+if(!((((key0 === "mcpServers") || (key0 === "externalMcpServers")) || (key0 === "activatedSkills")) || (key0 === "web"))){
 const err1 = {instancePath,schemaPath:"https://github.com/data-fair/agents/autonomous-agent/form-tools#/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key0},message:"must NOT have additional properties",schema:false,parentSchema:schema27,data};
 if(vErrors === null){
 vErrors = [err1];
@@ -776,11 +828,11 @@ vErrors = emErrs7;
 errors = emErrs7.length;
 }
 }
-if(data.web !== undefined){
-let data8 = data.web;
-if(data8 && typeof data8 == "object" && !Array.isArray(data8)){
-if(data8.enabled === undefined){
-const err28 = {instancePath:instancePath+"/web",schemaPath:"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/web/required",keyword:"required",params:{missingProperty: "enabled"},message:"must have required property '"+"enabled"+"'",schema:schema27.properties.web.required,parentSchema:schema27.properties.web,data:data8};
+if(data.activatedSkills !== undefined){
+let data8 = data.activatedSkills;
+if(Array.isArray(data8)){
+if(data8.length > 100){
+const err28 = {instancePath:instancePath+"/activatedSkills",schemaPath:"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/activatedSkills/maxItems",keyword:"maxItems",params:{limit: 100},message:"must NOT have more than 100 items",schema:100,parentSchema:schema27.properties.activatedSkills,data:data8};
 if(vErrors === null){
 vErrors = [err28];
 }
@@ -789,9 +841,12 @@ vErrors.push(err28);
 }
 errors++;
 }
-for(const key5 in data8){
-if(!((key5 === "enabled") || (key5 === "allowedUrls"))){
-const err29 = {instancePath:instancePath+"/web",schemaPath:"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/web/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key5},message:"must NOT have additional properties",schema:false,parentSchema:schema27.properties.web,data:data8};
+const len3 = data8.length;
+for(let i3=0; i3<len3; i3++){
+let data9 = data8[i3];
+if(typeof data9 === "string"){
+if(func1(data9) < 1){
+const err29 = {instancePath:instancePath+"/activatedSkills/" + i3,schemaPath:"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/activatedSkills/items/minLength",keyword:"minLength",params:{limit: 1},message:"must NOT have fewer than 1 characters",schema:1,parentSchema:schema27.properties.activatedSkills.items,data:data9};
 if(vErrors === null){
 vErrors = [err29];
 }
@@ -801,10 +856,8 @@ vErrors.push(err29);
 errors++;
 }
 }
-if(data8.enabled !== undefined){
-let data9 = data8.enabled;
-if(typeof data9 !== "boolean"){
-const err30 = {instancePath:instancePath+"/web/enabled",schemaPath:"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/web/properties/enabled/type",keyword:"type",params:{type: "boolean"},message:"must be boolean",schema:schema27.properties.web.properties.enabled.type,parentSchema:schema27.properties.web.properties.enabled,data:data9};
+else {
+const err30 = {instancePath:instancePath+"/activatedSkills/" + i3,schemaPath:"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/activatedSkills/items/type",keyword:"type",params:{type: "string"},message:"must be string",schema:schema27.properties.activatedSkills.items.type,parentSchema:schema27.properties.activatedSkills.items,data:data9};
 if(vErrors === null){
 vErrors = [err30];
 }
@@ -824,11 +877,18 @@ vErrors = emErrs8;
 errors = emErrs8.length;
 }
 }
-if(data8.allowedUrls !== undefined){
-let data10 = data8.allowedUrls;
-if(Array.isArray(data10)){
-if(data10.length > 100){
-const err32 = {instancePath:instancePath+"/web/allowedUrls",schemaPath:"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/web/properties/allowedUrls/maxItems",keyword:"maxItems",params:{limit: 100},message:"must NOT have more than 100 items",schema:100,parentSchema:schema27.properties.web.properties.allowedUrls,data:data10};
+let i4 = data8.length;
+let j0;
+if(i4 > 1){
+const indices0 = {};
+for(;i4--;){
+let item0 = data8[i4];
+if(typeof item0 !== "string"){
+continue;
+}
+if(typeof indices0[item0] == "number"){
+j0 = indices0[item0];
+const err32 = {instancePath:instancePath+"/activatedSkills",schemaPath:"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/activatedSkills/uniqueItems",keyword:"uniqueItems",params:{i: i4, j: j0},message:"must NOT have duplicate items (items ## "+j0+" and "+i4+" are identical)",schema:true,parentSchema:schema27.properties.activatedSkills,data:data8};
 if(vErrors === null){
 vErrors = [err32];
 }
@@ -836,13 +896,14 @@ else {
 vErrors.push(err32);
 }
 errors++;
+break;
 }
-const len3 = data10.length;
-for(let i3=0; i3<len3; i3++){
-let data11 = data10[i3];
-if(typeof data11 === "string"){
-if(func1(data11) < 1){
-const err33 = {instancePath:instancePath+"/web/allowedUrls/" + i3,schemaPath:"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/web/properties/allowedUrls/items/minLength",keyword:"minLength",params:{limit: 1},message:"must NOT have fewer than 1 characters",schema:1,parentSchema:schema27.properties.web.properties.allowedUrls.items,data:data11};
+indices0[item0] = i4;
+}
+}
+}
+else {
+const err33 = {instancePath:instancePath+"/activatedSkills",schemaPath:"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/activatedSkills/type",keyword:"type",params:{type: "array"},message:"must be array",schema:schema27.properties.activatedSkills.type,parentSchema:schema27.properties.activatedSkills,data:data8};
 if(vErrors === null){
 vErrors = [err33];
 }
@@ -851,31 +912,33 @@ vErrors.push(err33);
 }
 errors++;
 }
-}
-else {
-const err34 = {instancePath:instancePath+"/web/allowedUrls/" + i3,schemaPath:"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/web/properties/allowedUrls/items/type",keyword:"type",params:{type: "string"},message:"must be string",schema:schema27.properties.web.properties.allowedUrls.items.type,parentSchema:schema27.properties.web.properties.allowedUrls.items,data:data11};
-if(vErrors === null){
-vErrors = [err34];
-}
-else {
-vErrors.push(err34);
-}
-errors++;
-}
 if(errors > 0){
 const emErrs9 = [];
-for(const err35 of vErrors){
-if(!err35.emUsed){
-emErrs9.push(err35);
+for(const err34 of vErrors){
+if(!err34.emUsed){
+emErrs9.push(err34);
 }
 }
 vErrors = emErrs9;
 errors = emErrs9.length;
 }
 }
+if(data.web !== undefined){
+let data10 = data.web;
+if(data10 && typeof data10 == "object" && !Array.isArray(data10)){
+if(data10.enabled === undefined){
+const err35 = {instancePath:instancePath+"/web",schemaPath:"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/web/required",keyword:"required",params:{missingProperty: "enabled"},message:"must have required property '"+"enabled"+"'",schema:schema27.properties.web.required,parentSchema:schema27.properties.web,data:data10};
+if(vErrors === null){
+vErrors = [err35];
 }
 else {
-const err36 = {instancePath:instancePath+"/web/allowedUrls",schemaPath:"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/web/properties/allowedUrls/type",keyword:"type",params:{type: "array"},message:"must be array",schema:schema27.properties.web.properties.allowedUrls.type,parentSchema:schema27.properties.web.properties.allowedUrls,data:data10};
+vErrors.push(err35);
+}
+errors++;
+}
+for(const key5 in data10){
+if(!((key5 === "enabled") || (key5 === "allowedUrls"))){
+const err36 = {instancePath:instancePath+"/web",schemaPath:"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/web/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key5},message:"must NOT have additional properties",schema:false,parentSchema:schema27.properties.web,data:data10};
 if(vErrors === null){
 vErrors = [err36];
 }
@@ -884,49 +947,49 @@ vErrors.push(err36);
 }
 errors++;
 }
+}
+if(data10.enabled !== undefined){
+let data11 = data10.enabled;
+if(typeof data11 !== "boolean"){
+const err37 = {instancePath:instancePath+"/web/enabled",schemaPath:"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/web/properties/enabled/type",keyword:"type",params:{type: "boolean"},message:"must be boolean",schema:schema27.properties.web.properties.enabled.type,parentSchema:schema27.properties.web.properties.enabled,data:data11};
+if(vErrors === null){
+vErrors = [err37];
+}
+else {
+vErrors.push(err37);
+}
+errors++;
+}
 if(errors > 0){
 const emErrs10 = [];
-for(const err37 of vErrors){
-if(!err37.emUsed){
-emErrs10.push(err37);
+for(const err38 of vErrors){
+if(!err38.emUsed){
+emErrs10.push(err38);
 }
 }
 vErrors = emErrs10;
 errors = emErrs10.length;
 }
 }
-}
-else {
-const err38 = {instancePath:instancePath+"/web",schemaPath:"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/web/type",keyword:"type",params:{type: "object"},message:"must be object",schema:schema27.properties.web.type,parentSchema:schema27.properties.web,data:data8};
+if(data10.allowedUrls !== undefined){
+let data12 = data10.allowedUrls;
+if(Array.isArray(data12)){
+if(data12.length > 100){
+const err39 = {instancePath:instancePath+"/web/allowedUrls",schemaPath:"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/web/properties/allowedUrls/maxItems",keyword:"maxItems",params:{limit: 100},message:"must NOT have more than 100 items",schema:100,parentSchema:schema27.properties.web.properties.allowedUrls,data:data12};
 if(vErrors === null){
-vErrors = [err38];
+vErrors = [err39];
 }
 else {
-vErrors.push(err38);
+vErrors.push(err39);
 }
 errors++;
 }
-if(errors > 0){
-const emErrors2 = {"required":{"enabled":[]}};
-const templates2 = {required:{}};
-let emPropParams2;
-let emParamsErrors2;
-for(const err39 of vErrors){
-if((((((err39.keyword !== "errorMessage") && (!err39.emUsed)) && (err39.instancePath === instancePath+"/web")) && (err39.keyword in emErrors2)) && (err39.schemaPath.indexOf("https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/web") === 0)) && (/^\/[^\/]*$/.test(err39.schemaPath.slice(79)))){
-emPropParams2 = obj0[err39.keyword];
-emParamsErrors2 = emErrors2[err39.keyword][err39.params[emPropParams2]];
-if(emParamsErrors2){
-emParamsErrors2.push(err39);
-err39.emUsed = true;
-}
-}
-}
-for(const key6 in emErrors2){
-for(const keyProp2 in emErrors2[key6]){
-emParamsErrors2 = emErrors2[key6][keyProp2];
-if(emParamsErrors2.length){
-const tmpl2 = templates2[key6] && templates2[key6][keyProp2];
-const err40 = {instancePath:instancePath+"/web",schemaPath:"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/web/errorMessage",keyword:"errorMessage",params:{errors: emParamsErrors2},message:tmpl2 ? tmpl2() : schema27.properties.web.errorMessage[key6][keyProp2],schema:schema27.properties.web.errorMessage,parentSchema:schema27.properties.web,data:data8};
+const len4 = data12.length;
+for(let i5=0; i5<len4; i5++){
+let data13 = data12[i5];
+if(typeof data13 === "string"){
+if(func1(data13) < 1){
+const err40 = {instancePath:instancePath+"/web/allowedUrls/" + i5,schemaPath:"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/web/properties/allowedUrls/items/minLength",keyword:"minLength",params:{limit: 1},message:"must NOT have fewer than 1 characters",schema:1,parentSchema:schema27.properties.web.properties.allowedUrls.items,data:data13};
 if(vErrors === null){
 vErrors = [err40];
 }
@@ -936,11 +999,21 @@ vErrors.push(err40);
 errors++;
 }
 }
+else {
+const err41 = {instancePath:instancePath+"/web/allowedUrls/" + i5,schemaPath:"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/web/properties/allowedUrls/items/type",keyword:"type",params:{type: "string"},message:"must be string",schema:schema27.properties.web.properties.allowedUrls.items.type,parentSchema:schema27.properties.web.properties.allowedUrls.items,data:data13};
+if(vErrors === null){
+vErrors = [err41];
 }
+else {
+vErrors.push(err41);
+}
+errors++;
+}
+if(errors > 0){
 const emErrs11 = [];
-for(const err41 of vErrors){
-if(!err41.emUsed){
-emErrs11.push(err41);
+for(const err42 of vErrors){
+if(!err42.emUsed){
+emErrs11.push(err42);
 }
 }
 vErrors = emErrs11;
@@ -949,12 +1022,86 @@ errors = emErrs11.length;
 }
 }
 else {
-const err42 = {instancePath,schemaPath:"https://github.com/data-fair/agents/autonomous-agent/form-tools#/type",keyword:"type",params:{type: "object"},message:"must be object",schema:schema27.type,parentSchema:schema27,data};
+const err43 = {instancePath:instancePath+"/web/allowedUrls",schemaPath:"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/web/properties/allowedUrls/type",keyword:"type",params:{type: "array"},message:"must be array",schema:schema27.properties.web.properties.allowedUrls.type,parentSchema:schema27.properties.web.properties.allowedUrls,data:data12};
 if(vErrors === null){
-vErrors = [err42];
+vErrors = [err43];
 }
 else {
-vErrors.push(err42);
+vErrors.push(err43);
+}
+errors++;
+}
+if(errors > 0){
+const emErrs12 = [];
+for(const err44 of vErrors){
+if(!err44.emUsed){
+emErrs12.push(err44);
+}
+}
+vErrors = emErrs12;
+errors = emErrs12.length;
+}
+}
+}
+else {
+const err45 = {instancePath:instancePath+"/web",schemaPath:"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/web/type",keyword:"type",params:{type: "object"},message:"must be object",schema:schema27.properties.web.type,parentSchema:schema27.properties.web,data:data10};
+if(vErrors === null){
+vErrors = [err45];
+}
+else {
+vErrors.push(err45);
+}
+errors++;
+}
+if(errors > 0){
+const emErrors2 = {"required":{"enabled":[]}};
+const templates2 = {required:{}};
+let emPropParams2;
+let emParamsErrors2;
+for(const err46 of vErrors){
+if((((((err46.keyword !== "errorMessage") && (!err46.emUsed)) && (err46.instancePath === instancePath+"/web")) && (err46.keyword in emErrors2)) && (err46.schemaPath.indexOf("https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/web") === 0)) && (/^\/[^\/]*$/.test(err46.schemaPath.slice(79)))){
+emPropParams2 = obj0[err46.keyword];
+emParamsErrors2 = emErrors2[err46.keyword][err46.params[emPropParams2]];
+if(emParamsErrors2){
+emParamsErrors2.push(err46);
+err46.emUsed = true;
+}
+}
+}
+for(const key6 in emErrors2){
+for(const keyProp2 in emErrors2[key6]){
+emParamsErrors2 = emErrors2[key6][keyProp2];
+if(emParamsErrors2.length){
+const tmpl2 = templates2[key6] && templates2[key6][keyProp2];
+const err47 = {instancePath:instancePath+"/web",schemaPath:"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/web/errorMessage",keyword:"errorMessage",params:{errors: emParamsErrors2},message:tmpl2 ? tmpl2() : schema27.properties.web.errorMessage[key6][keyProp2],schema:schema27.properties.web.errorMessage,parentSchema:schema27.properties.web,data:data10};
+if(vErrors === null){
+vErrors = [err47];
+}
+else {
+vErrors.push(err47);
+}
+errors++;
+}
+}
+}
+const emErrs13 = [];
+for(const err48 of vErrors){
+if(!err48.emUsed){
+emErrs13.push(err48);
+}
+}
+vErrors = emErrs13;
+errors = emErrs13.length;
+}
+}
+}
+else {
+const err49 = {instancePath,schemaPath:"https://github.com/data-fair/agents/autonomous-agent/form-tools#/type",keyword:"type",params:{type: "object"},message:"must be object",schema:schema27.type,parentSchema:schema27,data};
+if(vErrors === null){
+vErrors = [err49];
+}
+else {
+vErrors.push(err49);
 }
 errors++;
 }
@@ -963,13 +1110,13 @@ const emErrors3 = {"required":{"mcpServers":[]}};
 const templates3 = {required:{}};
 let emPropParams3;
 let emParamsErrors3;
-for(const err43 of vErrors){
-if((((((err43.keyword !== "errorMessage") && (!err43.emUsed)) && (err43.instancePath === instancePath)) && (err43.keyword in emErrors3)) && (err43.schemaPath.indexOf("https://github.com/data-fair/agents/autonomous-agent/form-tools#") === 0)) && (/^\/[^\/]*$/.test(err43.schemaPath.slice(64)))){
-emPropParams3 = obj0[err43.keyword];
-emParamsErrors3 = emErrors3[err43.keyword][err43.params[emPropParams3]];
+for(const err50 of vErrors){
+if((((((err50.keyword !== "errorMessage") && (!err50.emUsed)) && (err50.instancePath === instancePath)) && (err50.keyword in emErrors3)) && (err50.schemaPath.indexOf("https://github.com/data-fair/agents/autonomous-agent/form-tools#") === 0)) && (/^\/[^\/]*$/.test(err50.schemaPath.slice(64)))){
+emPropParams3 = obj0[err50.keyword];
+emParamsErrors3 = emErrors3[err50.keyword][err50.params[emPropParams3]];
 if(emParamsErrors3){
-emParamsErrors3.push(err43);
-err43.emUsed = true;
+emParamsErrors3.push(err50);
+err50.emUsed = true;
 }
 }
 }
@@ -978,30 +1125,30 @@ for(const keyProp3 in emErrors3[key7]){
 emParamsErrors3 = emErrors3[key7][keyProp3];
 if(emParamsErrors3.length){
 const tmpl3 = templates3[key7] && templates3[key7][keyProp3];
-const err44 = {instancePath,schemaPath:"https://github.com/data-fair/agents/autonomous-agent/form-tools#/errorMessage",keyword:"errorMessage",params:{errors: emParamsErrors3},message:tmpl3 ? tmpl3() : schema27.errorMessage[key7][keyProp3],schema:schema27.errorMessage,parentSchema:schema27,data};
+const err51 = {instancePath,schemaPath:"https://github.com/data-fair/agents/autonomous-agent/form-tools#/errorMessage",keyword:"errorMessage",params:{errors: emParamsErrors3},message:tmpl3 ? tmpl3() : schema27.errorMessage[key7][keyProp3],schema:schema27.errorMessage,parentSchema:schema27,data};
 if(vErrors === null){
-vErrors = [err44];
+vErrors = [err51];
 }
 else {
-vErrors.push(err44);
+vErrors.push(err51);
 }
 errors++;
 }
 }
 }
-const emErrs12 = [];
-for(const err45 of vErrors){
-if(!err45.emUsed){
-emErrs12.push(err45);
+const emErrs14 = [];
+for(const err52 of vErrors){
+if(!err52.emUsed){
+emErrs14.push(err52);
 }
 }
-vErrors = emErrs12;
-errors = emErrs12.length;
+vErrors = emErrs14;
+errors = emErrs14.length;
 }
-validate27.errors = vErrors;
+validate28.errors = vErrors;
 return errors === 0;
 }
-validate27.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
+validate28.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 function expression0(data,value,options,context,display,layout,readOnly,summary,validates
 ) {
 return (layout.defaultData)
@@ -1023,7 +1170,13 @@ return (data.results)
 }function expression6(data,item,options,context,display,layout,readOnly,summary,validates
 ) {
 return (item?.url || "")
-}function expression7(data,value,options,context,display,layout,readOnly,summary,validates,rootData,parent
+}function expression7(data,value,options,context,display,layout,readOnly,summary,validates
+) {
+return `${context.apiPath}/autonomous-agents/${context.accountType}/${context.accountId}/${context.agentId}/skills`
+}function expression8(data,body,options,context,display,layout,readOnly,summary,validates
+) {
+return (data.results.filter(item => item.activation === "opt-in"))
+}function expression9(data,value,options,context,display,layout,readOnly,summary,validates,rootData,parent
 ) {
 return (parent.data?.enabled)
 }
@@ -1060,6 +1213,13 @@ const compiledLayout = {
       discriminatorValue: undefined
     },
 
+    "https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/activatedSkills/items": {
+      title: "",
+      root: "https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/activatedSkills/items",
+      refPointer: "https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/activatedSkills/items",
+      discriminatorValue: undefined
+    },
+
     "https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/web/properties/allowedUrls/items": {
       title: "",
       root: "https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/web/properties/allowedUrls/items",
@@ -1079,6 +1239,7 @@ const compiledLayout = {
       propertyKeys: [
         "mcpServers",
         "externalMcpServers",
+        "activatedSkills",
         "web"
       ],
 
@@ -1089,6 +1250,7 @@ const compiledLayout = {
       children: [
         "https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/mcpServers",
         "https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/externalMcpServers",
+        "https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/activatedSkills",
         "https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/web"
       ]
     },
@@ -1218,6 +1380,43 @@ const compiledLayout = {
       }
     },
 
+    "https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/activatedSkills": {
+      title: "Compétences optionnelles",
+      key: "activatedSkills",
+      pointer: "https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/activatedSkills",
+      refPointer: "https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/activatedSkills",
+      pure: true,
+      propertyKeys: [],
+      roPropertyKeys: [],
+      nullable: false,
+      required: false,
+
+      constraints: {
+        maxItems: 100,
+        uniqueItems: true
+      },
+
+      childrenTrees: [
+        "https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/activatedSkills/items"
+      ]
+    },
+
+    "https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/activatedSkills/items": {
+      title: undefined,
+      key: "",
+      pointer: "https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/activatedSkills/items",
+      refPointer: "https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/activatedSkills/items",
+      pure: true,
+      propertyKeys: [],
+      roPropertyKeys: [],
+      nullable: false,
+      required: true,
+
+      constraints: {
+        minLength: 1
+      }
+    },
+
     "https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/web": {
       title: "Accès au web",
       key: "web",
@@ -1293,6 +1492,8 @@ const compiledLayout = {
         key: "mcpServers"
       }, {
         key: "externalMcpServers"
+      }, {
+        key: "activatedSkills"
       }, {
         key: "web"
       }],
@@ -1468,6 +1669,62 @@ const compiledLayout = {
       label: "URL"
     },
 
+    "https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/activatedSkills": {
+      comp: "autocomplete",
+
+      getItems: {
+        url: {
+          type: "js-tpl",
+          expr: "${context.apiPath}/autonomous-agents/${context.accountType}/${context.accountId}/${context.agentId}/skills",
+          pure: true,
+          dataAlias: "value",
+          ref: 7
+        },
+
+        itemsResults: {
+          type: "js-eval",
+          expr: "data.results.filter(item => item.activation === \"opt-in\")",
+          pure: true,
+          dataAlias: "body",
+          ref: 8
+        },
+
+        itemTitle: {
+          type: "js-eval",
+          expr: "item.name",
+          pure: true,
+          dataAlias: "item",
+          ref: 3
+        },
+
+        itemKey: {
+          type: "js-eval",
+          expr: "item.name",
+          pure: true,
+          dataAlias: "item",
+          ref: 3
+        },
+
+        itemValue: {
+          type: "js-eval",
+          expr: "item.name",
+          pure: true,
+          dataAlias: "item",
+          ref: 3
+        }
+      },
+
+      multiple: true,
+      label: "Compétences optionnelles",
+      help: "<p>Compétences que ses serveurs publient comme optionnelles, proposées à l&#39;agent seulement si elles sont choisies ici. Les autres compétences de ses serveurs sont toujours proposées.</p>"
+    },
+
+    "https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/activatedSkills/items": {
+      comp: "text-field",
+      label: "",
+      nullable: true
+    },
+
     "https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/web": {
       comp: "section",
 
@@ -1502,7 +1759,7 @@ const compiledLayout = {
         expr: "parent.data?.enabled",
         pure: false,
         dataAlias: "value",
-        ref: 7
+        ref: 9
       },
 
       comp: "combobox",
@@ -1531,8 +1788,9 @@ const compiledLayout = {
     "https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/mcpServers/items/properties/toolFilter/items": export0,
     "https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/mcpServers/items": export1,
     "https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/externalMcpServers/items": export2,
-    "https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/web/properties/allowedUrls/items": export3,
-    "https://github.com/data-fair/agents/autonomous-agent/form-tools#": export4
+    "https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/activatedSkills/items": export3,
+    "https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/web/properties/allowedUrls/items": export4,
+    "https://github.com/data-fair/agents/autonomous-agent/form-tools#": export5
   },
 
   validationErrors: {},
@@ -1545,7 +1803,9 @@ const compiledLayout = {
     expression4,
     expression5,
     expression6,
-    expression7
+    expression7,
+    expression8,
+    expression9
   ],
 
   locale: "fr",

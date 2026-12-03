@@ -1,8 +1,9 @@
 // tests/features/mcp-guides/guides.unit.spec.ts
 import { test } from 'playwright/test'
 import assert from 'node:assert/strict'
+import { PERSONAL_AGENT_IDS } from '@agents/shared/agent-audit'
 import { resolveSkillUri, readServerSkill } from '../../../api/src/mcp-servers/skills-client.ts'
-import { skillsFromList, boundGuide, visibleSkills, guideForTools, renderGuidesBlock, skillEnvelope, GUIDE_LIMITS } from '../../../api/src/mcp-servers/guides.ts'
+import { skillsFromList, boundGuide, visibleSkills, guideForTools, renderGuidesBlock, skillEnvelope, GUIDE_LIMITS, activatedSkills, activatedSkillNames } from '../../../api/src/mcp-servers/guides.ts'
 
 test.describe('skills/list parsing', () => {
   test('reads name, description, uri and metadata.tools; skips malformed entries', () => {
@@ -16,9 +17,16 @@ test.describe('skills/list parsing', () => {
       ]
     })
     assert.deepEqual(skills, [
-      { name: 'workflow', description: 'How to explore', uri: 'skill://svc/workflow/SKILL.md', tools: ['list_datasets', 'get_schema'] },
-      { name: 'bare', description: 'No tools', uri: 'skill://svc/bare/SKILL.md' }
+      { name: 'workflow', description: 'How to explore', uri: 'skill://svc/workflow/SKILL.md', activation: 'always', tools: ['list_datasets', 'get_schema'] },
+      { name: 'bare', description: 'No tools', uri: 'skill://svc/bare/SKILL.md', activation: 'always' }
     ])
+  })
+  test('reads metadata.activation: absent or "always" is always, any other value is opt-in', () => {
+    const entry = (name: string, metadata?: Record<string, unknown>) => ({ uri: `skill://svc/${name}/SKILL.md`, frontmatter: { name, description: 'd', ...(metadata ? { metadata } : {}) } })
+    const skills = skillsFromList({
+      skills: [entry('none'), entry('tools-only', { tools: 'a' }), entry('always', { activation: 'always' }), entry('opt-in', { activation: 'opt-in' }), entry('typo', { activation: 'optin' }), entry('odd', { activation: true })]
+    })
+    assert.deepEqual(skills.map(s => [s.name, s.activation]), [['none', 'always'], ['tools-only', 'always'], ['always', 'always'], ['opt-in', 'opt-in'], ['typo', 'opt-in'], ['odd', 'opt-in']])
   })
   test('skillsFromList keeps resource URIs', () => {
     const skills = skillsFromList({ skills: [{ uri: 'skill://t/SKILL.md', frontmatter: { name: 't' }, resources: [{ uri: 'skill://t/SKILL.md' }, { uri: 'skill://t/templates/page.json', digest: 'x', size: 3 }, { uri: 'https://x' }, {}] }] })
@@ -52,6 +60,27 @@ test.describe('toolFilter', () => {
   ]
   test('a skill whose every tool was filtered out is hidden; one naming no tools stays', () => {
     assert.deepEqual(visibleSkills(skills, name => name === 't2').map(s => s.name), ['a', 'c'])
+  })
+})
+
+test.describe('opt-in skills', () => {
+  const skills = [
+    { name: 'always-on', description: '', uri: 'skill://s/always-on/SKILL.md', activation: 'always' as const },
+    { name: 'unmarked', description: '', uri: 'skill://s/unmarked/SKILL.md' },
+    { name: 'report', description: '', uri: 'skill://s/report/SKILL.md', activation: 'opt-in' as const },
+    { name: 'design', description: '', uri: 'skill://s/design/SKILL.md', activation: 'opt-in' as const }
+  ]
+  test('every always skill is kept, and the opt-in ones named in the list', () => {
+    assert.deepEqual(activatedSkills(skills, []).map(s => s.name), ['always-on', 'unmarked'])
+    assert.deepEqual(activatedSkills(skills, ['design', 'gone']).map(s => s.name), ['always-on', 'unmarked', 'design'])
+  })
+  test('a configured agent activates its list; a personal assistant activates none, whatever it carries', () => {
+    assert.deepEqual(activatedSkillNames({ id: 'agent1', activatedSkills: ['report'] }), ['report'])
+    assert.deepEqual(activatedSkillNames({ id: 'agent1' }), [])
+    for (const id of PERSONAL_AGENT_IDS) {
+      assert.deepEqual(activatedSkillNames({ id, activatedSkills: ['report'] }), [])
+      assert.deepEqual(activatedSkills(skills, activatedSkillNames({ id })).map(s => s.name), ['always-on', 'unmarked'])
+    }
   })
 })
 
@@ -170,6 +199,21 @@ test.describe('attached files', () => {
     assert.equal(ok, 'content of skill://h/f.json')
     assert.deepEqual(requests, ['skills/get skill://h/SKILL.md'])
     await assert.rejects(readServerSkill(fakeClient([], []), [], 'skill://h/g.json'), /not a file of the skill skill:\/\/h\/SKILL\.md/)
+  })
+  test('an opt-in skill not activated is refused, its SKILL.md and its files, listed or confirmed through skills/get', async () => {
+    const listed = [{ name: 'report', description: '', uri: 'skill://r/SKILL.md', activation: 'opt-in' as const, resources: ['skill://r/tpl.md'] }]
+    const refused = /skill "report" is opt-in and not activated for this agent/
+    await assert.rejects(readServerSkill(fakeClient([], []), listed, 'skill://r/SKILL.md'), refused)
+    await assert.rejects(readServerSkill(fakeClient([], []), listed, 'skill://r/tpl.md', []), refused)
+    assert.equal(await readServerSkill(fakeClient([], []), listed, 'skill://r/tpl.md', ['report']), 'content of skill://r/tpl.md')
+    // unlisted: what skills/get answers says it is opt-in
+    const optInServer = {
+      request: async (r: any) => ({ skill: { uri: 'skill://u/SKILL.md', frontmatter: { name: 'unlisted', metadata: { activation: 'opt-in' } }, resources: [{ uri: 'skill://u/SKILL.md' }, { uri: 'skill://u/f.md' }] } }),
+      readResource: async ({ uri }: any) => ({ contents: [{ uri, text: 'body' }] })
+    } as any
+    await assert.rejects(readServerSkill(optInServer, [], 'skill://u/SKILL.md'), /skill "unlisted" is opt-in/)
+    await assert.rejects(readServerSkill(optInServer, [], 'skill://u/f.md'), /skill "unlisted" is opt-in/)
+    assert.equal(await readServerSkill(optInServer, [], 'skill://u/f.md', ['unlisted']), 'body')
   })
   test('a listed file is read without skills/get', async () => {
     const requests: string[] = []
