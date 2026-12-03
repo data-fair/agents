@@ -1,22 +1,31 @@
 /**
  * The agent page's views, held in its query so that each is deep-linkable through the host's frame.
  */
-export type AgentPageView = 'chat' | 'conversation' | 'conversations' | 'tasks' | 'runs' | 'run' | 'profile' | 'configure'
+export type AgentPageView = 'chat' | 'conversation' | 'conversations' | 'history' | 'history-conversation' |
+  'tasks' | 'runs' | 'run' | 'profile' | 'configure'
 
 type Query = Record<string, unknown>
 
+/** Who is looking: an organization admin, and whether the rollout gate lets them configure. */
+export type AgentPageViewer = { isAdmin: boolean, canConfigure: boolean }
+
 const INSTRUCTOR_VIEWS = ['conversation', 'conversations', 'profile']
-const ADMIN_VIEWS = ['tasks', 'runs', 'run', 'configure']
+const ADMIN_VIEWS = ['history', 'tasks', 'runs', 'run', 'configure']
 
 /**
  * The view the query asks for, as this person may see it: an admin view asked by someone who is not an
- * admin of the agent's organization is the chat, the view everyone who reaches the page has.
+ * admin of the agent's organization is the chat, the view everyone who reaches the page has. The profile
+ * and the configuration are one place seen two ways: whoever can configure gets the configuration, anyone
+ * else the profile.
  */
-export const resolveView = (query: Query, isAdmin: boolean): AgentPageView => {
+export const resolveView = (query: Query, viewer: AgentPageViewer): AgentPageView => {
   const view = query.view
   if (typeof view !== 'string') return 'chat'
-  if (!INSTRUCTOR_VIEWS.includes(view) && !(isAdmin && ADMIN_VIEWS.includes(view))) return 'chat'
+  if (!INSTRUCTOR_VIEWS.includes(view) && !(viewer.isAdmin && ADMIN_VIEWS.includes(view))) return 'chat'
   if (view === 'conversation' && typeof query.conversation !== 'string') return 'chat'
+  if (view === 'history' && typeof query.conversation === 'string') return 'history-conversation'
   if (view === 'run' && typeof query.run !== 'string') return 'runs'
+  if (view === 'profile' && viewer.canConfigure) return 'configure'
+  if (view === 'configure' && !viewer.canConfigure) return 'profile'
   return view as AgentPageView
 }

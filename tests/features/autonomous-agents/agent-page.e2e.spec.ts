@@ -37,8 +37,9 @@ const changesRoute = (page: Page, option: string) =>
 // The Save of the configuration block, in its top bar rather than below the form.
 const saveButton = (page: Page) => page.locator('#autonomous-agent-configuration .v-card').getByRole('button', { name: 'Save' })
 const menuItem = (page: Page, key: string) => page.getByTestId(`agent-menu-${key}`)
-const deleteFromMenu = async (page: Page) => {
-  await menuItem(page, 'delete').click({ timeout: 20000 })
+/** Delete is a configuration act: from the status block at the top of the configuration. */
+const deleteFromConfiguration = async (page: Page) => {
+  await page.getByTestId('autonomous-agent-delete').click({ timeout: 20000 })
   await expect(page.getByRole('dialog')).toContainText('Delete the autonomous agent, its conversations, its tasks and its identity?')
   await page.getByTestId('autonomous-agent-delete-confirm').click()
 }
@@ -97,35 +98,43 @@ test.describe('Autonomous agent page', () => {
     await putMockSettings(admin, 'organization/test_agents_org1')
   })
 
-  test('an instructor sees chat, conversations and profile only', async ({ page, goToWithAuth }) => {
+  test('an instructor sees the chat, their conversations and the profile only', async ({ page, goToWithAuth }) => {
     const agentId = await createEnrolled({ instructors: [{ mode: 'member', type: 'user', id: 'test_agents_org1_user' }] })
     await admin.post(`${agentBase(agentId)}/tasks`, { title: 'Morning digest', prompt: 'hello', scheduling: [daily] })
     const breadcrumbs = watchBreadcrumbs(page)
     await goToWithAuth(pageUrl(agentId), 'test_agents_org1_user', asOrgUser)
 
-    // chat first, in the main area
+    // chat first, in the main area, the agent named by the chat header alone
     await expect(page.getByTestId('agent-chat-input')).toBeVisible({ timeout: 20000 })
-    await expect(page.getByTestId('agent-page-header')).toContainText('Page agent')
+    await expect(page.getByTestId('agent-chat-title')).toHaveText('Page agent')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(0)
     // the agents list of the host is for admins: no link to it
     await expect.poll(() => breadcrumbs.at(-1)).toEqual([{ text: 'Agents' }, { text: 'Page agent' }])
-    await expect(page.getByTestId('agent-page-header').locator('.v-avatar')).toBeVisible()
     for (const key of ['new', 'conversations', 'profile']) await expect(menuItem(page, key)).toBeVisible()
-    for (const key of ['tasks', 'runs', 'configure', 'delete']) await expect(menuItem(page, key)).toHaveCount(0)
-    await expect(page.getByTestId('autonomous-agent-enabled')).toHaveCount(0)
+    for (const key of ['admin', 'tasks', 'runs', 'history', 'configure']) await expect(menuItem(page, key)).toHaveCount(0)
+    // no admin's tools in the chat: no technical details, no state chips; no thread controls on the page
+    for (const id of ['agent-chat-debug', 'agent-chat-state-disabled', 'agent-chat-state-no-identity', 'agent-chat-history', 'agent-chat-reset']) {
+      await expect(page.getByTestId(id)).toHaveCount(0)
+    }
 
     // the profile says what the agent is for, its planned tasks in plain words
     await menuItem(page, 'profile').click()
     await expect(page).toHaveURL(/view=profile/)
     const profile = page.getByTestId('agent-profile')
+    await expect(profile.getByRole('heading', { level: 1 })).toHaveText('Profile')
     await expect(profile).toContainText('You answer briefly.')
     await expect(profile).toContainText('Morning digest')
     await expect(profile).toContainText(describeScheduling([daily as any], 'en'))
+    await expect(page.getByTestId('autonomous-agents-gated')).toHaveCount(0)
 
     // their own conversations, not the organization's
     await menuItem(page, 'conversations').click()
     await expect(page).toHaveURL(/view=conversations/)
-    await expect(page.getByTestId('agent-conversations')).toBeVisible()
-    await expect(page.getByTestId('agent-conversations-review')).toHaveCount(0)
+    await expect(page.getByTestId('agent-conversations')).toContainText('Your conversations with this agent.')
+    await expect(page.getByTestId('agent-conversations-empty')).toContainText('No conversation with this agent yet.')
+    await page.getByTestId('agent-conversations-empty').getByRole('link').click()
+    await expect(page.getByTestId('agent-chat-input')).toBeVisible()
+    await expect(page).not.toHaveURL(/view=/)
 
     // an admin view asked by url falls back to the chat
     await goToWithAuth(configureUrl(agentId), 'test_agents_org1_user', asOrgUser)
@@ -133,18 +142,24 @@ test.describe('Autonomous agent page', () => {
     await expect(page.getByRole('textbox', { name: 'Name' })).toHaveCount(0)
   })
 
-  test('an admin sees every item and configures in place', async ({ page, goToWithAuth }) => {
+  test('an admin who can configure has the configuration in place of the profile', async ({ page, goToWithAuth }) => {
     const agentId = await createEnrolled()
     const breadcrumbs = watchBreadcrumbs(page)
     await goToWithAuth(pageUrl(agentId), 'test_agents_superadmin', asSuperAdmin)
-    for (const key of ['new', 'conversations', 'tasks', 'runs', 'profile', 'configure', 'delete']) {
+    for (const key of ['new', 'conversations', 'admin', 'tasks', 'runs', 'history', 'configure']) {
       await expect(menuItem(page, key)).toBeVisible({ timeout: 20000 })
     }
+    await expect(menuItem(page, 'profile')).toHaveCount(0)
     await expect.poll(() => breadcrumbs.at(-1)).toEqual([{ text: 'Agents', to: '/agents-activity' }, { text: 'Page agent' }])
-    await expect(page.getByTestId('autonomous-agent-enabled')).toBeVisible()
+    // the gear of the chat is the technical details, for admins
+    await expect(page.getByTestId('agent-chat-debug')).toHaveAttribute('title', 'Technical details')
+    // an enrolled, enabled agent: nothing to say about its state
+    await expect(page.getByTestId('agent-chat-state-disabled')).toHaveCount(0)
+    await expect(page.getByTestId('agent-chat-state-no-identity')).toHaveCount(0)
 
     await menuItem(page, 'configure').click()
     await expect(page).toHaveURL(/view=configure/)
+    await expect(page.getByRole('heading', { level: 1, name: 'Configuration' })).toBeVisible()
     const persona = page.getByRole('textbox', { name: 'Persona' })
     await expect(persona).toHaveValue('You answer briefly.', { timeout: 20000 })
     await persona.fill('You answer at length.')
@@ -161,15 +176,66 @@ test.describe('Autonomous agent page', () => {
     await expect(page).toHaveURL(/view=tasks/)
     await menuItem(page, 'configure').click()
     await expect(persona).toHaveValue('An unsaved edit.')
+
+    // the profile asked by url is the configuration, for whoever can configure
+    await goToWithAuth(pageUrl(agentId, '?view=profile'), 'test_agents_superadmin', asSuperAdmin)
+    await expect(page.getByRole('textbox', { name: 'Persona' })).toHaveValue('You answer at length.', { timeout: 20000 })
+    await expect(page.getByTestId('agent-profile')).toHaveCount(0)
+  })
+
+  test('an admin held back by the rollout gate reads the profile and the tasks', async ({ page, goToWithAuth }) => {
+    // The dev config keeps the rollout gate on: an org admin outside admin mode cannot write.
+    const agentId = await createEnrolled()
+    await admin.post(`${agentBase(agentId)}/tasks`, { title: 'Morning digest', prompt: 'hello', scheduling: [daily] })
+    await goToWithAuth(pageUrl(agentId), 'test_agents_org1_admin', asOrgUser)
+    for (const key of ['new', 'conversations', 'profile', 'admin', 'tasks', 'runs', 'history']) {
+      await expect(menuItem(page, key)).toBeVisible({ timeout: 20000 })
+    }
+    await expect(menuItem(page, 'configure')).toHaveCount(0)
+
+    await menuItem(page, 'profile').click()
+    await expect(page.getByTestId('autonomous-agents-gated')).toBeVisible()
+    await expect(page.getByTestId('agent-profile')).toContainText('You answer briefly.')
+    // the configuration asked by url is the profile
+    await goToWithAuth(configureUrl(agentId), 'test_agents_org1_admin', asOrgUser)
+    await expect(page.getByTestId('agent-profile')).toBeVisible({ timeout: 20000 })
+    await expect(page.getByRole('textbox', { name: 'Persona' })).toHaveCount(0)
+
+    // the tasks, read-only: no write the API would refuse
+    await menuItem(page, 'tasks').click()
+    await expect(page.getByTestId('agent-task')).toHaveCount(1, { timeout: 20000 })
+    await expect(page.getByTestId('agent-task-new')).toHaveCount(0)
+    await expect(page.getByTestId('agent-task').getByRole('switch')).toHaveCount(0)
+    await expect(page.getByTestId('agent-task-run-now')).toHaveCount(0)
+    await page.getByTestId('agent-task-actions').click()
+    await expect(page.getByTestId('agent-task-notifications')).toBeVisible()
+    for (const id of ['agent-task-edit', 'agent-task-trigger', 'agent-task-delete']) await expect(page.getByTestId(id)).toHaveCount(0)
+  })
+
+  test('the chat says what stops the agent, to its admins', async ({ page, goToWithAuth }) => {
+    const agentId = await createAgent({ enabled: false })
+    await goToWithAuth(pageUrl(agentId), 'test_agents_superadmin', asSuperAdmin)
+    await expect(page.getByTestId('agent-chat-state-disabled')).toHaveText('Disabled', { timeout: 20000 })
+    await expect(page.getByTestId('agent-chat-state-no-identity')).toHaveText('No identity')
   })
 
   test('the chat talks to the agent', async ({ page, goToWithAuth }) => {
     const agentId = await createEnrolled({ instructors: [{ mode: 'member', type: 'user', id: 'test_agents_org1_user' }] })
     await goToWithAuth(pageUrl(agentId), 'test_agents_org1_user', asOrgUser)
+    // an empty conversation states, under its welcome, that it is not private
+    await expect(page.getByTestId('agent-chat-audited-intro')).toContainText('Conversations with this agent are not private.', { timeout: 20000 })
+    await expect(page.getByTestId('agent-chat-audited-intro').getByTestId('agent-chat-memory')).toHaveText('See its memory')
+    await expect(page.getByTestId('agent-chat-audited-notice')).toHaveCount(0)
     await sendMessage(page, 'hello')
     await expect(page.getByTestId('agent-chat-transcript')).toContainText('world', { timeout: 15000 })
     await expect(page).toHaveURL(/view=conversation&conversation=[^&]+/)
     const conversationId = new URL(page.url()).searchParams.get('conversation')
+    // once it has messages, a caption under the composer recalls it
+    await expect(page.getByTestId('agent-chat-audited-intro')).toHaveCount(0)
+    await expect(page.getByTestId('agent-chat-audited-notice')).toContainText('Conversation not private')
+    await page.getByTestId('agent-chat-audited-details').click()
+    await expect(page.getByText('Administrators of the organization can review them')).toBeVisible()
+    await page.keyboard.press('Escape')
 
     // listed in their conversations, and opened from there
     await menuItem(page, 'new').click()
@@ -183,25 +249,165 @@ test.describe('Autonomous agent page', () => {
     await expect(page.getByTestId('agent-chat-transcript')).toContainText('world', { timeout: 15000 })
   })
 
-  test('a bare chat view opens the person\'s most recent thread', async ({ page, goToWithAuth }) => {
+  test('the bare page is a new conversation, even for a person who has threads', async ({ page, goToWithAuth }) => {
     const agentId = await createEnrolled({ instructors: [{ mode: 'member', type: 'user', id: 'test_agents_org1_user' }] })
     const orgUser = await axiosAuth('test_agents_org1_user', asOrgUser)
     await turnOverSocket(orgUser, { agentId }, 'hello')
-    // a moment apart, so the second is the most recent
-    await new Promise(resolve => setTimeout(resolve, 50))
-    const newer = await turnOverSocket(orgUser, { agentId }, 'hello again')
 
-    // a fresh tab (a dashboard link): no thread of its own, so the person's most recent one
+    // a dashboard link: a new conversation, the earlier ones in Conversations
     await goToWithAuth(pageUrl(agentId), 'test_agents_org1_user', asOrgUser)
-    await expect(page).toHaveURL(new RegExp(`view=conversation&conversation=${newer.conversationId}`), { timeout: 20000 })
-    await expect(page.locator('.agent-chat__user-bubble').last()).toHaveText('hello again', { timeout: 15000 })
-
-    // "New conversation" starts a new one, rather than going back to the most recent
-    await menuItem(page, 'new').click()
-    await expect(page).not.toHaveURL(/conversation=/)
-    await expect(page.locator('.agent-chat__user-bubble')).toHaveCount(0)
+    await expect(page.getByTestId('agent-chat-input')).toBeVisible({ timeout: 20000 })
     await page.waitForTimeout(1000)
     await expect(page).not.toHaveURL(/conversation=/)
+    await expect(page.locator('.agent-chat__user-bubble')).toHaveCount(0)
+
+    // the same tab, after a conversation of its own: its bare url is still a new one
+    await sendMessage(page, 'hello again')
+    await expect(page).toHaveURL(/view=conversation&conversation=[^&]+/, { timeout: 15000 })
+    await page.goto(pageUrl(agentId))
+    await expect(page.getByTestId('agent-chat-input')).toBeVisible({ timeout: 20000 })
+    await page.waitForTimeout(1000)
+    await expect(page).not.toHaveURL(/conversation=/)
+    await expect(page.locator('.agent-chat__user-bubble')).toHaveCount(0)
+  })
+
+  test('the conversations view lists one\'s own threads only, the organization\'s are in the history', async ({ page, goToWithAuth }) => {
+    const agentId = await createEnrolled({ instructors: [{ mode: 'member', type: 'user', id: 'test_agents_org1_user' }] })
+    const orgUser = await axiosAuth('test_agents_org1_user', asOrgUser)
+    const theirs = await turnOverSocket(orgUser, { agentId }, 'a member asks')
+
+    await goToWithAuth(pageUrl(agentId, '?view=conversations'), 'test_agents_superadmin', asSuperAdmin)
+    await expect(page.getByTestId('agent-conversations-empty')).toBeVisible({ timeout: 20000 })
+    await expect(page.getByTestId('agent-conversation')).toHaveCount(0)
+
+    await menuItem(page, 'history').click()
+    await expect(page).toHaveURL(/view=history/)
+    const history = page.getByTestId('agent-history')
+    await expect(history.getByRole('heading', { level: 1 })).toHaveText('Conversation history')
+    await expect(history).toContainText('read-only, according to their consent')
+    const row = history.getByTestId('review-row')
+    await expect(row).toHaveCount(1, { timeout: 20000 })
+    // opened in the agent's page, in the review component, not on the account's review page
+    await row.click()
+    await expect.poll(() => {
+      const url = new URL(page.url())
+      return [url.pathname.endsWith(`/agents/${agentId}`), url.searchParams.get('view'), url.searchParams.get('conversation')]
+    }).toEqual([true, 'history', theirs.conversationId])
+    const opened = page.getByTestId('agent-history-conversation')
+    await expect(opened.getByTestId('review-participants')).toContainText('Org1 User', { timeout: 20000 })
+    await expect(opened).toContainText('a member asks')
+    await expect(menuItem(page, 'history')).toHaveClass(/v-list-item--active/)
+  })
+
+  test('the status block of the configuration: identity, switch and delete', async ({ page, goToWithAuth }) => {
+    const enrolled = await createEnrolled()
+    await goToWithAuth(configureUrl(enrolled), 'test_agents_superadmin', asSuperAdmin)
+    const status = page.getByTestId('autonomous-agent-status')
+    await expect(status.getByTestId('autonomous-agent-identity')).toContainText('Acts as its own identity', { timeout: 20000 })
+    await expect(status.getByTestId('autonomous-agent-enrol')).toHaveCount(0)
+    const enabled = status.getByTestId('autonomous-agent-enabled').getByRole('checkbox')
+    await enabled.click()
+    await expect.poll(async () => (await getAgent(enrolled)).enabled, { timeout: 10000 }).toBe(false)
+    await expect(status.getByTestId('autonomous-agent-delete')).toBeVisible()
+
+    const unenrolled = await createAgent()
+    await goToWithAuth(configureUrl(unenrolled), 'test_agents_superadmin', asSuperAdmin)
+    await expect(page.getByTestId('autonomous-agent-status').getByTestId('autonomous-agent-enrol')).toHaveText('Create the identity', { timeout: 20000 })
+  })
+
+  test('the tasks list says each task\'s last outcome and links to its runs', async ({ page, goToWithAuth }) => {
+    const agentId = await createEnrolled()
+    await seedFollowUp(agentId)
+    const other = (await admin.post(`${agentBase(agentId)}/tasks`, { title: 'Never run', prompt: 'hello', scheduling: [daily] })).data
+    await goToWithAuth(pageUrl(agentId, '?view=tasks'), 'test_agents_superadmin', asSuperAdmin)
+    const weekly = page.getByTestId('agent-task').filter({ hasText: 'Weekly check' })
+    await expect(weekly.getByTestId('agent-run-outcome')).toHaveText('To follow up', { timeout: 20000 })
+    await expect(page.getByTestId('agent-task').filter({ hasText: 'Never run' })).toContainText('Never ran yet')
+
+    // its runs, filtered on it
+    await weekly.getByTestId('agent-task-runs').click()
+    await expect(page).toHaveURL(/view=runs/)
+    await expect(page).toHaveURL(/task=/)
+    await expect(page.getByTestId('agent-run')).toHaveCount(1)
+    await expect(page.getByTestId('agent-runs-task-filter')).toContainText('Weekly check')
+    // the other task's runs: none
+    await goToWithAuth(pageUrl(agentId, `?view=runs&task=${other.id}`), 'test_agents_superadmin', asSuperAdmin)
+    await expect(page.getByTestId('agent-runs-empty')).toHaveText('No run matches these filters.', { timeout: 20000 })
+  })
+
+  test('the runs view shows its filters only once the agent has runs', async ({ page, goToWithAuth }) => {
+    const agentId = await createEnrolled()
+    await goToWithAuth(pageUrl(agentId, '?view=runs'), 'test_agents_superadmin', asSuperAdmin)
+    await expect(page.getByTestId('agent-runs-empty')).toHaveText('No task run yet.', { timeout: 20000 })
+    await expect(page.getByTestId('agent-runs-follow-up-filter')).toHaveCount(0)
+  })
+
+  test('an outsider is refused, not told of an outage', async ({ page, goToWithAuth }) => {
+    const agentId = await createEnrolled()
+    // the host frames the agent's page on the viewer's own account: a personal account cannot own an agent
+    await goToWithAuth(`/agents/user/test_agents_standalone/agents/${agentId}`, 'test_agents_standalone')
+    await expect(page.getByTestId('autonomous-agent-unavailable')).toHaveText('You do not have access to this agent.', { timeout: 20000 })
+    // a member of another organization, on the agent's own account
+    await goToWithAuth(pageUrl(agentId), 'test_agents_org2_user', { org: 'test_agents_org2' })
+    await expect(page.getByTestId('autonomous-agent-unavailable')).toHaveText('You do not have access to this agent.', { timeout: 20000 })
+  })
+
+  test('the host\'s crumbs follow the view', async ({ page, goToWithAuth }) => {
+    const agentId = await createEnrolled({ instructors: [{ mode: 'member', type: 'user', id: 'test_agents_org1_user' }] })
+    const runId = await seedFollowUp(agentId)
+    const orgUser = await axiosAuth('test_agents_org1_user', asOrgUser)
+    const theirs = await turnOverSocket(orgUser, { agentId }, 'a member asks')
+    const mine = await turnOverSocket(admin, { agentId }, 'hello')
+
+    // A fake host: a page of the same site that frames the agent's page and records the crumbs it posts.
+    await goToWithAuth('/agents/', 'test_agents_superadmin', asSuperAdmin)
+    const host = async (query: string) => {
+      await page.evaluate((src) => {
+        (window as any).crumbs = []
+        window.onmessage = (event) => { if (event.data?.breadcrumbs) (window as any).crumbs.push(event.data.breadcrumbs) }
+        document.body.innerHTML = `<iframe src="${src}" style="width: 1200px; height: 800px"></iframe>`
+      }, pageUrl(agentId, query))
+    }
+    const lastCrumbs = () => page.evaluate(() => (window as any).crumbs.at(-1))
+    const base = `/agents-activity/agents/${agentId}`
+    const agents = { text: 'Agents', to: '/agents-activity' }
+    const agent = { text: 'Page agent', to: base }
+
+    await host('')
+    await expect.poll(lastCrumbs, { timeout: 20000 }).toEqual([agents, { text: 'Page agent' }])
+
+    // a resumed conversation: under Conversations, by its title or its date
+    await host(`?view=conversation&conversation=${mine.conversationId}`)
+    await expect.poll(async () => (await lastCrumbs())?.slice(0, 3), { timeout: 20000 })
+      .toEqual([agents, agent, { text: 'Conversations', to: `${base}?view=conversations` }])
+    await expect.poll(async () => (await lastCrumbs())?.length).toBe(4)
+
+    for (const [query, text] of [['conversations', 'Conversations'], ['history', 'Conversation history'], ['tasks', 'Planned tasks'], ['runs', 'Runs'], ['configure', 'Configuration']]) {
+      await host(`?view=${query}`)
+      await expect.poll(lastCrumbs, { timeout: 20000 }).toEqual([agents, agent, { text }])
+    }
+
+    // an organization's conversation: under the history
+    await host(`?view=history&conversation=${theirs.conversationId}`)
+    await expect.poll(async () => (await lastCrumbs())?.slice(0, 3), { timeout: 20000 })
+      .toEqual([agents, agent, { text: 'Conversation history', to: `${base}?view=history` }])
+    await expect.poll(async () => (await lastCrumbs())?.length).toBe(4)
+
+    // a run: under Runs, by its task and date
+    await host(`?view=run&run=${runId}`)
+    await expect.poll(async () => (await lastCrumbs())?.slice(0, 3), { timeout: 20000 })
+      .toEqual([agents, agent, { text: 'Runs', to: `${base}?view=runs` }])
+    await expect.poll(async () => (await lastCrumbs())?.[3]?.text, { timeout: 20000 }).toMatch(/^Weekly check, /)
+
+    // a navigation inside the frame posts the new view's crumbs
+    await host('?view=tasks')
+    await page.frameLocator('iframe').getByTestId('agent-task-runs').click({ timeout: 20000 })
+    await expect.poll(lastCrumbs, { timeout: 20000 }).toEqual([agents, agent, { text: 'Runs' }])
+
+    // a person who is not an admin: Agents is no link
+    await goToWithAuth('/agents/', 'test_agents_org1_user', asOrgUser)
+    await host('?view=profile')
+    await expect.poll(lastCrumbs, { timeout: 20000 }).toEqual([{ text: 'Agents' }, agent, { text: 'Profile' }])
   })
 
   test('continue a run', async ({ page, goToWithAuth }) => {
@@ -211,20 +417,34 @@ test.describe('Autonomous agent page', () => {
     await expect(page.getByTestId('agent-menu-runs-badge')).toHaveText('1', { timeout: 20000 })
     const row = page.getByTestId('agent-run')
     await expect(row.getByTestId('agent-run-follow-up')).toBeVisible()
+    await expect(row.getByTestId('agent-run-outcome')).toHaveText('To follow up')
     await row.click()
     await expectRunView(page, agentId, runId)
+    // one title, the task's; no back button (the crumbs lead back)
+    const view = page.getByTestId('task-run-view')
+    await expect(view.getByRole('heading', { level: 1 })).toHaveText('Weekly check', { timeout: 20000 })
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
+    await expect(view.getByRole('link', { name: /Back/ })).toHaveCount(0)
+    await expect(page.getByTestId('agent-run-dismiss')).toHaveText('Mark as handled')
+    // the task's own prompt under its title, not the model's English framing
+    await expect(view.locator('.agent-chat__user-bubble')).toContainText('Planned task “Weekly check”')
+    await expect(view.locator('.agent-chat__user-bubble')).toContainText('check the datasets')
+    await expect(view.locator('.agent-chat__user-bubble')).not.toContainText('Planned task "')
 
     await page.getByTestId('agent-run-continue').click()
     await expect(page).toHaveURL(/view=conversation&conversation=[^&]+/, { timeout: 10000 })
     await expect(page.getByTestId('agent-chat-transcript')).toContainText('Two datasets are stale.', { timeout: 15000 })
+    await expect(page.locator('.agent-chat__user-bubble').first()).toContainText('Planned task “Weekly check”')
     const continued = page.getByTestId('agent-continued-from')
+    // continuing closed the follow-up, and the line says so
     await expect(continued).toContainText('Continued from the run of Weekly check')
+    await expect(continued).toContainText('now marked as handled.')
     await expect(page.getByTestId('agent-menu-runs-badge')).toHaveCount(0)
 
     // back to the run, which says it was continued and lists the conversation
     await continued.getByRole('link').click()
     await expectRunView(page, agentId, runId)
-    await expect(page.getByTestId('agent-run-handled')).toContainText('Continued by Test Superadmin')
+    await expect(page.getByTestId('agent-run-handled')).toContainText('Handled by Test Superadmin on')
     await expect(page.getByTestId('agent-run-dismiss')).toHaveCount(0)
     await expect(page.getByTestId('agent-run-conversation')).toHaveCount(1)
     // still continuable: the person's own thread again
@@ -242,6 +462,9 @@ test.describe('Autonomous agent page', () => {
     await page.getByTestId('agent-run-continue').click()
     await expect(page).toHaveURL(/view=conversation&conversation=[^&]+/, { timeout: 10000 })
     await expect(page.getByTestId('agent-chat-transcript')).toContainText('Two datasets are stale.', { timeout: 15000 })
+    // nothing was to follow up: the line says only where the conversation comes from
+    await expect(page.getByTestId('agent-continued-from')).toContainText('Continued from the run of Weekly check')
+    await expect(page.getByTestId('agent-continued-from')).not.toContainText('handled')
     expect((await admin.get(`${agentBase(agentId)}/runs/${runId}`)).data.handled).toBeUndefined()
   })
 
@@ -251,7 +474,7 @@ test.describe('Autonomous agent page', () => {
     await goToWithAuth(pageUrl(agentId, `?view=run&run=${runId}`), 'test_agents_superadmin', asSuperAdmin)
     await expect(page.getByTestId('agent-menu-runs-badge')).toHaveText('1', { timeout: 20000 })
     await page.getByTestId('agent-run-dismiss').click()
-    await expect(page.getByTestId('agent-run-handled')).toContainText('Dismissed by Test Superadmin', { timeout: 10000 })
+    await expect(page.getByTestId('agent-run-handled')).toContainText('Marked as handled by Test Superadmin on', { timeout: 10000 })
     await expect(page.getByTestId('agent-menu-runs-badge')).toHaveCount(0)
     await expect(page.getByTestId('agent-run-dismiss')).toHaveCount(0)
     expect((await admin.get(`${agentBase(agentId)}/runs/${runId}`)).data.handled.how).toBe('dismissed')
@@ -278,7 +501,7 @@ test.describe('Autonomous agent page', () => {
   test('a person who may not instruct gets the 403 notice', async ({ page, goToWithAuth }) => {
     const agentId = await createEnrolled()
     await goToWithAuth(pageUrl(agentId), 'test_agents_org1_contrib', asOrgUser)
-    await expect(page.getByTestId('autonomous-agent-unavailable')).toContainText('not allowed', { timeout: 20000 })
+    await expect(page.getByTestId('autonomous-agent-unavailable')).toHaveText('You do not have access to this agent.', { timeout: 20000 })
     await expect(page.getByTestId('agent-chat-input')).toHaveCount(0)
   })
 
@@ -288,7 +511,7 @@ test.describe('Autonomous agent page', () => {
     await page.getByTestId('autonomous-agent-list').getByRole('link', { name: /Page agent/ }).click({ timeout: 20000 })
 
     await expect(page).toHaveURL(new RegExp(`/agents/organization/test_agents_org1/agents/${agentId}`))
-    await expect(page.getByTestId('agent-page-header')).toContainText('Page agent', { timeout: 20000 })
+    await expect(page.getByTestId('agent-chat-title')).toHaveText('Page agent', { timeout: 20000 })
   })
 
   test('the page opens pre-filled, and an edited persona is saved and survives a reload', { tag: '@smoke' }, async ({ page, goToWithAuth }) => {
@@ -354,15 +577,15 @@ test.describe('Autonomous agent page', () => {
 
   test('deleting an autonomous agent', async ({ page, goToWithAuth }) => {
     const agentId = await createAgent()
-    await goToWithAuth(pageUrl(agentId), 'test_agents_superadmin', asSuperAdmin)
-    await deleteFromMenu(page)
+    await goToWithAuth(configureUrl(agentId), 'test_agents_superadmin', asSuperAdmin)
+    await deleteFromConfiguration(page)
     await expect(page).toHaveURL(/\/agents\/organization\/test_agents_org1$/, { timeout: 20000 })
     await expect(admin.get(agentBase(agentId))).rejects.toMatchObject({ status: 404 })
   })
 
   test('deleting an autonomous agent whose identity the directory refuses to delete', async ({ page, goToWithAuth }) => {
     const agentId = await createEnrolled()
-    await goToWithAuth(pageUrl(agentId), 'test_agents_superadmin', asSuperAdmin)
+    await goToWithAuth(configureUrl(agentId), 'test_agents_superadmin', asSuperAdmin)
     // The DELETE must actually reach the directory, which (file storage in dev) refuses it — and only
     // after the agent's own DELETE.
     const order: string[] = []
@@ -374,7 +597,7 @@ test.describe('Autonomous agent page', () => {
     })
     const removal = page.waitForRequest(req => req.method() === 'DELETE' &&
       new URL(req.url()).pathname === '/simple-directory/api/organizations/test_agents_org1/nhis/dev-fixture-nhi')
-    await deleteFromMenu(page)
+    await deleteFromConfiguration(page)
     await removal
     expect(order).toEqual(['agent', 'identity'])
     await expect(page.locator('.v-snackbar').filter({ hasText: 'identity' })).toBeVisible({ timeout: 10000 })
@@ -393,8 +616,8 @@ test.describe('Autonomous agent page', () => {
       if (route.request().method() !== 'DELETE') return route.continue()
       await route.fulfill({ status: 500, json: { message: 'boom' } })
     })
-    await goToWithAuth(pageUrl(agentId), 'test_agents_superadmin', asSuperAdmin)
-    await deleteFromMenu(page)
+    await goToWithAuth(configureUrl(agentId), 'test_agents_superadmin', asSuperAdmin)
+    await deleteFromConfiguration(page)
     await expect(page.locator('.v-snackbar').filter({ hasText: /boom|delete/i })).toBeVisible({ timeout: 10000 })
     await expect(page).toHaveURL(new RegExp(`/agents/${agentId}`))
     expect(directoryDeletes).toEqual([])
@@ -426,7 +649,7 @@ test.describe('Autonomous agent page', () => {
     expect(saved.approvalRoutes).toEqual({ write: 'reviewer+person', destructive: 'reviewer+person' })
     expect(saved.persona).toBe('You answer at length.')
 
-    // The kill switch is not part of the form, in any tab (the hidden ones included): it is in the header.
+    // The kill switch is not part of the form, in any tab (the hidden ones included): it is in the status block.
     await expect(page.locator('#autonomous-agent-configuration').getByRole('checkbox', { name: 'Enabled', exact: true, includeHidden: true })).toHaveCount(0)
     // The organization's own roles are offered (read from simple-directory), the default selected.
     const role = page.getByRole('combobox', { name: 'Role in the organization' })
@@ -463,7 +686,7 @@ test.describe('Autonomous agent page', () => {
     const patch = page.waitForRequest(req => req.method() === 'PATCH' &&
       new URL(req.url()).pathname === '/simple-directory/api/organizations/test_agents_org1/nhis/dev-fixture-nhi')
     await saveButton(page).click()
-    expect((await patch).postDataJSON()).toEqual({ name: 'Renamed agent (autonomous agent)' })
+    expect((await patch).postDataJSON()).toEqual({ name: 'Renamed agent' })
 
     const alert = page.getByTestId('autonomous-agent-identity-sync-error')
     await expect(alert).toBeVisible({ timeout: 10000 })

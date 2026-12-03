@@ -122,7 +122,8 @@ test.describe('Autonomous agents configuration', () => {
     await page.getByTestId('autonomous-agent-save').click()
     await expect(page).toHaveURL(/\/agents\/organization\/test_agents_org1\/agents\/[^/?]+/, { timeout: 20000 })
     expect(nhiBody.role).toBe('user')
-    expect(nhiBody.name).toMatch(/ \(autonomous agent\)$/)
+    // the agent's own name: simple-directory draws its avatar's initials from it
+    expect(nhiBody.name).toBe('Enrolled by creation')
     expect('scopes' in nhiBody).toBe(false)
   })
 
@@ -205,8 +206,8 @@ test.describe('Autonomous agents configuration', () => {
     await goToWithAuth('/agents/organization/test_agents_org1', 'test_agents_superadmin', asSuperAdmin)
     await expect(page.getByTestId('autonomous-agent-list')).toContainText('Identity enrolled', { timeout: 20000 })
 
-    await goToWithAuth('/agents/organization/test_agents_org1/agents/test-fixture', 'test_agents_superadmin', asSuperAdmin)
-    await expect(page.getByText('Identity enrolled')).toBeVisible({ timeout: 20000 })
+    await goToWithAuth('/agents/organization/test_agents_org1/agents/test-fixture?view=configure', 'test_agents_superadmin', asSuperAdmin)
+    await expect(page.getByTestId('autonomous-agent-identity')).toContainText('Acts as its own identity', { timeout: 20000 })
     await expect(page.getByTestId('autonomous-agent-enrol')).toHaveCount(0)
   })
 

@@ -1,13 +1,20 @@
 <template>
   <div data-testid="agent-conversations">
-    <h2 class="text-h6 mb-2">
-      {{ t('mine') }}
-    </h2>
+    <h1 class="text-h6">
+      {{ t('title') }}
+    </h1>
+    <p class="text-body-2 text-medium-emphasis mb-4">
+      {{ t('purpose') }}
+    </p>
     <p
       v-if="threadsFetch.data.value && !threads.length"
-      class="text-body-2 text-medium-emphasis"
+      class="text-body-2"
+      data-testid="agent-conversations-empty"
     >
       {{ t('noConversations') }}
+      <router-link :to="{ query: {} }">
+        {{ t('start') }}
+      </router-link>
     </p>
     <v-list
       v-else
@@ -27,56 +34,39 @@
         </v-list-item-subtitle>
       </v-list-item>
     </v-list>
-
-    <!-- The organization's conversations with this agent, read through review and its consent rules. -->
-    <div
-      v-if="isAdmin"
-      class="mt-6"
-      data-testid="agent-conversations-review"
-    >
-      <h2 class="text-h6 mb-2">
-        {{ t('organization') }}
-      </h2>
-      <review-list
-        :account-type="accountType"
-        :account-id="accountId"
-        :agent-id="agentId"
-        :base="`/${accountType}/${accountId}`"
-      />
-    </div>
   </div>
 </template>
 
 <i18n lang="yaml">
 en:
-  mine: My conversations
+  title: Conversations
+  purpose: Your conversations with this agent. Pick one up where you left it.
   noConversations: No conversation with this agent yet.
+  start: Start one
   fromRun: continued from a task run
-  organization: The organization's conversations
 fr:
-  mine: Mes conversations
+  title: Conversations
+  purpose: Vos conversations avec cet agent. Reprenez-en une là où vous l'aviez laissée.
   noConversations: Aucune conversation avec cet agent pour l'instant.
+  start: En commencer une
   fromRun: suite d'une exécution de tâche
-  organization: Les conversations de l'organisation
 </i18n>
 
 <script lang="ts" setup>
 /**
- * The person's own threads with the agent (whoever they are: a conversation belongs to one person), and for
- * an organization admin the organization's, through the review list.
+ * The person's own threads with the agent, whoever they are: a conversation belongs to one person. The
+ * organization's conversations are another view, for admins (AgentHistory).
  */
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useFetch } from '@data-fair/lib-vue/fetch.js'
 import { useLocaleDayjs } from '@data-fair/lib-vue/locale-dayjs.js'
-import ReviewList from '~/components/ReviewList.vue'
 import { $apiPath } from '~/context'
 
 const props = defineProps<{
   agentId: string
   accountType: string
   accountId: string
-  isAdmin: boolean
 }>()
 
 const { t } = useI18n()

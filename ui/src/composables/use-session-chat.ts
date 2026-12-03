@@ -57,6 +57,11 @@ export interface UseSessionChatOptions {
    */
   conversationId?: string
   /**
+   * Without `conversationId`, a new conversation rather than the tab's own: an agent's page names its thread
+   * in its url, and its bare url is a new conversation.
+   */
+  startNew?: boolean
+  /**
    * No signed-in person: the thread lives as long as the socket, and the caller proves it is a browser
    * with simple-directory's anonymous action token.
    */
@@ -480,7 +485,7 @@ export function useSessionChat (options: UseSessionChatOptions) {
       return
     }
     // The tab's own conversation, if it has one with this chat's agent (see readTabConversation).
-    const resumed = readTabConversation()
+    const resumed = options.startNew ? undefined : readTabConversation()
     if (resumed && resumed.agentId === activeAgentId.value) {
       activeAgentId.value = resumed.agentId
       conversationId.value = resumed.id

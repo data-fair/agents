@@ -175,7 +175,14 @@ router.get('/:type/:id/:agentId', async (req, res, next) => {
     const { session, owner, agent: autonomousAgent } = await reqAgent(req, 'instruct')
     // The account's own rule, department included: an admin of one department of the organization is
     // not an admin of an agent owned by the organization itself (the same reason as in canInstruct).
-    const withOwner = withAvatar(autonomousAgent)
+    // The catalog's names of its servers, for its profile: an instructor reads what it reaches, not catalog ids
+    // (the catalog route is for admins). A read-only field beside the agent, never part of what is written back.
+    const catalog = getMcpServerCatalog()
+    const mcpServerTitles = Object.fromEntries((autonomousAgent.mcpServers ?? []).flatMap(ref => {
+      const name = catalog.find(server => server.id === ref.serverId)?.name
+      return name ? [[ref.serverId, name]] : []
+    }))
+    const withOwner = { ...withAvatar(autonomousAgent), mcpServerTitles }
     if (getAccountRole(session, owner) === 'admin') { res.json(withOwner); return }
     // the avatar is computed before the projection drops the identity it derives from
     const { nhi, instructors, ...instructable } = withOwner

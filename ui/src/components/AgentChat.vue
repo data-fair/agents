@@ -11,51 +11,14 @@
       :conversations="conversations"
       :active-conversation-id="chat.conversationId.value"
       :history-enabled="signedIn"
+      :hide-thread-controls="hideThreadControls"
+      :agent-state="agentState"
+      :debug-for-everyone="!audited"
       @show-debug="showDebugDialog = true"
       @reset="handleReset"
       @select-conversation="handleSelectConversation"
     />
 
-    <!-- Not dismissible: it states a standing fact about every message sent here (shared/agent-audit.ts).
-         One line whatever the width, as chat products state such a fact; the explanation is a click away. -->
-    <div
-      v-if="audited"
-      data-testid="agent-chat-audited-notice"
-      class="d-flex align-center ga-1 px-3 pb-1 text-caption text-medium-emphasis text-no-wrap"
-    >
-      <v-icon
-        :icon="mdiEyeOutline"
-        size="small"
-      />
-      <span class="text-truncate">{{ t('auditedShort') }}</span>
-      <v-menu
-        location="bottom"
-        max-width="320"
-      >
-        <template #activator="{ props: menuProps }">
-          <a
-            href="#"
-            data-testid="agent-chat-audited-details"
-            v-bind="menuProps"
-            @click.prevent
-          >{{ t('details') }}</a>
-        </template>
-        <v-card class="pa-3 text-body-2">
-          {{ t('auditedNotice') }}
-          <!-- What it remembers is what it may repeat: instructors read it, admins change it on the agent's page. -->
-          <div
-            v-if="signedIn"
-            class="mt-2"
-          >
-            <a
-              href="#"
-              data-testid="agent-chat-memory"
-              @click.prevent="memoryDialog = true"
-            >{{ t('seeMemory') }}</a>
-          </div>
-        </v-card>
-      </v-menu>
-    </div>
     <agent-memory-dialog
       v-if="audited && signedIn"
       v-model="memoryDialog"
@@ -94,7 +57,7 @@
       <v-alert
         v-if="chatError"
         type="error"
-        variant="tonal"
+        variant="outlined"
         density="comfortable"
         class="mx-4 mb-4 flex-0-0 align-self-stretch"
         data-testid="agent-chat-error"
@@ -106,12 +69,27 @@
       >
         {{ t('welcome') }}
       </p>
+      <!-- Before the first message, the whole fact about every message sent here (shared/agent-audit.ts):
+           that is when it matters. Once the conversation runs, a caption under the composer recalls it. -->
+      <p
+        v-if="audited && !chatBlocked"
+        class="agent-chat__audited-intro text-body-2 text-medium-emphasis text-center mx-4 mb-4"
+        data-testid="agent-chat-audited-intro"
+      >
+        {{ t('auditedNotice') }}
+        <a
+          v-if="signedIn"
+          href="#"
+          data-testid="agent-chat-memory"
+          @click.prevent="memoryDialog = true"
+        >{{ t('seeMemory') }}</a>
+      </p>
     </div>
 
     <v-card
       v-if="heldAction"
       data-testid="agent-chat-held-action"
-      variant="tonal"
+      variant="outlined"
       color="primary"
       density="compact"
       class="mx-4 mb-2 flex-0-0"
@@ -148,7 +126,7 @@
     <v-card
       v-if="chatDisplaced"
       data-testid="agent-chat-displaced"
-      variant="tonal"
+      variant="outlined"
       color="primary"
       density="compact"
       class="mx-4 mb-2 flex-0-0"
@@ -178,6 +156,46 @@
       @send="handleSend"
       @abort="handleAbort"
     />
+    <!-- Not dismissible: it states a standing fact about every message sent here. One line under the
+         composer, out of the reading path, as chat products state such a fact; the explanation is a click away. -->
+    <div
+      v-if="audited && messages.length"
+      data-testid="agent-chat-audited-notice"
+      class="d-flex align-center justify-center ga-1 px-3 pb-1 text-caption text-medium-emphasis text-no-wrap flex-0-0"
+    >
+      <v-icon
+        :icon="mdiEyeOutline"
+        size="small"
+      />
+      <span class="text-truncate">{{ t('auditedShort') }}</span>
+      <v-menu
+        location="top"
+        max-width="320"
+      >
+        <template #activator="{ props: menuProps }">
+          <a
+            href="#"
+            data-testid="agent-chat-audited-details"
+            v-bind="menuProps"
+            @click.prevent
+          >{{ t('details') }}</a>
+        </template>
+        <v-card class="pa-3 text-body-2">
+          {{ t('auditedNotice') }}
+          <!-- What it remembers is what it may repeat: instructors read it, admins change it on the agent's page. -->
+          <div
+            v-if="signedIn"
+            class="mt-2"
+          >
+            <a
+              href="#"
+              data-testid="agent-chat-memory"
+              @click.prevent="memoryDialog = true"
+            >{{ t('seeMemory') }}</a>
+          </div>
+        </v-card>
+      </v-menu>
+    </div>
     <div
       v-if="!messages.length"
       class="flex-grow-1"
@@ -206,7 +224,7 @@ fr:
   auditedShort: Conversation non privée
   details: Détails
   auditedNotice: Les conversations avec cet agent ne sont pas privées. Les administrateurs de l'organisation peuvent les consulter, et l'agent peut se souvenir de ce qui est dit ici et le répéter aux autres personnes avec qui il échange.
-  seeMemory: Voir ce dont il se souvient
+  seeMemory: Voir sa mémoire
   defaultTitle: Assistant
   welcome: Comment puis-je vous aider ?
   moderationRefusal: "Ce message a été refusé par la modération de contenu — il semble sortir du cadre de ce que cet assistant peut faire. Reformulez votre demande si vous pensez qu'il s'agit d'une erreur."
@@ -229,7 +247,7 @@ en:
   auditedShort: Conversation not private
   details: Details
   auditedNotice: Conversations with this agent are not private. Administrators of the organization can review them, and the agent may remember what is said here and repeat it to the other people it talks with.
-  seeMemory: See what it remembers
+  seeMemory: See its memory
   defaultTitle: Assistant
   welcome: How can I help you?
   moderationRefusal: "This message was declined by content moderation — it appears to fall outside what this assistant is meant to help with. Try rephrasing if you think this is a mistake."
@@ -294,6 +312,12 @@ const props = defineProps<{
   initialMessages?: ChatMessage[]
   accountType: string
   accountId: string
+  /** No history nor reset in the header: the host offers both (an agent's page). */
+  hideThreadControls?: boolean
+  /** Without `conversationId`, a new conversation, never the tab's own: the host names its thread itself. */
+  startNew?: boolean
+  /** A configured agent's state, given to its admins: the header says what stops it. */
+  agentState?: { enabled?: boolean, nhi?: { clientId?: string } }
 }>()
 
 const emit = defineEmits<{
@@ -387,6 +411,7 @@ const chat = useSessionChat({
   // as the server cannot tell it apart (it is a path on the main portal's domain).
   agentId: props.agentId || initConfig?.agentId || PORTAL_ASSISTANT_ID,
   ...(props.conversationId ? { conversationId: props.conversationId } : {}),
+  ...(props.startNew ? { startNew: true } : {}),
   initialMessages: props.initialMessages,
   // A host-named chat titles its threads; otherwise they are titled by the date, which is what tells
   // them apart in the history.

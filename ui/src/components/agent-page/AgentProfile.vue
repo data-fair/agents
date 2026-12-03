@@ -1,5 +1,18 @@
 <template>
   <div data-testid="agent-profile">
+    <h1 class="text-h6 mb-2">
+      {{ t('title') }}
+    </h1>
+    <!-- An admin held back by the rollout gate reads the profile, and is told why there is no configuration. -->
+    <v-alert
+      v-if="gated"
+      color="primary"
+      variant="outlined"
+      density="compact"
+      class="mb-4"
+      data-testid="autonomous-agents-gated"
+      :text="t('gated')"
+    />
     <div class="d-flex align-center ga-4 mb-4">
       <owner-avatar
         v-if="agent.avatarOwner"
@@ -33,8 +46,9 @@
         v-for="server of agent.mcpServers ?? []"
         :key="'mcp-' + server.serverId"
         :prepend-icon="mdiServerNetwork"
-        :title="server.serverId"
-        :subtitle="server.toolFilter?.length ? t('someTools', { tools: server.toolFilter.join(', ') }) : t('allTools')"
+        :title="agent.mcpServerTitles?.[server.serverId] ?? t('unnamedServer')"
+        :subtitle="server.toolFilter?.length ? t('someTools', { n: server.toolFilter.length }, server.toolFilter.length) : t('allTools')"
+        data-testid="agent-profile-server"
       />
       <v-list-item
         v-for="server of agent.externalMcpServers ?? []"
@@ -86,11 +100,14 @@
 
 <i18n lang="yaml">
 en:
+  title: Profile
+  gated: Autonomous agents are still being rolled out. A superadmin in admin mode configures them for now.
   persona: Persona
   noPersona: No persona.
   reach: What it can reach
+  unnamedServer: A server of the platform
   allTools: every tool of this server
-  someTools: "only these tools: {tools}"
+  someTools: "{n} tool of this server | {n} tools of this server"
   external: external server, used anonymously
   web: Reads web pages
   noWeb: No web access
@@ -98,11 +115,14 @@ en:
   noTasks: No planned task.
   disabled: disabled
 fr:
+  title: Profil
+  gated: Les agents autonomes sont en cours de déploiement progressif. Pour l'instant, un superadministrateur en mode administration les configure.
   persona: Persona
   noPersona: Aucune persona.
   reach: Ce à quoi il a accès
+  unnamedServer: Un serveur de la plateforme
   allTools: tous les outils de ce serveur
-  someTools: "uniquement ces outils : {tools}"
+  someTools: "{n} outil de ce serveur | {n} outils de ce serveur"
   external: serveur externe, utilisé de façon anonyme
   web: Lit des pages web
   noWeb: Pas d'accès au web
@@ -128,6 +148,8 @@ const props = defineProps<{
   agent: any
   accountType: string
   accountId: string
+  /** An admin the rollout gate keeps from configuring: the gate's notice. */
+  gated?: boolean
 }>()
 
 const { t, locale } = useI18n()

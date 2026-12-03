@@ -44,7 +44,7 @@ test.describe('Agent avatar', () => {
     await expect(page.getByTestId('review-participants').locator('img')).toHaveAttribute('src', AVATAR, { timeout: 20000 })
 
     await goToWithAuth(`/agents/organization/test_agents_org1/agents/${agent.id}`, 'test_agents_superadmin', asSuperAdmin)
-    await expect(page.getByTestId('agent-page-header').locator('img')).toHaveAttribute('src', AVATAR, { timeout: 20000 })
+    await expect(page.getByTestId('agent-chat-header').locator('img')).toHaveAttribute('src', AVATAR, { timeout: 20000 })
   })
 
   test('an agent without identity shows the robot icon', async ({ page, goToWithAuth }) => {

@@ -578,39 +578,58 @@ identity's scopes only; the agent starts with a minimal standard persona naming 
 (`ui/src/utils/autonomous-agent-defaults.ts`): it is specialised afterwards, by its instructions and skills, not by
 a template chosen at creation.
 
-The main area is the chat with the agent (`AgentChat` bound to this agent) on the person's most recent thread, or
-a new one (`useSessionChat`'s `agentId` and `conversationId`, which opens a given thread by id). The other
-views replace it, chosen by the `view` query: `conversation` (with `conversation=<id>`), `conversations`,
-`tasks`, `runs`, `run` (with `run=<runId>`), `profile`, `configure` (`ui/src/utils/agent-page-view.ts`:
-`resolveView` falls back to the chat for a view the person may not have). Notification links point straight
+The bare page is a new conversation with the agent (`AgentChat` bound to this agent, with `start-new`: never the
+tab's own thread), as a new chat is elsewhere; earlier threads are in Conversations. A thread is opened by id
+(`useSessionChat`'s `conversationId`) and kept in the url. The other views replace the chat, chosen by the `view`
+query: `conversation` (with `conversation=<id>`), `conversations`, `history` (with `conversation=<id>`: one of
+them), `tasks`, `runs` (with `followUp=open`, `task=<taskId>`), `run` (with `run=<runId>`), `profile`,
+`configure` (`ui/src/utils/agent-page-view.ts`: `resolveView` falls back to the chat for a view the person may not
+have, and turns `profile` and `configure` into each other by who can configure). Notification links point straight
 to a view (`api/src/autonomous-agents/page-url.ts`). A right menu (`AgentPageMenu.vue`, `df-navigation-right`)
-lists them, with the number of open follow-ups as the badge of Runs.
+lists them, the admin views under an Administration subheader, with the number of open follow-ups as the badge of
+Runs.
+
+There is no page header: the chat's header names the agent (with, for its admins only, a chip when it is disabled
+or has no identity), and each other view opens with its own `h1`. On this page the chat header has no history nor
+reset (the menu's Conversations and New conversation are those), and its gear, the technical details of the
+conversation, is for admins everywhere. The page posts the host's breadcrumbs per view
+(`ui/src/utils/agent-page-crumbs.ts`): `Agents › <agent> › <view> › <item>`, every level but the last a host route
+(`/agents-activity/agents/<id>?view=…`), `Agents` a link for admins only; there is no in-page back button.
+
+Before a conversation's first message, the chat says in full that it is not private, with the link to the agent's
+memory; once it has messages, a one-line caption under the composer recalls it.
 
 Who sees what follows `canInstruct`, not the owner's admin role, so that an instructor who is no admin can use
 the agent:
 
 | | Views |
 | --- | --- |
-| whoever may instruct the agent | chat, their own conversations with it (`GET /api/conversations/:type/:id?agentId=`, always the caller's own), profile (read-only: persona, what it can reach, its tasks in plain words; `AgentProfile.vue`) |
-| organization admins, in addition | planned tasks, runs, run, configure, delete, the enabled switch, and the organization's conversations of the agent through review (`ReviewList.vue`, from Conversations) |
-| anyone else | the page's 403 notice |
+| whoever may instruct the agent | chat, their own conversations with it (`GET /api/conversations/:type/:id?agentId=`, always the caller's own), profile (read-only: persona, what it can reach by the catalog's names of its servers, its tasks in plain words; `AgentProfile.vue`) |
+| organization admins, in addition | planned tasks, runs, run, and the history: the organization's conversations with the agent through review and its consent rules (`AgentHistory.vue` over `ReviewList.vue`), each opened in the page with `ConversationReview.vue` |
+| who can configure (an organization admin, a superadmin in admin mode while the rollout gate is on) | configure, in place of the profile; the other views' writes (tasks) |
+| anyone else | the page's refusal: "You do not have access to this agent." (a 403, or a 400 when the page is opened on an account that cannot own an agent, which is where the host frames an outsider) |
 
 Configure is `AgentConfiguration.vue` (its description in [planned tasks](planned-tasks.md#the-views-of-the-agent-page)),
-with the avatar field. Cross-account instructors are not listed anywhere (the list is of the URL's account); they
+which opens with a status block: the enabled switch (saved at once, on its own), the identity (Create the identity
+when there is none), and Delete. An admin the rollout gate holds back reads the profile with the gate's notice, and
+the tasks read-only. Cross-account instructors are not listed anywhere (the list is of the URL's account); they
 reach the agent through its page URL, which carries its owner.
 
 ### Avatars
 
 An agent's face is its identity's: the non-human identity is a simple-directory user whose id is the agent's
 `nhi.clientId`, and simple-directory serves `/simple-directory/api/avatars/user/<clientId>/avatar.png`, generated
-initials with a robot badge until someone uploads one, so there is always an image. The UIs draw it with
+initials with a robot badge until someone uploads one, so there is always an image. The identity is named
+as the agent, its title and nothing more (`autonomousAgentNhiName`, synced on rename by `identityPatch`): the
+`initials` library simple-directory uses takes a parenthesized part of a name as the initials, so a suffix such as
+" (autonomous agent)" drew "Aut" on every agent. The UIs draw it with
 lib-vuetify's `owner-avatar` (`@data-fair/lib-vuetify/owner-avatar.vue`), the component simple-directory and the
 other services share for any owner, which builds that path from an owner. The API gives that owner as
 `avatarOwner: { type: 'user', id: <nhi.clientId>, name: <agent title> }` (`agentAvatarOwner` and `withAvatar` in
 `api/src/autonomous-agents/operations.ts`) on every read of an agent (its GET, the admin list, `/mine`, the
 follow-ups rows) and on the review rows and thread of a configured agent (`api/src/review/router.ts`). An agent
 not yet enrolled has no identity, so no `avatarOwner`, and no avatar is drawn, except where the layout needs a
-placeholder (the chat header, the org list): a robot icon there. It is used in the page header and profile, the
+placeholder (the chat header, the org list): a robot icon there. It is used in the profile and the configuration, the
 chat header and beside the agent's answers, the org list, the review list and page, the run list and the
 compact embed.
 
@@ -641,7 +660,9 @@ run can be continued, a handled or a `done` one too; a run still `running` is re
 partial). Continuing a `needs-attention` run also closes its follow-up
 ([planned tasks](planned-tasks.md#follow-ups)), on the existing-conversation path too: marking is idempotent, and
 that closes a follow-up left open by a crash between seeding and marking. In the UI, Continue shows on any
-finished run, Dismiss only on an open follow-up.
+finished run, Mark as handled only on an open follow-up. A task run's first message carries, beside the text the
+model reads (framed in English, `taskTurnText`), a `data-task-prompt` part with the task's title and prompt: the
+model never sees a data part, and the UI shows the prompt under the title in the reader's language.
 
 ## Spend
 

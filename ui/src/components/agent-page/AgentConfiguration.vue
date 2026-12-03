@@ -1,8 +1,72 @@
 <template>
+  <!-- The agent's state, before what it is: whether it runs, who it acts as, and its removal. Each saves on its
+       own, apart from the form's draft. -->
+  <v-card
+    variant="outlined"
+    class="mb-4 pa-4"
+    data-testid="autonomous-agent-status"
+  >
+    <div class="d-flex flex-wrap align-center ga-4">
+      <!-- The agent's on/off state, not a field of the form: it saves at once, on its own. -->
+      <v-switch
+        :model-value="agent.enabled"
+        :label="t('enabled')"
+        :loading="toggling"
+        :disabled="toggling"
+        color="primary"
+        density="compact"
+        hide-details
+        inline
+        class="flex-grow-0"
+        data-testid="autonomous-agent-enabled"
+        @update:model-value="(value: boolean | null) => emit('toggleEnabled', !!value)"
+      />
+      <div
+        class="flex-grow-1 d-flex flex-wrap align-center ga-2 text-body-2"
+        data-testid="autonomous-agent-identity"
+      >
+        <template v-if="agent.nhi?.clientId">
+          <owner-avatar
+            v-if="agent.avatarOwner"
+            :owner="agent.avatarOwner"
+            :size="24"
+            :show-tooltip="false"
+          />
+          <span class="text-medium-emphasis">{{ t('identity', { name: agent.avatarOwner?.name ?? agent.title }) }}</span>
+        </template>
+        <!-- The identity is created in simple-directory from here, so the admin never leaves this UI.
+             Not while editing: enrolling re-reads the agent, which would drop the unsaved edits. The hint
+             is on a wrapper because a disabled button receives no hover. -->
+        <template v-else>
+          <span>{{ t('noIdentity') }}</span>
+          <span :title="hasDiff ? t('saveFirst') : undefined">
+            <v-btn
+              color="warning"
+              variant="flat"
+              data-testid="autonomous-agent-enrol"
+              :disabled="hasDiff"
+              :loading="enrolling"
+              :text="t('enrol')"
+              @click="createIdentity()"
+            />
+          </span>
+        </template>
+      </div>
+      <v-btn
+        color="error"
+        variant="text"
+        :prepend-icon="mdiDelete"
+        :text="t('delete')"
+        data-testid="autonomous-agent-delete"
+        @click="emit('delete')"
+      />
+    </div>
+  </v-card>
+
   <v-alert
     v-if="enrolError"
     type="warning"
-    variant="tonal"
+    variant="outlined"
     class="mb-2"
     data-testid="autonomous-agent-enrol-error"
     :title="t('enrolFailed')"
@@ -13,7 +77,7 @@
   <v-alert
     v-if="syncError"
     type="warning"
-    variant="tonal"
+    variant="outlined"
     class="mb-2"
     data-testid="autonomous-agent-identity-sync-error"
     :text="syncError"
@@ -33,23 +97,6 @@
   >
     <template #actions>
       <div class="d-flex flex-wrap align-center ga-2">
-        <!-- The identity is created in simple-directory from here, so the admin never leaves this UI.
-             Not while editing: enrolling re-reads the agent, which would drop the unsaved edits. The hint
-             is on a wrapper because a disabled button receives no hover. -->
-        <span
-          v-if="!agent.nhi?.clientId"
-          :title="hasDiff ? t('saveFirst') : undefined"
-        >
-          <v-btn
-            color="warning"
-            variant="tonal"
-            data-testid="autonomous-agent-enrol"
-            :disabled="hasDiff"
-            :loading="enrolling"
-            :text="t('enrol')"
-            @click="createIdentity()"
-          />
-        </span>
         <form-actions
           :has-diff="hasDiff"
           :valid="valid"
@@ -124,7 +171,7 @@
           <v-alert
             v-if="scopesError"
             type="error"
-            variant="tonal"
+            variant="outlined"
             class="my-2"
             data-testid="autonomous-agent-scopes-error"
             :text="scopesError"
@@ -137,8 +184,8 @@
           />
           <v-alert
             v-if="unreachableHosts"
-            type="info"
-            variant="tonal"
+            color="primary"
+            variant="outlined"
             class="mt-4"
             data-testid="autonomous-agent-unreachable-sites"
             :text="t('unreachableSites', { sites: unreachableHosts })"
@@ -175,7 +222,11 @@
 
 <i18n lang="yaml">
 en:
-  title: Configuration
+  title: What the agent is and does
+  enabled: Enabled
+  identity: "Acts as its own identity: {name}"
+  noIdentity: No identity yet, the agent cannot work.
+  delete: Delete
   saved: Changes have been saved
   tabs:
     mission: Mission
@@ -193,7 +244,11 @@ en:
     both: name and role
   unreachableSites: "These sites of the organization use their own sign-in: the agent cannot act on them as itself, only anonymously: {sites}"
 fr:
-  title: Configuration
+  title: Ce qu'est l'agent et ce qu'il fait
+  enabled: Activé
+  identity: "Agit sous sa propre identité : {name}"
+  noIdentity: Pas encore d'identité, l'agent ne peut pas travailler.
+  delete: Supprimer
   saved: Les modifications ont été enregistrées
   tabs:
     mission: Mission
@@ -216,8 +271,9 @@ fr:
 import { computed, ref, shallowRef, toRaw, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { mdiBrain, mdiCardAccountDetailsOutline, mdiShieldLockOutline, mdiToolboxOutline } from '@mdi/js'
+import { mdiBrain, mdiCardAccountDetailsOutline, mdiDelete, mdiShieldLockOutline, mdiToolboxOutline } from '@mdi/js'
 import DfSectionTabs from '@data-fair/lib-vuetify/section-tabs.vue'
+import OwnerAvatar from '@data-fair/lib-vuetify/owner-avatar.vue'
 import { useAsyncAction } from '@data-fair/lib-vue/async-action.js'
 import { useLeaveGuard } from '@data-fair/lib-vue/leave-guard.js'
 import { identityPatch } from '@agents/shared/autonomous-agent-identity'
@@ -245,9 +301,11 @@ const props = defineProps<{
   agent: any
   accountType: string
   accountId: string
+  /** The on/off switch is saving (the page saves it, from the stored agent). */
+  toggling?: boolean
 }>()
-// The page owns the agent (its header shows the same state), so a change here asks it to re-read.
-const emit = defineEmits<{ changed: [] }>()
+// The page owns the agent, its on/off state and its deletion: a change here asks it to re-read, or to act.
+const emit = defineEmits<{ changed: [], toggleEnabled: [enabled: boolean], delete: [] }>()
 
 const { t, locale } = useI18n()
 const route = useRoute()
@@ -288,7 +346,7 @@ const reset = () => {
 
 const hasDiff = computed(() => scopesChanged.value || JSON.stringify(canonical(draft.value)) !== JSON.stringify(canonical(saved.value)))
 
-// The agent is re-read after a change made outside this form — the header's enabled switch saves on its
+// The agent is re-read after a change made outside this form — the status block's enabled switch saves on its
 // own. Unsaved edits survive it: the stored agent becomes the new baseline, and only `enabled` (on no tab)
 // is taken into the draft, so a later Save does not revert the switch.
 watch(() => props.agent, (agent) => {

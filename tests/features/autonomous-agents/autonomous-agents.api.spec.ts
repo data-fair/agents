@@ -201,8 +201,11 @@ test.describe('Autonomous agents API', () => {
     assert.equal(updated.data.createdAt, created.data.createdAt)
     assert.notEqual(updated.data.updatedAt, created.data.createdAt)
     // What was stored, not only what was answered.
-    const stored = (await admin.get(`/api/autonomous-agents/organization/test_agents_org1/${created.data.id}`)).data
+    const { mcpServerTitles, ...stored } = (await admin.get(`/api/autonomous-agents/organization/test_agents_org1/${created.data.id}`)).data
     assert.deepEqual(stored, updated.data)
+    // the read names its servers as the catalog does, for the profile: a read-only field, never stored
+    assert.deepEqual(mcpServerTitles, { 'dev-public-mcp': 'Dev Public MCP' })
+    assert.equal(updated.data.mcpServerTitles, undefined)
     assert.ok(stored.createdBy, 'set at creation')
     assert.deepEqual(stored.createdBy, created.data.createdBy)
   })

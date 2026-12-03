@@ -16,7 +16,7 @@
       <v-list-item
         v-for="row in rows"
         :key="row.conversationId"
-        :to="`${base}/review/${row.conversationId}`"
+        :to="rowTo ? rowTo(row) : `${base}/review/${row.conversationId}`"
         data-testid="review-row"
       >
         <template
@@ -64,8 +64,13 @@ import { useLocaleDayjs } from '@data-fair/lib-vue/locale-dayjs.js'
 import OwnerAvatar from '@data-fair/lib-vuetify/owner-avatar.vue'
 import { $apiPath } from '~/context'
 
-// `agentId`: one agent's conversations only, on that agent's page (where naming the agent on each row is noise).
-const props = defineProps<{ accountType: string, accountId: string, base: string, agentId?: string }>()
+import type { RouteLocationRaw } from 'vue-router'
+
+/**
+ * `agentId`: one agent's conversations only, on that agent's page (where naming the agent on each row is noise).
+ * A row opens the account's review page under `base`, or where `rowTo` says (the agent's page opens it in place).
+ */
+const props = defineProps<{ accountType: string, accountId: string, base?: string, agentId?: string, rowTo?: (row: any) => RouteLocationRaw }>()
 const { t } = useI18n()
 const { dayjs } = useLocaleDayjs()
 const SIZE = 20

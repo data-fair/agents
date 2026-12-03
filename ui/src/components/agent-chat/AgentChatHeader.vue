@@ -1,7 +1,7 @@
 <template>
   <v-sheet
     :elevation="elevated ? 3 : 0"
-    class="agent-chat-header d-flex align-center py-2 px-4"
+    class="agent-chat-header d-flex align-center flex-wrap ga-2 py-2 px-4"
     data-testid="agent-chat-header"
   >
     <owner-avatar
@@ -9,12 +9,10 @@
       :owner="avatarOwner"
       :size="28"
       :show-tooltip="false"
-      class="mr-2"
     />
     <v-avatar
       v-else
       :size="28"
-      class="mr-2"
       data-testid="agent-avatar-placeholder"
     >
       <v-icon
@@ -30,8 +28,28 @@
       {{ title }}
     </span>
 
+    <!-- What stops the agent, for its admins only: its normal state needs no chip. -->
+    <template v-if="isAdmin && agentState">
+      <v-chip
+        v-if="agentState.enabled === false"
+        size="small"
+        color="warning"
+        variant="outlined"
+        data-testid="agent-chat-state-disabled"
+        :text="t('disabled')"
+      />
+      <v-chip
+        v-if="!agentState.nhi?.clientId"
+        size="small"
+        color="warning"
+        variant="outlined"
+        data-testid="agent-chat-state-no-identity"
+        :text="t('notEnrolled')"
+      />
+    </template>
+
     <v-menu
-      v-if="historyEnabled"
+      v-if="historyEnabled && !hideThreadControls"
       location="bottom end"
     >
       <template #activator="{ props: menuProps }">
@@ -41,7 +59,6 @@
           variant="flat"
           density="compact"
           :title="t('history')"
-          class="ml-2"
           data-testid="agent-chat-history"
         />
       </template>
@@ -77,20 +94,24 @@
     <!-- Drop this thread and start another with the same agent (use-session-chat's newConversation);
          a signed-in person finds the earlier ones in the history. -->
     <v-btn
+      v-if="!hideThreadControls"
       :icon="mdiRefresh"
       variant="flat"
       density="compact"
       :title="t('reset')"
-      class="ml-2"
       data-testid="agent-chat-reset"
       @click="$emit('reset')"
     />
+    <!-- The technical view of the conversation (its tools, its cost): for admins; for everyone in a chat whose
+         dialog holds their own settings (the personal assistants: their consumption, their consent to review). -->
     <v-btn
+      v-if="isAdmin || debugForEveryone"
       :icon="mdiCog"
       variant="flat"
       density="compact"
-      :title="t('settings')"
-      class="ml-2"
+      :title="t('debug')"
+      :aria-label="t('debug')"
+      data-testid="agent-chat-debug"
       @click="$emit('showDebug')"
     />
     <v-spacer />
@@ -99,17 +120,21 @@
 
 <i18n lang="yaml">
 fr:
-  settings: Paramètres
+  debug: Détails techniques
   reset: Réinitialiser la conversation
   history: Historique des conversations
   noConversations: Aucune conversation
   untitled: Sans titre
+  disabled: Désactivé
+  notEnrolled: Pas d'identité
 en:
-  settings: Settings
+  debug: Technical details
   reset: Reset conversation
   history: Conversation history
   noConversations: No conversations
   untitled: Untitled
+  disabled: Disabled
+  notEnrolled: No identity
 </i18n>
 
 <script lang="ts" setup>
@@ -133,6 +158,12 @@ defineProps<{
   /** Show the history control. Distinct from a populated `conversations`: an empty list is a valid
    * answer and the control must stay there to say so. */
   historyEnabled?: boolean
+  /** No history nor reset: the host offers both (an agent's page has Conversations and New conversation). */
+  hideThreadControls?: boolean
+  /** Show the technical details to whoever is not an admin too: the dialog holds their own consumption and consent. */
+  debugForEveryone?: boolean
+  /** A configured agent's state, given to its admins: a chip says what stops it (off, no identity). */
+  agentState?: { enabled?: boolean, nhi?: { clientId?: string } }
 }>()
 
 defineEmits<{
