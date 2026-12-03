@@ -100,8 +100,8 @@ const router = useRouter()
 const { sendUiNotif } = useUiNotif()
 const { enrol, readScopes } = useAutonomousAgentEnrolment(props.accountType, props.accountId)
 
-// simple-directory caps an identity name at 150 characters and ours adds " (autonomous agent)" (19): keep in step with api/types/autonomous-agent/schema.js.
-const AUTONOMOUS_AGENT_TITLE_MAX = 131
+// The identity's name in simple-directory, which caps it at 150 characters: keep in step with api/types/autonomous-agent/schema.js.
+const AUTONOMOUS_AGENT_TITLE_MAX = 150
 const DEFAULT_ROLES = ['admin', 'user']
 const formRef = ref<any>(null)
 const title = ref('')

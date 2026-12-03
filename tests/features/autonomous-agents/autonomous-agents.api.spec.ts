@@ -22,9 +22,9 @@ test.describe('Autonomous agents API', () => {
   })
 
   test('a title longer than the directory accepts for an identity name is refused', async () => {
-    // simple-directory caps an NHI name at 150 characters and ours adds " (autonomous agent)"
-    await assert.rejects(admin.post('/api/autonomous-agents/organization/test_agents_org1', { ...validAgent(), title: 'x'.repeat(132) }), { status: 400 })
-    const ok = await admin.post('/api/autonomous-agents/organization/test_agents_org1', { ...validAgent(), title: 'x'.repeat(131) })
+    // the title is the NHI's name, which simple-directory caps at 150 characters
+    await assert.rejects(admin.post('/api/autonomous-agents/organization/test_agents_org1', { ...validAgent(), title: 'x'.repeat(151) }), { status: 400 })
+    const ok = await admin.post('/api/autonomous-agents/organization/test_agents_org1', { ...validAgent(), title: 'x'.repeat(150) })
     assert.equal(ok.status, 200)
   })
 
