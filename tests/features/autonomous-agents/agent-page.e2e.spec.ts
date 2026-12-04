@@ -6,6 +6,7 @@ import { expect, type Page } from '@playwright/test'
 import { test } from '../../fixtures/login.ts'
 import { clean, superAdmin } from '../../support/axios.ts'
 import { putMockSettings } from '../../support/settings.ts'
+import { startMcpFixture } from '../../support/mcp-fixture.ts'
 
 const admin = await superAdmin
 const asSuperAdmin = { adminMode: true } as const
@@ -286,6 +287,38 @@ test.describe('Autonomous agent page', () => {
     await saveButton(page).click()
     await expect(saveButton(page)).toBeHidden({ timeout: 10000 })
     expect((await getAgent(agentId)).persona).toBe('You answer at length.')
+  })
+
+  test('the tools tab offers the opt-in skills of the agent\'s servers, and a picked one is saved', async ({ page, goToWithAuth }) => {
+    // dev-review-mcp is the dev MCP process over the fixture: skills closures and templates (always), closure-report (opt-in)
+    const agentId = await createAgent({ mcpServers: [{ serverId: 'dev-review-mcp' }] })
+    await goToWithAuth(pageUrl(agentId), 'test_agents_superadmin', asSuperAdmin)
+    await page.getByTestId('autonomous-agent-config-tab-tools').click({ timeout: 20000 })
+    const picker = page.getByRole('combobox', { name: 'Opt-in skills' })
+    await picker.click()
+    const options = page.getByRole('listbox', { name: 'Opt-in skills' }).getByRole('option')
+    await expect(options).toHaveText(['closure-report'], { timeout: 10000 })
+    await options.first().click()
+    await page.keyboard.press('Escape')
+    await saveButton(page).click()
+    await expect(saveButton(page)).toBeHidden({ timeout: 10000 })
+    expect((await getAgent(agentId)).activatedSkills).toEqual(['closure-report'])
+  })
+
+  test('the opt-in skills picker lists a name two servers publish once, and an unavailable name as unavailable', async ({ page, goToWithAuth }) => {
+    // dev-review-mcp (the dev MCP process) and dev-public-mcp (the fixture) both publish closure-report
+    const fixture = await startMcpFixture(Number(process.env.MCP_FIXTURE_PORT))
+    try {
+      const agentId = await createAgent({ mcpServers: [{ serverId: 'dev-review-mcp' }, { serverId: 'dev-public-mcp' }], activatedSkills: ['retired-skill'] })
+      await goToWithAuth(pageUrl(agentId), 'test_agents_superadmin', asSuperAdmin)
+      await page.getByTestId('autonomous-agent-config-tab-tools').click({ timeout: 20000 })
+      await page.getByRole('combobox', { name: 'Opt-in skills' }).click()
+      const options = page.getByRole('listbox', { name: 'Opt-in skills' }).getByRole('option')
+      await expect(options).toHaveCount(2, { timeout: 10000 })
+      await expect(options).toHaveText(['closure-report', 'retired-skill (unavailable)'])
+    } finally {
+      await fixture.close()
+    }
   })
 
   test('a non-admin instructor is told to use the chat panel, and can post to the agent from the chat', async ({ page, goToWithAuth }) => {

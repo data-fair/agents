@@ -9,8 +9,8 @@ import type { Request } from 'express'
 import { listMcpServerCatalog, personSiteCredentials, unknownMcpServerIds, isBuiltInServerId, platformMcpServer, getsPlatformServer, type SiteCredentials, type McpServerRef } from '../mcp-servers/operations.ts'
 import { getAgentToken, agentSiteCredentials, forgetAgentSessions, listAccountSites, type EnrolledAutonomousAgent } from '../nhi/service.ts'
 import { credentialClaims, autonomousAgentSubject } from '../nhi/operations.ts'
-import { listAutonomousAgentToolDescriptors, type AutonomousAgentForTools, type SkippedServer } from '../mcp-servers/client.ts'
-import { listExternalToolDescriptors } from '../mcp-servers/external.ts'
+import { listAutonomousAgentToolDescriptors, listAutonomousAgentSkillDescriptors, skillDescriptorsOf, type AutonomousAgentForTools, type SkippedServer, type SkillDescriptor } from '../mcp-servers/client.ts'
+import { listExternalToolDescriptors, openExternalMcpTools } from '../mcp-servers/external.ts'
 import { platformMcpUrlOf } from '../mcp-servers/platform-url.ts'
 import { envPublicIps } from '../web/public-lookup.ts'
 import { agentStoreId } from '../memory/operations.ts'
@@ -172,7 +172,10 @@ export const assertEnrolmentWorks = async (autonomousAgent: EnrolledAutonomousAg
  * The tool list an autonomous agent would actually receive, fetched live as its own
  * identity. Descriptions and annotations only — never a credential.
  */
-export const describeAutonomousAgentTools = async (autonomousAgent: AutonomousAgentForTools & EnrolledAutonomousAgent & { owner: AccountKeys, externalMcpServers?: { url: string }[] }) => {
+type DescribedAutonomousAgent = AutonomousAgentForTools & EnrolledAutonomousAgent & { owner: AccountKeys, externalMcpServers?: { url: string }[] }
+
+/** Who the agent lists its servers as, and its built-in server: what its turns would get. */
+const listingContext = async (autonomousAgent: DescribedAutonomousAgent) => {
   // With no home site `credentialFor` is never called, so the enrolment check getAgentToken makes
   // would be lost: refuse here rather than list a session server's tools anonymously.
   const catalog = config.mcpServers ?? []
@@ -183,12 +186,45 @@ export const describeAutonomousAgentTools = async (autonomousAgent: AutonomousAg
   const sites: SiteCredentials = autonomousAgent.nhi
     ? await agentSiteCredentials(autonomousAgent)
     : personSiteCredentials(undefined, undefined)
+  const builtIn = getsPlatformServer(autonomousAgent, platformMcpUrlOf(autonomousAgent.id)) ? platformMcpServer(platformMcpUrlOf(autonomousAgent.id)) : undefined
+  return { sites, builtIn }
+}
+
+export const describeAutonomousAgentTools = async (autonomousAgent: DescribedAutonomousAgent) => {
+  const { sites, builtIn } = await listingContext(autonomousAgent)
   // `kind` as a turn records it (shared/tool-source.ts), so the chat's inspection dialog groups both alike.
-  const { descriptors } = await listAutonomousAgentToolDescriptors(autonomousAgent, sites, { builtIn: getsPlatformServer(autonomousAgent, platformMcpUrlOf(autonomousAgent.id)) ? platformMcpServer(platformMcpUrlOf(autonomousAgent.id)) : undefined })
+  const { descriptors } = await listAutonomousAgentToolDescriptors(autonomousAgent, sites, { builtIn })
   const results = descriptors.map(descriptor => ({ ...descriptor, kind: isBuiltInServerId(descriptor.server) ? 'platform' as const : 'catalog' as const }))
   if (!autonomousAgent.externalMcpServers?.length) return { results, skipped: [] as SkippedServer[] }
   const external = await listExternalToolDescriptors(autonomousAgent.externalMcpServers, { publicIps: envPublicIps() })
   return { results: [...results, ...external.descriptors.map(descriptor => ({ ...descriptor, kind: 'external' as const }))], skipped: external.skipped }
+}
+
+/**
+ * The skills an autonomous agent's servers list (catalog, built-in, external), with their activation, listed as
+ * the tool list is, so an admin chooses the opt-in ones from what the agent would actually be offered. A name
+ * the agent activated that no server lists any more is reported unavailable rather than dropped: the server may
+ * be down (a failing server is skipped and named in `skipped`, never an error), or the skill renamed, and the admin
+ * decides.
+ */
+export const describeAutonomousAgentSkills = async (autonomousAgent: DescribedAutonomousAgent & { activatedSkills?: string[] }) => {
+  const { sites, builtIn } = await listingContext(autonomousAgent)
+  const catalog = await listAutonomousAgentSkillDescriptors(autonomousAgent, sites, { builtIn })
+  const listed: (SkillDescriptor & { available: true })[] = catalog.descriptors.map(s => ({ ...s, available: true as const }))
+  const skipped: SkippedServer[] = [...catalog.skipped]
+  if (autonomousAgent.externalMcpServers?.length) {
+    const external = await openExternalMcpTools(autonomousAgent.externalMcpServers, { publicIps: envPublicIps() })
+    try {
+      listed.push(...skillDescriptorsOf(external.guides).map(s => ({ ...s, available: true as const })))
+      skipped.push(...external.skippedServers)
+    } finally {
+      await external.close()
+    }
+  }
+  const unavailable = (autonomousAgent.activatedSkills ?? [])
+    .filter(name => !listed.some(s => s.name === name))
+    .map(name => ({ name, activation: 'opt-in' as const, available: false as const }))
+  return { results: [...listed, ...unavailable], skipped }
 }
 
 /**

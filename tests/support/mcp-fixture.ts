@@ -51,13 +51,16 @@ export const closuresCsv = (district: string) =>
   ['street,from,reopens,reason', ...closuresOf(district).map(c => [c.street, c.from, c.reopens, c.reason].join(','))].join('\n') + '\n'
 
 // What a server says about itself (docs/architecture/mcp-tools.md, "Server instructions and skills"): its
-// instructions, and two skills over the skills extension (SEP-2640) — one listed, one only reachable by URI.
+// instructions, and skills over the skills extension (SEP-2640) — listed ones, one opt-in (offered only to an
+// agent that activates it), and one only reachable by URI.
 export const FIXTURE_INSTRUCTIONS = 'Road closures: always give the district a closure belongs to.'
 export const FIXTURE_SKILLS = {
   listed: { uri: 'skill://fixture/closures/SKILL.md', name: 'closures', description: 'How to answer questions about road closures. Read it before listing closures.', tools: 'list_road_closures', body: 'Call list_road_closures with the district, then quote the reopening date.' },
   /** Listed, with attached files (path relative to the skill, text) that `skills/list` shows after its SKILL.md. */
   filed: { uri: 'skill://fixture/templates/SKILL.md', name: 'templates', description: 'Has an attached file.', tools: undefined as string | undefined, body: 'Start from the page template.', files: { 'page.json': '{"title":"Page template"}' } as Record<string, string> },
-  unlisted: { uri: 'skill://fixture/hidden/SKILL.md', name: 'hidden', description: 'Reachable by URI only.', tools: undefined as string | undefined, body: 'Hidden procedure.' }
+  unlisted: { uri: 'skill://fixture/hidden/SKILL.md', name: 'hidden', description: 'Reachable by URI only.', tools: undefined as string | undefined, body: 'Hidden procedure.' },
+  /** Listed with `metadata.activation: opt-in`, with an attached file: offered only to an agent whose activatedSkills names it. */
+  optIn: { uri: 'skill://fixture/closure-report/SKILL.md', name: 'closure-report', description: 'How to write the weekly closure report.', tools: 'list_road_closures' as string | undefined, activation: 'opt-in', body: 'List the closures, then fill the weekly template.', files: { 'weekly.md': '# Weekly closures' } as Record<string, string> }
 }
 
 /**
@@ -147,12 +150,12 @@ const buildMcpServer = (record: (toolName: string) => void, headers: Record<stri
       mcp.registerResource(`${s.name}/${path}`, fileUri(s.uri, path), { mimeType: 'application/json' }, async () => ({ contents: [{ uri: fileUri(s.uri, path), mimeType: 'application/json', text }] }))
     }
   }
-  const skillEntry = (s: { uri: string, name: string, description: string, tools?: string, files?: Record<string, string> }) =>
-    ({ uri: s.uri, frontmatter: { name: s.name, description: s.description, ...(s.tools ? { metadata: { tools: s.tools } } : {}) }, resources: [{ uri: s.uri }, ...Object.entries(s.files ?? {}).map(([path, text]) => ({ uri: fileUri(s.uri, path), digest: 'sha256:fixture', size: text.length }))] })
+  const skillEntry = (s: { uri: string, name: string, description: string, tools?: string, activation?: string, files?: Record<string, string> }) =>
+    ({ uri: s.uri, frontmatter: { name: s.name, description: s.description, ...(s.tools || s.activation ? { metadata: { ...(s.tools ? { tools: s.tools } : {}), ...(s.activation ? { activation: s.activation } : {}) } } : {}) }, resources: [{ uri: s.uri }, ...Object.entries(s.files ?? {}).map(([path, text]) => ({ uri: fileUri(s.uri, path), digest: 'sha256:fixture', size: text.length }))] })
   mcp.server.setRequestHandler(z.object({ method: z.literal('skills/list'), params: z.any().optional() }), async () => {
     if (failSkillsList()) throw new Error('skills/list is broken on purpose')
     if (skillsListDelay()) await new Promise(resolve => setTimeout(resolve, skillsListDelay()))
-    return { skills: [skillEntry(skills.listed), skillEntry(skills.filed), ...('notes' in skills ? [skillEntry((skills as any).notes)] : [])] } as any
+    return { skills: [skillEntry(skills.listed), skillEntry(skills.filed), skillEntry(skills.optIn), ...('notes' in skills ? [skillEntry((skills as any).notes)] : [])] } as any
   })
   mcp.server.setRequestHandler(z.object({ method: z.literal('skills/get'), params: z.object({ uri: z.string() }) }), async (req) => {
     const s = Object.values(skills).find(x => x.uri === req.params.uri)

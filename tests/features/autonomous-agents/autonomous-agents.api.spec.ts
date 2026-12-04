@@ -4,6 +4,7 @@
 import { test } from 'playwright/test'
 import assert from 'node:assert/strict'
 import { axiosAuth, superAdmin, clean } from '../../support/axios.ts'
+import { startMcpFixture, type McpFixture } from '../../support/mcp-fixture.ts'
 
 const orgAdmin = await axiosAuth('test_agents_org1_admin', { org: 'test_agents_org1' })
 const orgMember = await axiosAuth('test_agents_org1_user', { org: 'test_agents_org1' })
@@ -301,5 +302,67 @@ test.describe('Autonomous agents API', () => {
       orgMember.delete(`/api/autonomous-agents/organization/test_agents_org1/${created.data.id}`),
       (err: any) => { assert.equal(err.status, 403); assert.match(String(err.data), /requires admin/); return true }
     )
+  })
+})
+
+test.describe('Opt-in skills of an autonomous agent', () => {
+  let fixture: McpFixture
+  test.beforeAll(async () => { fixture = await startMcpFixture(Number(process.env.MCP_FIXTURE_PORT)) })
+  test.afterAll(async () => { await fixture.close() })
+  test.beforeEach(async () => { await clean() })
+
+  const skillsOf = async (agentId: string, as = orgAdmin) =>
+    (await as.get(`/api/autonomous-agents/organization/test_agents_org1/${agentId}/skills`)).data.results as any[]
+
+  test('PUT accepts skill names in activatedSkills and refuses a non-string item', async () => {
+    const created = await admin.post('/api/autonomous-agents/organization/test_agents_org1', validAgent())
+    const url = `/api/autonomous-agents/organization/test_agents_org1/${created.data.id}`
+    const updated = await admin.put(url, { ...validAgent(), activatedSkills: ['portal-page-design'] })
+    assert.deepEqual(updated.data.activatedSkills, ['portal-page-design'])
+    assert.deepEqual((await admin.get(url)).data.activatedSkills, ['portal-page-design'])
+    await assert.rejects(admin.put(url, { ...validAgent(), activatedSkills: [{ name: 'portal-page-design' }] }), { status: 400 })
+    await assert.rejects(admin.put(url, { ...validAgent(), activatedSkills: [42] }), { status: 400 })
+  })
+
+  test('the skills route lists the servers\' skills with their activation', async () => {
+    const created = await admin.post('/api/autonomous-agents/organization/test_agents_org1', validAgent())
+    const skills = (await skillsOf(created.data.id)).filter(s => s.server === 'dev-public-mcp')
+    assert.deepEqual(skills.map(s => [s.name, s.activation, s.available]), [
+      ['closures', 'always', true],
+      ['templates', 'always', true],
+      ['closure-report', 'opt-in', true]
+    ])
+    assert.equal(skills[2].description, 'How to write the weekly closure report.')
+  })
+
+  test('an activated name no server lists any more is kept, and reported unavailable', async () => {
+    const created = await admin.post('/api/autonomous-agents/organization/test_agents_org1', { ...validAgent(), activatedSkills: ['closure-report', 'retired-skill'] })
+    assert.deepEqual(created.data.activatedSkills, ['closure-report', 'retired-skill'])
+    const skills = await skillsOf(created.data.id)
+    assert.deepEqual(skills.filter(s => s.name === 'retired-skill'), [{ name: 'retired-skill', activation: 'opt-in', available: false }])
+    assert.equal(skills.find(s => s.name === 'closure-report' && s.server === 'dev-public-mcp')?.available, true)
+  })
+
+  test('a plain org member cannot read the skills', async () => {
+    const created = await admin.post('/api/autonomous-agents/organization/test_agents_org1', validAgent())
+    await assert.rejects(skillsOf(created.data.id, orgMember), { status: 403 })
+  })
+})
+
+test.describe('Opt-in skills of an autonomous agent, one server down', () => {
+  // No test fixture started here: dev-public-mcp (its port) is down, dev-review-mcp (the mcp process) answers.
+  test.beforeEach(async () => { await clean() })
+
+  test('the skills route lists what the other servers publish and names the server it skipped', async () => {
+    const created = await admin.post('/api/autonomous-agents/organization/test_agents_org1', {
+      ...validAgent(),
+      mcpServers: [{ serverId: 'dev-public-mcp' }, { serverId: 'dev-review-mcp' }],
+      activatedSkills: ['closure-report']
+    })
+    const { data } = await orgAdmin.get(`/api/autonomous-agents/organization/test_agents_org1/${created.data.id}/skills`)
+    const reviewSkills = (data.results as any[]).filter(s => s.server === 'dev-review-mcp')
+    assert.ok(reviewSkills.some(s => s.name === 'closure-report' && s.activation === 'opt-in' && s.available === true), JSON.stringify(data.results))
+    assert.equal((data.results as any[]).some(s => s.server === 'dev-public-mcp'), false)
+    assert.deepEqual((data.skipped as any[]).map(s => s.id), ['dev-public-mcp'])
   })
 })

@@ -309,7 +309,7 @@ when a client connects, and the **skills** it publishes through the MCP skills e
 ([SEP-2640](https://modelcontextprotocol.io/seps/2640-skills-extension), Final 2026-09): procedures as
 `skill://…/SKILL.md` resources, listed by `skills/list`. data-fair's MCP server (openapi-mcp) publishes
 both, filtered by the caller's scopes; the dev fixture (`tests/support/mcp-fixture.ts`)
-publishes one listed skill and one reachable by URI only.
+publishes listed skills (one of them opt-in) and one reachable by URI only.
 
 - **Gathered with the tools.** The cached listing (`listing` in `api/src/mcp-servers/client.ts`, 60 s per
   server, site and identity) holds the tools, `getInstructions()` and, when the server declares
@@ -324,6 +324,19 @@ publishes one listed skill and one reachable by URI only.
 - **Bounded** (`GUIDE_LIMITS`, `api/src/mcp-servers/guides.ts`): instructions 8,000 characters per server,
   50 skills, a description 1,024 characters. A skill naming tools (frontmatter `metadata.tools`) is
   hidden when the reference's `toolFilter` removed every one of them: the agent could not follow it.
+- **Opt-in skills, activated per agent.** A skill's frontmatter `metadata.activation` is `always` or
+  `opt-in`; absent (a server that never heard of the field) is `always`, and any other value is `opt-in`
+  (`skillsFromList`). An `opt-in` skill is offered only to a configured agent whose `activatedSkills` names
+  it — by skill name, never by URI, so the same skill under another server or prefix stays activated
+  (`activatedSkills`, `api/src/mcp-servers/guides.ts`, applied after `visibleSkills` to catalog, built-in and
+  external servers alike). A personal assistant has no such setting and is offered none. A skill not offered
+  is left out of the index and refused by `read_skill` with `skill "<name>" is opt-in and not activated for
+  this agent` — by full URI, by a relative path of its files (the guide keeps it aside as `withheld` for that
+  purpose only), and for an unlisted URI whose `skills/get` says it is opt-in (`readServerSkill`): leaving it
+  out of the index alone would still let a URI read it. The admin picks them in the tools tab from
+  `GET /autonomous-agents/:type/:id/:agentId/skills`, every skill the agent's servers list with its
+  activation (listed fresh, as the tools route is), plus each activated name no server lists any more,
+  reported `available: false` and kept rather than dropped.
 - **A personal assistant's, cut to its reads** (`guideForTools`): it is offered a server's reads only, so a
   skill none of whose tools it has is hidden, and so is a section of the instructions (a `## ` heading, as
   openapi-mcp renders a tag's guide) that names some of the server's tools and none it was given. Text naming

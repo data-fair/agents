@@ -29,7 +29,7 @@ import { getSettings } from '../settings/service.ts'
 import { resolveRoleModel } from '../models/service.ts'
 import { contextBudget } from '../models/operations.ts'
 import { openAutonomousAgentTools } from '../mcp-servers/client.ts'
-import { guideForTools, type ServerGuide } from '../mcp-servers/guides.ts'
+import { guideForTools, activatedSkillNames, type ServerGuide } from '../mcp-servers/guides.ts'
 import { openExternalMcpTools } from '../mcp-servers/external.ts'
 import { envPublicIps } from '../web/public-lookup.ts'
 import { personSiteCredentials, isBuiltInServerId, platformMcpServer, assistantBuiltInServer, getsPlatformServer, type SiteCredentials } from '../mcp-servers/operations.ts'
@@ -193,7 +193,7 @@ const performTurn = async (run: ConversationRun, abortSignal: AbortSignal, targe
   try {
   // External MCP servers: anonymous, egress-guarded, never the personal assistant's (see ./mcp-servers/external.ts).
     if (!isPersonalAgentId(autonomousAgent.id) && autonomousAgent.externalMcpServers?.length) {
-      external = await openExternalMcpTools(autonomousAgent.externalMcpServers, { publicIps: envPublicIps() })
+      external = await openExternalMcpTools(autonomousAgent.externalMcpServers, { publicIps: envPublicIps(), activatedSkills: activatedSkillNames(autonomousAgent) })
     }
     // Every tool a catalog server listed, offered or not: what its guide may name.
     const serverToolNames = (server: string): string[] => [
