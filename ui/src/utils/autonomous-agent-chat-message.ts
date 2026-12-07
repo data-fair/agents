@@ -123,6 +123,7 @@ export function autonomousAgentMessageToChat (message: StoredConversationMessage
   if (calls.length) {
     chat.toolInvocations = calls.map(call => {
       const review = reviewOf(call)
+      const change = changeOf(call)
       return {
         toolCallId: call.toolCallId,
         toolName: call.toolName,
@@ -160,7 +161,7 @@ export function autonomousAgentMessageToChat (message: StoredConversationMessage
         ...(typeof (call as any).toolMetadata?.description === 'string' ? { description: (call as any).toolMetadata.description } : {}),
         // The files a gated call would send (api/src/files/call-path.ts describeFileArguments), for its card.
         ...((call as any).toolMetadata?.files && typeof (call as any).toolMetadata.files === 'object' ? { files: (call as any).toolMetadata.files } : {}),
-        ...(changeOf(call) ? { change: changeOf(call) } : {}),
+        ...(change ? { change } : {}),
         // A script paused on a call that needs the person: that call, for its card (api/src/code-mode).
         ...(nestedOf(call) ? { nested: nestedOf(call) } : {}),
         // The decision recorded on the call (conversations/service.ts decideApproval). Without it an approved

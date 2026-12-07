@@ -42,36 +42,43 @@
         </v-chip>
       </div>
       <div
+        v-if="summary"
         class="mb-2"
         data-testid="change-summary"
       >
         {{ summary }}
       </div>
       <div
-        v-for="group in groups"
-        :key="group.path"
-        class="mb-2"
-        data-testid="change-group"
+        v-if="groups.length"
+        class="change-diff__body"
+        data-testid="change-body"
       >
-        <div class="font-weight-medium">
-          {{ group.title || group.path }}
-        </div>
         <div
-          v-for="(row, i) in group.rows"
-          :key="i"
-          class="change-diff__row"
-          :class="`change-diff__row--${row.kind}`"
-          :data-testid="`change-row-${row.kind}`"
+          v-for="group in groups"
+          :key="group.path"
+          class="mb-2"
+          data-testid="change-group"
         >
-          <template v-if="row.kind === 'context'">
-            {{ t('unchanged', { n: Number(row.text) }, Number(row.text)) }}
-          </template>
-          <template v-else>
-            <span
-              v-if="row.kind !== 'value'"
-              class="change-diff__sign"
-            >{{ row.kind === 'add' ? '+' : '-' }}</span>{{ row.text }}
-          </template>
+          <div class="font-weight-medium">
+            {{ group.title || group.path }}
+          </div>
+          <div
+            v-for="(row, i) in group.rows"
+            :key="i"
+            class="change-diff__row"
+            :class="`change-diff__row--${row.kind}`"
+            :data-testid="`change-row-${row.kind}`"
+          >
+            <template v-if="row.kind === 'context'">
+              {{ t(row.unit === 'items' ? 'unchangedItems' : 'unchangedLines', { n: Number(row.text) }, Number(row.text)) }}
+            </template>
+            <template v-else>
+              <span
+                v-if="row.kind !== 'value'"
+                class="change-diff__sign"
+              >{{ row.kind === 'add' ? '+' : '-' }}</span>{{ row.text }}
+            </template>
+          </div>
         </div>
       </div>
       <div
@@ -101,26 +108,36 @@ fr:
   draft: "brouillon"
   equalsLive: "rétablit la version en ligne"
   unsavedIncluded: "inclut des modifications précédentes non enregistrées"
-  unchanged: "aucune ligne inchangée | 1 ligne inchangée | {n} lignes inchangées"
-  hidden: "… et {n} autres lignes non affichées"
+  unchangedLines: "1 ligne inchangée | {n} lignes inchangées"
+  unchangedItems: "1 élément inchangé | {n} éléments inchangés"
+  hidden: "… et {n} autres lignes ou éléments non affichés"
   cut: "Le détail est tronqué."
   computedAt: "calculé à {at}"
   noChange: "Aucune modification."
   draftEdit: "Modification d'un brouillon de formulaire : rien n'est enregistré."
-  counts: "{fields} champ(s) modifié(s), {added} ajouté(s), {removed} retiré(s) ; {lines} ligne(s) ajoutée(s), {linesRemoved} retirée(s)"
+  fieldsChanged: "1 champ modifié | {n} champs modifiés"
+  fieldsAdded: "1 champ ajouté | {n} champs ajoutés"
+  fieldsRemoved: "1 champ retiré | {n} champs retirés"
+  linesAdded: "1 ligne ajoutée | {n} lignes ajoutées"
+  linesRemoved: "1 ligne retirée | {n} lignes retirées"
   target: "« {label} »"
 en:
   unavailable: "What this call changes could not be read."
   draft: "draft"
   equalsLive: "restores the live version"
   unsavedIncluded: "includes earlier unsaved edits"
-  unchanged: "no unchanged line | 1 unchanged line | {n} unchanged lines"
-  hidden: "… and {n} more lines not shown"
+  unchangedLines: "1 unchanged line | {n} unchanged lines"
+  unchangedItems: "1 unchanged item | {n} unchanged items"
+  hidden: "… and {n} more rows not shown"
   cut: "The detail is truncated."
   computedAt: "computed at {at}"
   noChange: "No change."
   draftEdit: "Edit of a form draft: nothing is stored."
-  counts: "{fields} field(s) changed, {added} added, {removed} removed; {lines} line(s) added, {linesRemoved} removed"
+  fieldsChanged: "1 field changed | {n} fields changed"
+  fieldsAdded: "1 field added | {n} fields added"
+  fieldsRemoved: "1 field removed | {n} fields removed"
+  linesAdded: "1 line added | {n} lines added"
+  linesRemoved: "1 line removed | {n} lines removed"
   target: "\"{label}\""
 </i18n>
 
@@ -155,31 +172,34 @@ const summary = computed(() => {
   const s = props.change.summary
   if (s.persists === false) return t('draftEdit')
   if (s.noChange) return t('noChange')
-  return t('counts', { fields: s.fields.changed, added: s.fields.added, removed: s.fields.removed, lines: s.lines.added, linesRemoved: s.lines.removed })
+  // The non-zero parts only.
+  const parts: Array<[string, number]> = [['fieldsChanged', s.fields.changed], ['fieldsAdded', s.fields.added], ['fieldsRemoved', s.fields.removed], ['linesAdded', s.lines.added], ['linesRemoved', s.lines.removed]]
+  return parts.filter(([, n]) => n > 0).map(([key, n]) => t(key, { n }, n)).join(', ')
 })
 const time = computed(() => new Date(props.change.at).toLocaleTimeString(locale.value, { hour: '2-digit', minute: '2-digit' }))
 </script>
 
 <style scoped>
+.change-diff__body {
+  max-height: 20em;
+  overflow: auto;
+}
 .change-diff__row {
   font-family: monospace;
   white-space: pre-wrap;
   word-break: break-word;
   padding: 0 4px;
+  border-left: 3px solid transparent;
 }
+/* The marker is the sign and the left border, not the hue alone; on-surface text reads on both themes. */
+/* Not the theme's success colour: it is a pale container green, unreadable as a marker. */
 .change-diff__row--add {
-  background: rgba(var(--v-theme-success), 0.18);
-}
-.change-diff__row--add .change-diff__sign {
-  color: rgb(var(--v-theme-success));
-  font-weight: bold;
+  background: rgba(46, 160, 67, 0.22);
+  border-left-color: rgb(46, 160, 67);
 }
 .change-diff__row--remove {
-  background: rgba(var(--v-theme-error), 0.18);
-}
-.change-diff__row--remove .change-diff__sign {
-  color: rgb(var(--v-theme-error));
-  font-weight: bold;
+  background: rgba(var(--v-theme-error), 0.22);
+  border-left-color: rgb(var(--v-theme-error));
 }
 .change-diff__row--context {
   color: rgba(var(--v-theme-on-surface), 0.6);
@@ -188,5 +208,6 @@ const time = computed(() => new Date(props.change.at).toLocaleTimeString(locale.
 .change-diff__sign {
   display: inline-block;
   width: 1.2em;
+  font-weight: bold;
 }
 </style>

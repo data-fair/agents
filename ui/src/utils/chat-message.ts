@@ -5,6 +5,8 @@
  * are mapped onto it by ./autonomous-agent-chat-message.ts.
  */
 
+import type { ReviewChange } from '@agents/shared/review-change'
+
 export interface ChatMessage {
   role: 'user' | 'assistant'
   content: string
@@ -45,7 +47,7 @@ export interface ChatMessage {
     /** What the automated reviewer made of a call awaiting a person's approval: why the card is shown. */
     review?: { outcome: 'allow' | 'deny' | 'unsure', reason: string, personReason?: string, code: 'cleared' | 'judged' | 'review-failed' | 'breaker-tripped' | 'budget' | 'draft' }
     /** What the call would change, as its server previewed it (toolMetadata.change), or that it could not be read. */
-    change?: import('@agents/shared/review-change').ReviewChange
+    change?: ReviewChange
     /** Set while the call awaits the person's approval: what their decision names. */
     approvalId?: string
     /** Set while the turn that asked is still finishing: the card shows, but cannot be decided yet. */

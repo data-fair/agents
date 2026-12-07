@@ -22,7 +22,7 @@ test.describe('changeRows', () => {
     assert.deepEqual(rows, [
       { path: '/description', title: 'Description', kind: 'add', text: 'new line' },
       { path: '/description', title: 'Description', kind: 'remove', text: 'old line' },
-      { path: '/description', title: 'Description', kind: 'context', text: '6' }
+      { path: '/description', title: 'Description', kind: 'context', text: '6', unit: 'lines' }
     ])
   })
 
@@ -54,7 +54,7 @@ test.describe('changeRows', () => {
       { path: '/items', kind: 'add', text: '{"k":1}' },
       { path: '/items', kind: 'add', text: 'x' },
       { path: '/items', kind: 'remove', text: 'y' },
-      { path: '/items', kind: 'context', text: '2' }
+      { path: '/items', kind: 'context', text: '2', unit: 'items' }
     ])
   })
 

@@ -7,9 +7,10 @@ import type { Change, ReviewChange } from '@agents/shared/review-change'
 export interface Row {
   path: string
   title?: string
-  /** `context`: `text` is the count of unchanged lines or items. */
+  /** `context`: `text` is the count of unchanged lines or items, `unit` says which. */
   kind: 'add' | 'remove' | 'context' | 'value'
   text: string
+  unit?: 'lines' | 'items'
 }
 
 // A string is shown as it is (a cut one may be a truncated JSON text: never parsed); anything else as compact JSON.
@@ -20,14 +21,14 @@ const rowsOf = (change: Change): Row[] => {
   if (change.kind === 'text') {
     return [
       ...change.lines.map(line => ({ ...at, kind: line.op === '+' ? 'add' as const : 'remove' as const, text: line.text })),
-      ...(change.unchanged > 0 ? [{ ...at, kind: 'context' as const, text: String(change.unchanged) }] : [])
+      ...(change.unchanged > 0 ? [{ ...at, kind: 'context' as const, text: String(change.unchanged), unit: 'lines' as const }] : [])
     ]
   }
   if (change.kind === 'items') {
     return [
       ...change.added.map(item => ({ ...at, kind: 'add' as const, text: show(item) })),
       ...change.removed.map(item => ({ ...at, kind: 'remove' as const, text: show(item) })),
-      ...(change.unchanged > 0 ? [{ ...at, kind: 'context' as const, text: String(change.unchanged) }] : [])
+      ...(change.unchanged > 0 ? [{ ...at, kind: 'context' as const, text: String(change.unchanged), unit: 'items' as const }] : [])
     ]
   }
   const hasBefore = 'before' in change

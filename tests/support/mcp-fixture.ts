@@ -306,6 +306,8 @@ const buildMcpServer = (record: (toolName: string, meta?: unknown) => void, head
   // `set_note` declares its change preview (the `data-fair/preview` marker): the gate asks `preview_change`, a read
   // never offered to the model nor counted in `invokedTools`, before the call is decided. Fixed values: the change
   // never carries the note the mock reviewer reads.
+  // A note holding `draft` previews a form edit that stores nothing (the platform's server runs it unreviewed),
+  // `unreadable` a preview that fails, `long` 200 added lines, `same` no change at all.
   // A note holding `rich` gets a text, a value and an items change.
   // A note holding `rev:` gets a preview `revision` (`r-` then the note), as a form preview carries one; the call's
   // `_meta` is recorded (callMetas), so a spec sees the revision sent back.
@@ -319,16 +321,24 @@ const buildMcpServer = (record: (toolName: string, meta?: unknown) => void, head
     { description: 'States what a call would change, and changes nothing', inputSchema: { tool: z.string(), arguments: z.record(z.string(), z.any()) }, annotations: { readOnlyHint: true } },
     async ({ arguments: args }) => {
       const note = typeof args?.note === 'string' ? args.note : ''
+      if (note.includes('unreadable')) return { isError: true, content: [{ type: 'text', text: 'cannot preview' }] }
+      const draft = note.includes('draft')
+      const long = note.includes('long')
+      const same = note.includes('same')
       const structuredContent = {
-        target: { title: 'Note' },
-        summary: { fields: { changed: 1, added: 0, removed: 0 }, lines: { added: 0, removed: 0, unchanged: 0 }, noChange: false },
-        changes: note.includes('rich')
-          ? [
-              { path: '/description', title: 'Description', kind: 'text', lines: [{ op: '-', text: 'Old line' }, { op: '+', text: 'New line' }], unchanged: 6 },
-              { path: '/note', title: 'Note', kind: 'value', before: 'old', after: 'new' },
-              { path: '/tags', title: 'Tags', kind: 'items', added: ['roads'], removed: ['old'], unchanged: 2 }
-            ]
-          : [{ path: '/note', kind: 'value', before: 'old', after: 'new' }],
+        target: { title: 'Note', ...(draft ? { draft: true } : {}) },
+        summary: { fields: { changed: 1, added: 0, removed: 0 }, lines: { added: 0, removed: 0, unchanged: 0 }, noChange: same, ...(draft ? { persists: false } : {}) },
+        changes: same
+          ? []
+          : long
+            ? [{ path: '/description', title: 'Description', kind: 'text', lines: Array.from({ length: 200 }, (_, i) => ({ op: '+', text: `Line ${i}` })), unchanged: 0 }]
+            : note.includes('rich')
+              ? [
+                  { path: '/description', title: 'Description', kind: 'text', lines: [{ op: '-', text: 'Old line' }, { op: '+', text: 'New line' }], unchanged: 6 },
+                  { path: '/note', title: 'Note', kind: 'value', before: 'old', after: 'new' },
+                  { path: '/tags', title: 'Tags', kind: 'items', added: ['roads'], removed: ['old'], unchanged: 2 }
+                ]
+              : [{ path: '/note', kind: 'value', before: 'old', after: 'new' }],
         cut: false,
         ...(note.includes('rev:') ? { revision: `r-${note}` } : {})
       }

@@ -7,6 +7,7 @@ import { test } from '../../fixtures/login.ts'
 import { axiosAuth, clean, superAdmin } from '../../support/axios.ts'
 import { putMockSettings } from '../../support/settings.ts'
 import { decideOverSocketToRun, startTurnOverSocket, turnOverSocket } from '../../../dev/socket-turn.ts'
+import { createEnrolledAgent } from '../../support/agents.ts'
 import { startMcpFixture, type McpFixture } from '../../support/mcp-fixture.ts'
 
 const admin = await superAdmin
@@ -140,11 +141,42 @@ test.describe('Approval card', () => {
     await expect(change.getByTestId('change-row-add').first()).toHaveText('+New line')
     await expect(change.getByTestId('change-row-remove').first()).toHaveText('-Old line')
     await expect(change.getByTestId('change-row-context').first()).toHaveText('6 unchanged lines')
+    await expect(change.getByTestId('change-row-context').nth(1)).toHaveText('2 unchanged items')
+    await expect(change.getByTestId('change-summary')).toHaveText('1 field changed')
     await expect(change.getByTestId('change-row-value')).toHaveText('old → new')
     await expect(change).toContainText('computed at')
     await expect(card).not.toContainText('REVIEW_UNSURE rich')
     await card.getByTestId('approval-approve').click()
     await expect.poll(() => fixture.invokedTools(), { timeout: 15000 }).toEqual(['set_note'])
+  })
+
+  test('a long change scrolls inside the card: the buttons stay in view; a change that failed to read is one line', async ({ page, goToWithAuth }) => {
+    await goToWithAuth(`/agents/organization/test_agents_org1/chat?agentId=${agentId}`, 'test_agents_org1_admin', { org: 'test_agents_org1' })
+    await ask(page, 'call tool set_note {"note":"REVIEW_UNSURE long"}')
+    const card = page.getByTestId('approval-card')
+    await expect(card).toBeVisible({ timeout: 15000 })
+    await expect(card.getByTestId('change-row-add').nth(49)).toBeVisible()
+    const body = await card.getByTestId('change-body').boundingBox()
+    expect(body!.height).toBeLessThan(400)
+    await expect(card.getByTestId('approval-approve')).toBeInViewport()
+    await card.getByTestId('approval-reject').click()
+    await ask(page, 'call tool set_note {"note":"REVIEW_UNSURE unreadable"}')
+    const second = page.getByTestId('approval-card').last()
+    await expect(second.getByTestId('change-unavailable')).toHaveText('What this call changes could not be read.', { timeout: 15000 })
+    await expect(second.getByTestId('change-row-add')).toHaveCount(0)
+    // the card works as without a change (an unsure review folds the arguments under Details): approvable
+    await second.getByTestId('approval-details-toggle').click()
+    await expect(second).toContainText('REVIEW_UNSURE unreadable')
+    await second.getByTestId('approval-approve').click()
+    await expect.poll(() => fixture.invokedTools(), { timeout: 15000 }).toEqual(['set_note'])
+  })
+
+  test('a change with nothing in it says so and draws no diff', async ({ page, goToWithAuth }) => {
+    await goToWithAuth(`/agents/organization/test_agents_org1/chat?agentId=${agentId}`, 'test_agents_org1_admin', { org: 'test_agents_org1' })
+    await ask(page, 'call tool set_note {"note":"REVIEW_UNSURE same"}')
+    const card = page.getByTestId('approval-card')
+    await expect(card.getByTestId('change-summary')).toHaveText('No change.', { timeout: 15000 })
+    await expect(card.getByTestId('change-body')).toHaveCount(0)
   })
 
   test('a reviewer denial shows as a denied chip with its reason', async ({ page, goToWithAuth }) => {
@@ -208,6 +240,20 @@ test.describe('Approval card', () => {
 
     await goToWithAuth(`/agents/organization/test_agents_org1/review/${conversationId}`, 'test_agents_org1_admin', { org: 'test_agents_org1' })
     await expect(page.getByTestId('decided-approval-card').getByTestId('change-row-add').first()).toHaveText('+New line', { timeout: 15000 })
+  })
+
+  test('the review page reads a draft edit as a draft: no review, its change shown, nothing stored', async ({ page, goToWithAuth }) => {
+    const orgAdmin = await axiosAuth('test_agents_org1_admin', { org: 'test_agents_org1' })
+    const platformAgent = await createEnrolledAgent({ title: 'Draft probe', persona: 'You answer briefly.', mcpServers: [], enabled: true }, 'test-fixture', `http://localhost:${process.env.MCP_FIXTURE_PORT}/platform/mcp`)
+    const { conversationId } = await turnOverSocket(orgAdmin, { agentId: platformAgent.id }, 'call tool platform_set_note {"note":"draft"}')
+    await goToWithAuth(`/agents/organization/test_agents_org1/review/${conversationId}`, 'test_agents_org1_admin', { org: 'test_agents_org1' })
+    await page.getByTestId('tool-chip').click()
+    // no card was put to the person
+    await expect(page.getByTestId('decided-approval-card')).toHaveCount(0)
+    await expect(page.getByTestId('tool-call-review')).toContainText('nothing was stored')
+    await expect(page.getByTestId('change-draft')).toBeVisible()
+    await expect(page.getByTestId('change-summary')).toHaveText('Edit of a form draft: nothing is stored.')
+    await expect(page.getByTestId('change-row-value')).toHaveText('old → new')
   })
 
   test('the admin review page shows a pending approval read-only', async ({ page, goToWithAuth }) => {
