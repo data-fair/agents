@@ -2,6 +2,8 @@
   <v-card
     class="agent-chat d-flex flex-column"
     :border="0"
+    :color="onPageBackground ? 'background' : undefined"
+    :flat="onPageBackground"
   >
     <agent-chat-header
       :is-admin="isAdmin"
@@ -14,7 +16,9 @@
       :hide-thread-controls="hideThreadControls"
       :agent-state="agentState"
       :debug-for-everyone="!audited"
-      @show-debug="showDebugDialog = true"
+      :color="onPageBackground ? 'background' : undefined"
+      :details-open="showDetails"
+      @show-debug="showDetails = !showDetails"
       @reset="handleReset"
       @select-conversation="handleSelectConversation"
     />
@@ -28,181 +32,188 @@
       :can-configure="false"
     />
 
-    <agent-chat-messages
-      v-if="messages.length"
-      data-testid="agent-chat-transcript"
-      :messages="messages"
-      :is-streaming="isStreaming"
-      :activity="activity"
-      :chat-error="chatError"
-      :welcome-text="t('welcome')"
-      :tool-title="toolTitle"
-      :action-visible-prompt="actionVisiblePrompt"
-      mermaid-enabled
-      :agent-path="agentPath"
-      :avatar-owner="agentAvatarOwner"
-      @navigate="url => sendDFrameMessage({ type: 'navigate', url })"
-      @fix-mermaid="handleFixMermaid"
-      @mermaid-error="handleMermaidError"
-      @decide-approval="d => chat.decideApproval(d.approvalId, d.approved)"
-      @update:scrolled="value => headerElevated = value"
-    />
-
-    <!-- The empty state: centered with the composer, by the spacer below it. -->
+    <!-- Hidden, not unmounted, while the details show: the transcript keeps its scroll, the composer its draft. -->
     <div
-      v-else
-      class="flex-grow-1 d-flex flex-column align-center justify-end"
-      style="min-height: 0"
+      v-show="!showDetails"
+      class="agent-chat__body d-flex flex-column"
     >
-      <v-alert
-        v-if="chatError"
-        type="error"
-        variant="outlined"
-        density="comfortable"
-        class="mx-4 mb-4 flex-0-0 align-self-stretch"
-        data-testid="agent-chat-error"
-        :text="chatError"
+      <agent-chat-messages
+        v-if="messages.length"
+        data-testid="agent-chat-transcript"
+        :messages="messages"
+        :is-streaming="isStreaming"
+        :activity="activity"
+        :chat-error="chatError"
+        :welcome-text="t('welcome')"
+        :tool-title="toolTitle"
+        :action-visible-prompt="actionVisiblePrompt"
+        mermaid-enabled
+        :agent-path="agentPath"
+        :avatar-owner="agentAvatarOwner"
+        @navigate="url => sendDFrameMessage({ type: 'navigate', url })"
+        @fix-mermaid="handleFixMermaid"
+        @mermaid-error="handleMermaidError"
+        @decide-approval="d => chat.decideApproval(d.approvalId, d.approved)"
+        @update:scrolled="value => headerElevated = value"
       />
-      <p
-        v-if="showWelcome"
-        class="text-body-medium text-medium-emphasis text-center mb-4"
+
+      <!-- The empty state: centered with the composer, by the spacer below it. -->
+      <div
+        v-else
+        class="flex-grow-1 d-flex flex-column align-center justify-end"
+        style="min-height: 0"
       >
-        {{ t('welcome') }}
-      </p>
-      <!-- Before the first message, the whole fact about every message sent here (shared/agent-audit.ts):
+        <v-alert
+          v-if="chatError"
+          type="error"
+          variant="outlined"
+          density="comfortable"
+          class="mx-4 mb-4 flex-0-0 align-self-stretch"
+          data-testid="agent-chat-error"
+          :text="chatError"
+        />
+        <p
+          v-if="showWelcome"
+          class="text-body-medium text-medium-emphasis text-center mb-4"
+        >
+          {{ t('welcome') }}
+        </p>
+        <!-- Before the first message, the whole fact about every message sent here (shared/agent-audit.ts):
            that is when it matters. Once the conversation runs, a caption under the composer recalls it. -->
-      <p
-        v-if="audited && !chatBlocked"
-        class="agent-chat__audited-intro text-body-2 text-medium-emphasis text-center mx-4 mb-4"
-        data-testid="agent-chat-audited-intro"
-      >
-        {{ t('auditedNotice') }}
-        <a
-          v-if="signedIn"
-          href="#"
-          data-testid="agent-chat-memory"
-          @click.prevent="memoryDialog = true"
-        >{{ t('seeMemory') }}</a>
-      </p>
-    </div>
-
-    <v-card
-      v-if="heldAction"
-      data-testid="agent-chat-held-action"
-      variant="outlined"
-      color="primary"
-      density="compact"
-      class="mx-4 mb-2 flex-0-0"
-    >
-      <v-card-text class="pb-0 text-body-2">
-        {{ t('heldAction', { assistant: heldAssistantTitle, agent: heldAgentTitle }) }}
-        <div class="mt-1 font-italic">
-          {{ heldAction.visiblePrompt }}
-        </div>
-      </v-card-text>
-      <v-card-actions class="justify-end flex-wrap px-4">
-        <v-btn
-          variant="text"
-          size="small"
-          data-testid="agent-chat-held-action-dismiss"
-          @click="heldAction = null"
+        <p
+          v-if="audited && !chatBlocked"
+          class="agent-chat__audited-intro text-body-2 text-medium-emphasis text-center mx-4 mb-4"
+          data-testid="agent-chat-audited-intro"
         >
-          {{ t('heldActionDismiss') }}
-        </v-btn>
-        <v-btn
-          variant="flat"
-          color="primary"
-          size="small"
-          data-testid="agent-chat-held-action-confirm"
-          @click="confirmHeldAction"
-        >
-          {{ t('heldActionConfirm', { assistant: heldAssistantTitle }) }}
-        </v-btn>
-      </v-card-actions>
-    </v-card>
-
-    <!-- Another tab opened this conversation: only one tab follows it (it runs on that page's tools).
-         In place of the composer, which could send nothing anywhere from here. -->
-    <v-card
-      v-if="chatDisplaced"
-      data-testid="agent-chat-displaced"
-      variant="outlined"
-      color="primary"
-      density="compact"
-      class="mx-4 mb-2 flex-0-0"
-    >
-      <v-card-text class="pb-0 text-body-2">
-        {{ t('displaced') }}
-      </v-card-text>
-      <v-card-actions class="justify-end flex-wrap px-4">
-        <v-btn
-          variant="flat"
-          color="primary"
-          size="small"
-          data-testid="agent-chat-continue-here"
-          @click="chat.continueHere()"
-        >
-          {{ t('continueHere') }}
-        </v-btn>
-      </v-card-actions>
-    </v-card>
-
-    <!-- ONE composer, outside the branches: the first message arriving (a restored conversation, the first
-         answer) does not replace it, so nothing typed, focused or being filled in is lost. -->
-    <agent-chat-input
-      v-if="!chatBlocked && !chatDisplaced"
-      :is-streaming="isStreaming"
-      :waiting-for-user="isWaitingForUser"
-      @send="handleSend"
-      @abort="handleAbort"
-    />
-    <!-- Not dismissible: it states a standing fact about every message sent here. One line under the
-         composer, out of the reading path, as chat products state such a fact; the explanation is a click away. -->
-    <div
-      v-if="audited && messages.length"
-      data-testid="agent-chat-audited-notice"
-      class="d-flex align-center justify-center ga-1 px-3 pb-1 text-caption text-medium-emphasis text-no-wrap flex-0-0"
-    >
-      <v-icon
-        :icon="mdiEyeOutline"
-        size="small"
-      />
-      <span class="text-truncate">{{ t('auditedShort') }}</span>
-      <v-menu
-        location="top"
-        max-width="320"
-      >
-        <template #activator="{ props: menuProps }">
-          <a
-            href="#"
-            data-testid="agent-chat-audited-details"
-            v-bind="menuProps"
-            @click.prevent
-          >{{ t('details') }}</a>
-        </template>
-        <v-card class="pa-3 text-body-2">
           {{ t('auditedNotice') }}
-          <!-- What it remembers is what it may repeat: instructors read it, admins change it on the agent's page. -->
-          <div
+          <a
             v-if="signedIn"
-            class="mt-2"
+            href="#"
+            data-testid="agent-chat-memory"
+            @click.prevent="memoryDialog = true"
+          >{{ t('seeMemory') }}</a>
+        </p>
+      </div>
+
+      <v-card
+        v-if="heldAction"
+        data-testid="agent-chat-held-action"
+        variant="outlined"
+        color="primary"
+        density="compact"
+        class="mx-4 mb-2 flex-0-0"
+      >
+        <v-card-text class="pb-0 text-body-2">
+          {{ t('heldAction', { assistant: heldAssistantTitle, agent: heldAgentTitle }) }}
+          <div class="mt-1 font-italic">
+            {{ heldAction.visiblePrompt }}
+          </div>
+        </v-card-text>
+        <v-card-actions class="justify-end flex-wrap px-4">
+          <v-btn
+            variant="text"
+            size="small"
+            data-testid="agent-chat-held-action-dismiss"
+            @click="heldAction = null"
           >
+            {{ t('heldActionDismiss') }}
+          </v-btn>
+          <v-btn
+            variant="flat"
+            color="primary"
+            size="small"
+            data-testid="agent-chat-held-action-confirm"
+            @click="confirmHeldAction"
+          >
+            {{ t('heldActionConfirm', { assistant: heldAssistantTitle }) }}
+          </v-btn>
+        </v-card-actions>
+      </v-card>
+
+      <!-- Another tab opened this conversation: only one tab follows it (it runs on that page's tools).
+         In place of the composer, which could send nothing anywhere from here. -->
+      <v-card
+        v-if="chatDisplaced"
+        data-testid="agent-chat-displaced"
+        variant="outlined"
+        color="primary"
+        density="compact"
+        class="mx-4 mb-2 flex-0-0"
+      >
+        <v-card-text class="pb-0 text-body-2">
+          {{ t('displaced') }}
+        </v-card-text>
+        <v-card-actions class="justify-end flex-wrap px-4">
+          <v-btn
+            variant="flat"
+            color="primary"
+            size="small"
+            data-testid="agent-chat-continue-here"
+            @click="chat.continueHere()"
+          >
+            {{ t('continueHere') }}
+          </v-btn>
+        </v-card-actions>
+      </v-card>
+
+      <!-- ONE composer, outside the branches: the first message arriving (a restored conversation, the first
+         answer) does not replace it, so nothing typed, focused or being filled in is lost. -->
+      <agent-chat-input
+        v-if="!chatBlocked && !chatDisplaced"
+        :is-streaming="isStreaming"
+        :waiting-for-user="isWaitingForUser"
+        @send="handleSend"
+        @abort="handleAbort"
+      />
+      <!-- Not dismissible: it states a standing fact about every message sent here. One line under the
+         composer, out of the reading path, as chat products state such a fact; the explanation is a click away. -->
+      <div
+        v-if="audited && messages.length"
+        data-testid="agent-chat-audited-notice"
+        class="d-flex align-center justify-center ga-1 px-3 pb-1 text-caption text-medium-emphasis text-no-wrap flex-0-0"
+      >
+        <v-icon
+          :icon="mdiEyeOutline"
+          size="small"
+        />
+        <span class="text-truncate">{{ t('auditedShort') }}</span>
+        <v-menu
+          location="top"
+          max-width="320"
+        >
+          <template #activator="{ props: menuProps }">
             <a
               href="#"
-              data-testid="agent-chat-memory"
-              @click.prevent="memoryDialog = true"
-            >{{ t('seeMemory') }}</a>
-          </div>
-        </v-card>
-      </v-menu>
+              data-testid="agent-chat-audited-details"
+              v-bind="menuProps"
+              @click.prevent
+            >{{ t('details') }}</a>
+          </template>
+          <v-card class="pa-3 text-body-2">
+            {{ t('auditedNotice') }}
+            <!-- What it remembers is what it may repeat: instructors read it, admins change it on the agent's page. -->
+            <div
+              v-if="signedIn"
+              class="mt-2"
+            >
+              <a
+                href="#"
+                data-testid="agent-chat-memory"
+                @click.prevent="memoryDialog = true"
+              >{{ t('seeMemory') }}</a>
+            </div>
+          </v-card>
+        </v-menu>
+      </div>
+      <div
+        v-if="!messages.length"
+        class="flex-grow-1"
+      />
     </div>
-    <div
-      v-if="!messages.length"
-      class="flex-grow-1"
-    />
 
-    <agent-chat-debug-dialog
-      v-model="showDebugDialog"
+    <agent-chat-details
+      v-show="showDetails"
+      :active="showDetails"
       :page-tools="chat.tools.value"
       :conversation-id="chat.conversationId.value"
       :agent-id="chat.activeAgentId.value"
@@ -213,6 +224,7 @@
       :conversation-cost="chat.conversationCost.value"
       :usage-version="chat.usageVersion.value"
       :fetch-self-usage="chat.fetchSelfUsage"
+      @close="showDetails = false"
     />
 
     <review-consent-sheet :audited="audited" />
@@ -286,7 +298,7 @@ import type { AgentChatMessage } from '@data-fair/lib-vuetify-agents/types.js'
 import AgentChatHeader from './agent-chat/AgentChatHeader.vue'
 import AgentChatMessages from './agent-chat/AgentChatMessages.vue'
 import AgentChatInput from './agent-chat/AgentChatInput.vue'
-import AgentChatDebugDialog from './agent-chat/AgentChatDebugDialog.vue'
+import AgentChatDetails from './agent-chat/AgentChatDetails.vue'
 import ReviewConsentSheet from './agent-chat/ReviewConsentSheet.vue'
 import AgentMemoryDialog from './AgentMemoryDialog.vue'
 import { canSendNow } from '~/composables/chat-send'
@@ -318,6 +330,8 @@ const props = defineProps<{
   startNew?: boolean
   /** A configured agent's state, given to its admins: the header says what stops it. */
   agentState?: { enabled?: boolean, nhi?: { clientId?: string } }
+  /** On the page's own background rather than a card's: the chat is the page (an agent's page), not a panel. */
+  onPageBackground?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -533,7 +547,7 @@ const chatError = computed(() => chat.error.value)
 const chatBlocked = computed(() => chat.blocked.value)
 const chatDisplaced = computed(() => chat.displaced.value)
 
-const showDebugDialog = ref(false)
+const showDetails = ref(false)
 
 // Raised header shadow, toggled by the messages transcript's scroll position.
 const headerElevated = ref(false)
@@ -771,5 +785,9 @@ const handleAbort = () => {
 .agent-chat {
   height: 100%;
   overflow: hidden;
+}
+.agent-chat__body {
+  flex: 1 1 0;
+  min-height: 0;
 }
 </style>

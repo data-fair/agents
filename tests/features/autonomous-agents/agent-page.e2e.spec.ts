@@ -152,8 +152,17 @@ test.describe('Autonomous agent page', () => {
     }
     await expect(menuItem(page, 'profile')).toHaveCount(0)
     await expect.poll(() => breadcrumbs.at(-1)).toEqual([{ text: 'Agents', to: '/agents-activity' }, { text: 'Page agent' }])
-    // the gear of the chat is the technical details, for admins
+    // the chat's button for the technical details, for admins; they open in the chat's place, the page around it stays
     await expect(page.getByTestId('agent-chat-debug')).toHaveAttribute('title', 'Technical details')
+    await page.getByTestId('agent-chat-debug').click()
+    await expect(page.getByTestId('agent-chat-details')).toBeVisible()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(page.getByTestId('agent-chat-input')).toBeHidden()
+    await expect(menuItem(page, 'configure')).toBeVisible()
+    await page.getByRole('button', { name: 'Close' }).click()
+    await expect(page.getByTestId('agent-chat-input')).toBeVisible()
+    // the chat is the page: on its background, not a card's
+    await expect(page.locator('.agent-chat')).toHaveClass(/bg-background/)
     // an enrolled, enabled agent: nothing to say about its state
     await expect(page.getByTestId('agent-chat-state-disabled')).toHaveCount(0)
     await expect(page.getByTestId('agent-chat-state-no-identity')).toHaveCount(0)

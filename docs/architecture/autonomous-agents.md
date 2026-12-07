@@ -591,8 +591,10 @@ Runs.
 
 There is no page header: the chat's header names the agent (with, for its admins only, a chip when it is disabled
 or has no identity), and each other view opens with its own `h1`. On this page the chat header has no history nor
-reset (the menu's Conversations and New conversation are those), and its gear, the technical details of the
-conversation, is for admins everywhere. The page posts the host's breadcrumbs per view
+reset (the menu's Conversations and New conversation are those), and its info button, the technical details of
+the conversation, is for admins everywhere (not a gear: the menu's Configuration is one). The details open in the
+chat's place, under its header, as in every chat. The chat sits on the page's background (`onPageBackground`): it is
+the page, not a panel. The page posts the host's breadcrumbs per view
 (`ui/src/utils/agent-page-crumbs.ts`): `Agents › <agent> › <view> › <item>`, every level but the last a host route
 (`/agents-activity/agents/<id>?view=…`), `Agents` a link for admins only; there is no in-page back button.
 

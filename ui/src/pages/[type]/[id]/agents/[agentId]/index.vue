@@ -38,6 +38,7 @@
             :account-id="accountId"
             hide-thread-controls
             start-new
+            on-page-background
             @conversation="onConversation"
           />
         </div>

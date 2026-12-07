@@ -103,10 +103,12 @@
       @click="$emit('reset')"
     />
     <!-- The technical view of the conversation (its tools, its cost): for admins; for everyone in a chat whose
-         dialog holds their own settings (the personal assistants: their consumption, their consent to review). -->
+         view holds their own settings (the personal assistants: their consumption, their consent to review).
+         Not a gear: on an agent's page the gear is its configuration. -->
     <v-btn
       v-if="isAdmin || debugForEveryone"
-      :icon="mdiCog"
+      :icon="mdiInformationOutline"
+      :active="detailsOpen"
       variant="flat"
       density="compact"
       :title="t('debug')"
@@ -140,7 +142,7 @@ en:
 <script lang="ts" setup>
 import type { AvatarOwner } from '@agents/shared/autonomous-agent-identity'
 import { useI18n } from 'vue-i18n'
-import { mdiCog, mdiRefresh, mdiHistory, mdiRobotOutline } from '@mdi/js'
+import { mdiInformationOutline, mdiRefresh, mdiHistory, mdiRobotOutline } from '@mdi/js'
 import OwnerAvatar from '@data-fair/lib-vuetify/owner-avatar.vue'
 import type { ConversationSummary } from '~/utils/chat-agents'
 
@@ -160,10 +162,12 @@ defineProps<{
   historyEnabled?: boolean
   /** No history nor reset: the host offers both (an agent's page has Conversations and New conversation). */
   hideThreadControls?: boolean
-  /** Show the technical details to whoever is not an admin too: the dialog holds their own consumption and consent. */
+  /** Show the technical details to whoever is not an admin too: the details hold their own consumption and consent. */
   debugForEveryone?: boolean
   /** A configured agent's state, given to its admins: a chip says what stops it (off, no identity). */
   agentState?: { enabled?: boolean, nhi?: { clientId?: string } }
+  /** The technical details are shown in the chat's place: their button is pressed. */
+  detailsOpen?: boolean
 }>()
 
 defineEmits<{
