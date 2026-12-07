@@ -49,7 +49,7 @@ test('previewToolsOf: the named tools a server lists, per marked tool', () => {
   const listed = [
     { name: 'write', _meta: { 'data-fair/preview': { tool: 'preview_change' } } },
     { name: 'orphan', _meta: { 'data-fair/preview': { tool: 'nope' } } },
-    { name: 'preview_change' },
+    { name: 'preview_change', annotations: { readOnlyHint: true } },
     { name: 'read' }
   ]
   const { previewOf, hidden } = previewToolsOf(listed)
@@ -57,6 +57,61 @@ test('previewToolsOf: the named tools a server lists, per marked tool', () => {
   assert.equal(previewOf(listed[1]), undefined)
   assert.equal(previewOf(listed[3]), undefined)
   assert.deepEqual([...hidden], ['preview_change'])
+})
+
+test('previewToolsOf honours a marker only for a read-only tool with no marker; the named tool stays offered otherwise', () => {
+  const marker = { 'data-fair/preview': { tool: 'target' } }
+  for (const target of [
+    { name: 'target' },
+    { name: 'target', annotations: { readOnlyHint: false } },
+    { name: 'target', annotations: { readOnlyHint: true }, _meta: { 'data-fair/preview': { tool: 'write' } } }
+  ]) {
+    const listed = [{ name: 'write', _meta: marker }, target]
+    const { previewOf, hidden } = previewToolsOf(listed)
+    assert.equal(previewOf(listed[0]), undefined)
+    assert.equal(hidden.size, 0)
+  }
+})
+
+test('parseChange: counts must be non-negative integers', () => {
+  for (const bad of [-1, 1.5, NaN]) {
+    const p = well()
+    p.summary.fields.changed = bad
+    assert.deepEqual(parseChange(p, NOW), { unavailable: true, at: NOW })
+  }
+})
+
+test('parseChange bounds the target text to 200 characters and counts it in the budget', () => {
+  const parsed = parseChange({ ...well(), target: { title: 'T'.repeat(5000), label: 'L'.repeat(5000) } }, NOW) as any
+  assert.equal(parsed.target.title.length, 200)
+  assert.equal(parsed.target.label.length, 200)
+  assert.equal(parsed.cut, true)
+})
+
+test('parseChange: many tiny changes are cut within a time limit', () => {
+  const changes = Array.from({ length: 20000 }, (_, i) => ({ path: `/f${i}`, kind: 'value', before: 1, after: 2 }))
+  const start = Date.now()
+  const parsed = parseChange({ ...well(), changes }, NOW) as any
+  assert.ok(Date.now() - start < 500)
+  assert.equal(parsed.cut, true)
+  assert.ok(parsed.changes.length <= 100)
+  const big = parseChange({ ...well(), changes: [{ path: '/t', kind: 'text', unchanged: 0, lines: Array.from({ length: 50000 }, () => ({ op: '+', text: 'x' })) }] }, NOW) as any
+  assert.ok(big.cut === true)
+})
+
+test('makePreview: an already-aborted signal and a caller abort mid-call both give unavailable', async () => {
+  const unavailable = { unavailable: true, at: NOW }
+  const hang = async (_n: string, _a: unknown, signal: AbortSignal) => new Promise<never>((_resolve, reject) => signal.addEventListener('abort', () => reject(new Error('aborted'))))
+  const make = () => makePreview('write', 'preview_change', hang, () => NOW, 2000)
+  const done = new AbortController()
+  done.abort()
+  assert.deepEqual(await make()({}, done.signal), unavailable)
+  const mid = new AbortController()
+  const pending = make()({}, mid.signal)
+  setTimeout(() => mid.abort(), 10)
+  const start = Date.now()
+  assert.deepEqual(await pending, unavailable)
+  assert.ok(Date.now() - start < 1000)
 })
 
 test('makePreview calls the named tool with the tool and its arguments', async () => {

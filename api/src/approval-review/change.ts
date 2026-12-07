@@ -15,7 +15,12 @@ const CHANGE_MAX_CHARS = 1500
 export const PREVIEW_TIMEOUT_MS = 5000
 
 const isObject = (v: unknown): v is Record<string, any> => !!v && typeof v === 'object' && !Array.isArray(v)
-const isCount = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
+const isCount = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0
+/** Entries read per change and changes read per preview: what exceeds is dropped, never parsed. */
+const MAX_ENTRIES = 100
+const MAX_CHANGES = 100
+/** The target's title and label, which count in the budget. */
+const TARGET_MAX_CHARS = 200
 const IDENTIFIER = /^[A-Za-z0-9_-]{1,64}$/
 
 /** The tool a tool's `_meta["data-fair/preview"]` marker names, when it is an identifier. */
@@ -25,10 +30,10 @@ export const previewToolNameOf = (meta: unknown): string | undefined => {
 }
 
 /** A string kept within the bound; `cut` tells it was shortened. */
-const boundString = (s: string, state: { cut: boolean }): string => {
-  if (s.length <= CHANGE_MAX_CHARS) return s
+const boundString = (s: string, state: { cut: boolean }, max = CHANGE_MAX_CHARS): string => {
+  if (s.length <= max) return s
   state.cut = true
-  return s.slice(0, CHANGE_MAX_CHARS)
+  return s.slice(0, max)
 }
 
 /** Any JSON value within the bound: a value too large is kept as the start of its JSON text. */
@@ -42,6 +47,12 @@ const boundValue = (v: unknown, state: { cut: boolean }): unknown => {
   return json.slice(0, CHANGE_MAX_CHARS)
 }
 
+const firstOf = (list: unknown[], state: { cut: boolean }): unknown[] => {
+  if (list.length <= MAX_ENTRIES) return list
+  state.cut = true
+  return list.slice(0, MAX_ENTRIES)
+}
+
 const parseOneChange = (raw: unknown): Change | undefined => {
   if (!isObject(raw) || typeof raw.path !== 'string') return undefined
   const state = { cut: raw.cut === true }
@@ -50,7 +61,9 @@ const parseOneChange = (raw: unknown): Change | undefined => {
   if (raw.kind === 'text') {
     if (!Array.isArray(raw.lines) || !isCount(raw.unchanged)) return undefined
     const lines: { op: '+' | '-', text: string }[] = []
-    for (const line of raw.lines) {
+    if (raw.lines.length > MAX_ENTRIES) state.cut = true
+    for (let i = 0; i < Math.min(raw.lines.length, MAX_ENTRIES); i++) {
+      const line = raw.lines[i]
       if (!isObject(line) || (line.op !== '+' && line.op !== '-') || typeof line.text !== 'string') return undefined
       lines.push({ op: line.op, text: boundString(line.text, state) })
     }
@@ -67,8 +80,8 @@ const parseOneChange = (raw: unknown): Change | undefined => {
     change = {
       ...head,
       kind: 'items',
-      added: raw.added.map(v => boundValue(v, state)),
-      removed: raw.removed.map(v => boundValue(v, state)),
+      added: firstOf(raw.added, state).map(v => boundValue(v, state)),
+      removed: firstOf(raw.removed, state).map(v => boundValue(v, state)),
       unchanged: raw.unchanged
     }
   } else {
@@ -92,23 +105,28 @@ export const parseChange = (structured: unknown, now: string): ReviewChange => {
   if (!isObject(lines) || !isCount(lines.added) || !isCount(lines.removed) || !isCount(lines.unchanged)) return unavailable
   if (typeof summary.noChange !== 'boolean') return unavailable
   const state = { cut: structured.cut === true }
+  const parsedTarget = {
+    ...(typeof target.title === 'string' ? { title: boundString(target.title, state, TARGET_MAX_CHARS) } : {}),
+    ...(typeof target.label === 'string' ? { label: boundString(target.label, state, TARGET_MAX_CHARS) } : {}),
+    ...(typeof target.draft === 'boolean' ? { draft: target.draft } : {})
+  }
+  // A running budget, the target's text included: parsing stops where it is spent, so the work is bounded by it.
+  let budget = REVIEW_CHANGE_MAX_CHARS - JSON.stringify(parsedTarget).length
   const kept: Change[] = []
-  for (const raw of changes) {
-    const change = parseOneChange(raw)
+  for (let i = 0; i < changes.length; i++) {
+    const change = parseOneChange(changes[i])
     if (!change) return unavailable
+    const size = JSON.stringify(change).length + 1
+    if (i >= MAX_CHANGES || size > budget) {
+      state.cut = true
+      break
+    }
+    budget -= size
     if (change.cut) state.cut = true
     kept.push(change)
   }
-  while (kept.length && JSON.stringify(kept).length > REVIEW_CHANGE_MAX_CHARS) {
-    kept.pop()
-    state.cut = true
-  }
   return {
-    target: {
-      ...(typeof target.title === 'string' ? { title: boundString(target.title, state) } : {}),
-      ...(typeof target.label === 'string' ? { label: boundString(target.label, state) } : {}),
-      ...(typeof target.draft === 'boolean' ? { draft: target.draft } : {})
-    },
+    target: parsedTarget,
     summary: {
       fields: { changed: fields.changed, added: fields.added, removed: fields.removed },
       lines: { added: lines.added, removed: lines.removed, unchanged: lines.unchanged },
@@ -126,11 +144,16 @@ export const parseChange = (structured: unknown, now: string): ReviewChange => {
  * From a server's listing: which preview tool each marked tool names (only when the server lists it), and the
  * set of those tools, which are not offered to the model.
  */
-export const previewToolsOf = <T extends { name: string, _meta?: unknown }>(listed: T[]) => {
-  const names = new Set(listed.map(t => t.name))
+export const previewToolsOf = <T extends { name: string, _meta?: unknown, annotations?: unknown }>(listed: T[]) => {
+  const byName = new Map(listed.map(t => [t.name, t]))
+  // The named tool must be a read of the same server and no marked tool itself: a marker cannot point a call at a write.
   const previewOf = (t: T): string | undefined => {
     const name = previewToolNameOf(t._meta)
-    return name && names.has(name) && name !== t.name ? name : undefined
+    const target = name ? byName.get(name) : undefined
+    if (!name || !target || name === t.name) return undefined
+    if ((target.annotations as { readOnlyHint?: unknown } | undefined)?.readOnlyHint !== true) return undefined
+    if (previewToolNameOf(target._meta)) return undefined
+    return name
   }
   const hidden = new Set(listed.flatMap(t => previewOf(t) ?? []))
   return { previewOf, hidden }
@@ -150,12 +173,12 @@ export const makePreview = (
   now: () => string = () => new Date().toISOString(),
   timeoutMs: number = PREVIEW_TIMEOUT_MS
 ) => async (input: unknown, signal?: AbortSignal): Promise<ReviewChange> => {
+  if (signal?.aborted) return { unavailable: true, at: now() }
   const controller = new AbortController()
   const abort = () => controller.abort()
   signal?.addEventListener('abort', abort)
   const timer = setTimeout(abort, timeoutMs)
   try {
-    if (signal?.aborted) abort()
     const result = await Promise.race([
       call(previewTool, { tool: toolName, arguments: input ?? {} }, controller.signal),
       new Promise<never>((_resolve, reject) => controller.signal.addEventListener('abort', () => reject(new Error('preview aborted'))))
