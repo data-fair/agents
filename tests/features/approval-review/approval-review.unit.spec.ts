@@ -460,6 +460,22 @@ test.describe('Earlier calls', () => {
     assert.equal(message.split('returned an error: it may have changed nothing').length - 1, 2)
   })
 
+  test('a stored draft edit rebuilds as a draft edit, not reviewed, with its change\'s counts', () => {
+    const change = {
+      target: { title: 'Page', draft: true },
+      summary: { fields: { changed: 2, added: 0, removed: 0 }, lines: { added: 0, removed: 0, unchanged: 0 }, noChange: false, persists: false },
+      changes: [{ path: '/a', kind: 'value', before: 1, after: 2 }, { path: '/b', kind: 'value', before: 1, after: 2 }],
+      cut: false,
+      at: '2026-12-07T00:00:00.000Z'
+    }
+    const draft: ReviewRecord = { outcome: 'allow', reason: '', code: 'draft', exposed: false, at: '2026-12-07T00:00:00.000Z' }
+    const calls = earlierCallsOf([tool({ toolName: 'form_setFieldValue', toolMetadata: { review: draft, change } })], 1)
+    assert.deepEqual(calls.map(c => [c.toolName, c.decision]), [['form_setFieldValue', 'draft-unreviewed']])
+    const message = reviewMessage({ earlierCalls: calls, intent: intentFromConversation(['edit the page'], ''), call, exposure: noExposure, nonce: 'abcdef012345' }, 2)
+    assert.ok(message.includes('a draft edit of a form session, not reviewed: nothing was stored'), message)
+    assert.ok(message.includes('2 field(s) changed'), message)
+  })
+
   test('a script\'s gated calls follow their code_mode call', () => {
     const calls = earlierCallsOf([
       tool({ toolCallId: 'cm', toolName: 'code_mode' }),

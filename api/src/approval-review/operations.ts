@@ -149,7 +149,7 @@ export interface Exposure { exposed: boolean, tools: string[] }
 export interface EarlierCall {
   toolName: string
   input: unknown
-  decision: 'allowed-by-reviewer' | 'approved-by-person' | 'refused-by-reviewer' | 'rejected-by-person' | 'refused-unreviewed' | 'awaiting-person' | 'undecided-by-person'
+  decision: 'allowed-by-reviewer' | 'approved-by-person' | 'refused-by-reviewer' | 'rejected-by-person' | 'refused-unreviewed' | 'awaiting-person' | 'undecided-by-person' | 'draft-unreviewed'
   reason?: string
   /** Called from a code_mode script. */
   inScript?: boolean
@@ -224,9 +224,10 @@ export interface ReviewRecord {
   personReason?: string
   /**
    * `breaker-tripped`: not reviewed at all, the turn's breaker having tripped; `budget`: not reviewed at all, the
-   * turn's credit budget being spent (a script's call, createReviewGate).
+   * turn's credit budget being spent (a script's call, createReviewGate); `draft`: an allow not reviewed at all, the
+   * platform's own server stating the call stores nothing (a form edit of the caller's session, `persists: false`).
    */
-  code: 'cleared' | 'judged' | 'review-failed' | 'breaker-tripped' | 'budget'
+  code: 'cleared' | 'judged' | 'review-failed' | 'breaker-tripped' | 'budget' | 'draft'
   failure?: GuardFailureCause
   /**
    * An allow put to a person all the same: the same call, with the same arguments, went to a card the person left
@@ -454,6 +455,7 @@ const earlierOfPart = (part: ToolPart, inScript: boolean, afterMessage: number):
   if (approval?.approved === false && UNDECIDED_REASONS.includes(approval.reason ?? '')) return withReason('undecided-by-person')
   const review = meta.review
   if (!review) return withReason('refused-unreviewed', approval?.reason)
+  if (review.code === 'draft' && part.state !== 'output-denied') return ran('draft-unreviewed')
   if (review.outcome === 'allow' && part.state !== 'output-denied') return ran('allowed-by-reviewer')
   if (review.code === 'judged' && review.outcome === 'deny') return withReason('refused-by-reviewer', review.reason)
   // A card left undecided (the person wrote instead), an unsure where no person could decide, a failed review, a
@@ -513,6 +515,7 @@ export const earlierCallOfRecord = (toolName: string, input: unknown, record: Re
   const base = { toolName, input, afterMessage: opts.afterMessage, ...(opts.inScript ? { inScript: true } : {}), ...(opts.change ? { change: opts.change } : {}) }
   const reason = record.reason ? { reason: boundReason(record.reason) } : {}
   if (opts.awaitingPerson) return { ...base, decision: 'awaiting-person', ...reason }
+  if (record.code === 'draft') return { ...base, decision: 'draft-unreviewed' }
   if (record.outcome === 'allow') return { ...base, decision: 'allowed-by-reviewer' }
   return { ...base, decision: record.code === 'judged' ? 'refused-by-reviewer' : 'refused-unreviewed', ...reason }
 }
@@ -524,10 +527,11 @@ const DECISION_TEXT: Record<EarlierCall['decision'], string> = {
   'rejected-by-person': 'rejected by a person',
   'refused-unreviewed': 'refused without a judgement (the review failed or could not run, or nobody decided)',
   'awaiting-person': 'sent to a person, not decided',
-  'undecided-by-person': 'sent to a person, who wrote instead of deciding: refused by nobody, it did not run'
+  'undecided-by-person': 'sent to a person, who wrote instead of deciding: refused by nobody, it did not run',
+  'draft-unreviewed': 'a draft edit of a form session, not reviewed: nothing was stored'
 }
 
-const RAN_DECISIONS: readonly EarlierCall['decision'][] = ['allowed-by-reviewer', 'approved-by-person']
+const RAN_DECISIONS: readonly EarlierCall['decision'][] = ['allowed-by-reviewer', 'approved-by-person', 'draft-unreviewed']
 
 /** A stored change, counts only: what ran said what it would change, what did not run changed nothing. */
 const earlierChangeText = (call: EarlierCall): string => {
@@ -679,6 +683,8 @@ export const createReviewBreaker = (): { count(record: ReviewRecord, unsureDenie
   let tripped = false
   return {
     count (record, unsureDenies = false) {
+      // A draft edit was not reviewed: it neither counts nor ends a run of denials.
+      if (record.code === 'draft') return
       if (record.code === 'judged' && (record.outcome === 'deny' || (record.outcome === 'unsure' && unsureDenies))) {
         consecutive++
         perTurn++

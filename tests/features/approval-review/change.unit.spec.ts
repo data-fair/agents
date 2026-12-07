@@ -14,6 +14,15 @@ test('parseChange keeps a well-formed preview and stamps it', () => {
   assert.deepEqual(parseChange(well(), NOW), { ...well(), at: NOW })
 })
 
+test('parseChange keeps a boolean persists, makes a non-boolean one unavailable', () => {
+  for (const persists of [true, false]) {
+    const sent = { ...well(), summary: { ...well().summary, persists } }
+    assert.deepEqual(parseChange(sent, NOW), { ...sent, at: NOW })
+  }
+  assert.equal('persists' in (parseChange(well(), NOW) as ChangePreview).summary, false, 'absent stays absent')
+  assert.deepEqual(parseChange({ ...well(), summary: { ...well().summary, persists: 'false' } }, NOW), { unavailable: true, at: NOW })
+})
+
 test('parseChange: not an object, a missing summary, changes not an array → unavailable', () => {
   const unavailable = { unavailable: true, at: NOW }
   assert.deepEqual(parseChange('x', NOW), unavailable)

@@ -104,6 +104,8 @@ export const parseChange = (structured: unknown, now: string): ReviewChange => {
   if (!isObject(fields) || !isCount(fields.changed) || !isCount(fields.added) || !isCount(fields.removed)) return unavailable
   if (!isObject(lines) || !isCount(lines.added) || !isCount(lines.removed) || !isCount(lines.unchanged)) return unavailable
   if (typeof summary.noChange !== 'boolean') return unavailable
+  // It lets a call run unreviewed (createReviewGate): a value that is not a boolean is no statement at all.
+  if (summary.persists !== undefined && typeof summary.persists !== 'boolean') return unavailable
   const state = { cut: structured.cut === true }
   const parsedTarget = {
     ...(typeof target.title === 'string' ? { title: boundString(target.title, state, TARGET_MAX_CHARS) } : {}),
@@ -132,7 +134,8 @@ export const parseChange = (structured: unknown, now: string): ReviewChange => {
       lines: { added: lines.added, removed: lines.removed, unchanged: lines.unchanged },
       noChange: summary.noChange,
       ...(typeof summary.equalsLive === 'boolean' ? { equalsLive: summary.equalsLive } : {}),
-      ...(typeof summary.unsavedIncluded === 'boolean' ? { unsavedIncluded: summary.unsavedIncluded } : {})
+      ...(typeof summary.unsavedIncluded === 'boolean' ? { unsavedIncluded: summary.unsavedIncluded } : {}),
+      ...(typeof summary.persists === 'boolean' ? { persists: summary.persists } : {})
     },
     changes: kept,
     cut: state.cut,

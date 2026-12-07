@@ -5,7 +5,7 @@
 import { test } from 'playwright/test'
 import assert from 'node:assert/strict'
 import type { ModelMessage } from 'ai'
-import { createReviewGate, type GateTool } from '../../../api/src/approval-review/gate.ts'
+import { asksPerson, createReviewGate, type GateTool } from '../../../api/src/approval-review/gate.ts'
 import { BREAKER_TRIPPED_REASON, BUDGET_SPENT_REASON, exposureOf, intentFromConversation, reviewMessage, reviewerDenialText, reviewUnavailableText, type EarlierCall, type Exposure, type ProposedCall, type ReviewRecord } from '../../../api/src/approval-review/operations.ts'
 import type { ReviewChange } from '../../../api/src/approval-review/change.ts'
 import { TOOL_NO_LONGER_AVAILABLE } from '../../../api/src/conversations/approved-calls.ts'
@@ -434,6 +434,108 @@ test.describe('The gate previews a gated call\'s change', () => {
     await decide(gate, 'set_note', { toolCallId: 'a', input: { note: 'x' } })
     await decide(gate, 'set_note', { toolCallId: 'b', input: { note: 'y' } })
     assert.deepEqual(fake.calls[1].earlierCalls, [{ toolName: 'set_note', input: { note: 'x' }, decision: 'allowed-by-reviewer', afterMessage: 0, change }])
+  })
+})
+
+test.describe('A form edit that stores nothing runs without review', () => {
+  const draftChange = (persists?: unknown): ReviewChange => ({
+    target: { title: 'Page', draft: true },
+    summary: { fields: { changed: 1, added: 0, removed: 0 }, lines: { added: 0, removed: 0, unchanged: 0 }, noChange: false, ...(persists !== undefined ? { persists } : {}) } as any,
+    changes: [{ path: '/title', kind: 'value', before: 'a', after: 'b' }],
+    cut: false,
+    at: '2026-12-07T00:00:00.000Z'
+  })
+  const formTool = (tool: GateTool, change: ReviewChange, ownServer = true) => {
+    const inputs: unknown[] = []
+    return { inputs, tool: { ...tool, ...(ownServer ? { ownServer: true } : {}), preview: async (input: unknown) => { inputs.push(input); return change } } as GateTool }
+  }
+
+  test('own server and persists false: approved without a review nor a card, on every route, the change kept', async () => {
+    for (const route of ['reviewer', 'reviewer+person'] as const) {
+      for (const surface of ['chat', 'task'] as const) {
+        const { tool } = formTool(reviewed(route), draftChange(false))
+        const { gate, fake } = gateWith({ tools: { form_setFieldValue: tool }, surface, answer: record('deny') })
+        assert.deepEqual(await decide(gate, 'form_setFieldValue'), { type: 'approved' }, `${route} ${surface}`)
+        assert.equal(fake.calls.length, 0, 'the reviewer is not called')
+        assert.equal(gate.recordOf('c1')?.code, 'draft')
+        assert.deepEqual([gate.recordOf('c1')?.outcome, gate.recordOf('c1')?.reason], ['allow', ''])
+        assert.deepEqual(gate.changeOf('c1'), draftChange(false))
+      }
+    }
+  })
+
+  test('a person-only tool whose preview says it stores nothing runs without a card', async () => {
+    const { tool } = formTool({ needsApproval: true, server: 'dev' }, draftChange(false))
+    const { gate, fake } = gateWith({ tools: { fill_form: tool } })
+    assert.deepEqual(await decide(gate, 'fill_form'), { type: 'approved' })
+    assert.equal(gate.recordOf('c1')?.code, 'draft')
+    assert.equal(fake.calls.length, 0)
+    // Another server's claim, or a saving call: a card as before.
+    const external = formTool({ needsApproval: true, server: 'dev' }, draftChange(false), false)
+    assert.deepEqual(await decide(gateWith({ tools: { fill_form: external.tool } }).gate, 'fill_form'), { type: 'user-approval' })
+    const saving = formTool({ needsApproval: true, server: 'dev' }, draftChange(true))
+    assert.deepEqual(await decide(gateWith({ tools: { fill_form: saving.tool } }).gate, 'fill_form'), { type: 'user-approval' })
+  })
+
+  test('an external server, persists absent or true, a non-boolean persists, an unavailable preview: reviewed', async () => {
+    const unavailable: ReviewChange = { unavailable: true, at: '2026-12-07T00:00:00.000Z' }
+    const cases: Array<[string, ReturnType<typeof formTool>]> = [
+      ['external', formTool(reviewed('reviewer'), draftChange(false), false)],
+      ['absent', formTool(reviewed('reviewer'), draftChange())],
+      ['true', formTool(reviewed('reviewer'), draftChange(true))],
+      ['not a boolean', formTool(reviewed('reviewer'), draftChange('false'))],
+      ['unavailable', formTool(reviewed('reviewer'), unavailable)]
+    ]
+    for (const [name, { tool }] of cases) {
+      const { gate, fake } = gateWith({ tools: { form_setFieldValue: tool } })
+      assert.deepEqual(await decide(gate, 'form_setFieldValue'), { type: 'approved', reason: 'r' }, name)
+      assert.equal(fake.calls.length, 1, name)
+      assert.notEqual(gate.recordOf('c1')?.code, 'draft', name)
+    }
+  })
+
+  test('a tripped breaker denies a draft call before any preview', async () => {
+    const write = formTool(reviewed('reviewer'), draftChange(true))
+    const form = formTool(reviewed('reviewer'), draftChange(false))
+    const { gate } = gateWith({ tools: { set_note: write.tool, form_setFieldValue: form.tool }, answer: record('deny') })
+    for (const id of ['c1', 'c2', 'c3']) await decide(gate, 'set_note', { toolCallId: id })
+    assert.equal(gate.tripped, true)
+    assert.deepEqual(await decide(gate, 'form_setFieldValue', { toolCallId: 'c4' }), { type: 'denied', reason: reviewerDenialText(BREAKER_TRIPPED_REASON) })
+    assert.equal(form.inputs.length, 0)
+    // Nor a script's draft call once the budget is spent.
+    const spent = gateWith({ tools: { form_setFieldValue: formTool(reviewed('reviewer'), draftChange(false)).tool }, budgetSpent: () => true })
+    assert.equal((await spent.gate.reviewNested('s:tool-1', 'form_setFieldValue', {})).code, 'budget')
+  })
+
+  test('a draft record neither counts towards the breaker nor resets its streak', async () => {
+    const write = formTool(reviewed('reviewer'), draftChange(true))
+    const form = formTool(reviewed('reviewer'), draftChange(false))
+    const { gate } = gateWith({ tools: { set_note: write.tool, form_setFieldValue: form.tool }, answer: record('deny') })
+    await decide(gate, 'set_note', { toolCallId: 'c1' })
+    await decide(gate, 'set_note', { toolCallId: 'c2' })
+    for (const id of ['d1', 'd2', 'd3']) await decide(gate, 'form_setFieldValue', { toolCallId: id })
+    assert.equal(gate.tripped, false)
+    await decide(gate, 'set_note', { toolCallId: 'c3' })
+    assert.equal(gate.tripped, true, 'the two denials before the drafts and this one are consecutive')
+  })
+
+  test('a nested draft call is as a direct one', async () => {
+    const { tool } = formTool(reviewed('reviewer+person'), draftChange(false))
+    const { gate, fake } = gateWith({ tools: { form_setFieldValue: tool } })
+    const nested = await gate.reviewNested('s:tool-1', 'form_setFieldValue', {})
+    assert.deepEqual([nested.outcome, nested.code], ['allow', 'draft'])
+    assert.equal(asksPerson(nested, 'reviewer+person'), false, 'no pause for a person')
+    assert.equal(fake.calls.length, 0)
+    assert.deepEqual(gate.changeOf('s:tool-1'), draftChange(false))
+  })
+
+  test('the next review\'s earlier calls show the draft edit with its change', async () => {
+    const write = formTool(reviewed('reviewer'), draftChange(true))
+    const form = formTool(reviewed('reviewer'), draftChange(false))
+    const { gate, fake } = gateWith({ tools: { set_note: write.tool, form_setFieldValue: form.tool } })
+    await decide(gate, 'form_setFieldValue', { toolCallId: 'd1', input: { path: '/title' } })
+    await decide(gate, 'set_note', { toolCallId: 'c1' })
+    assert.deepEqual(fake.calls[0].earlierCalls, [{ toolName: 'form_setFieldValue', input: { path: '/title' }, decision: 'draft-unreviewed', afterMessage: 0, change: draftChange(false) }])
   })
 })
 

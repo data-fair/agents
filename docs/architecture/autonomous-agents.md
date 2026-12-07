@@ -461,7 +461,8 @@ person wrote the reason in the chat before confirming.
   there when the gate decides, so it is stored before the call settles — `{ outcome, reason, code, failure?,
   exposed, at }`, `code` one of `cleared` (stage 1 saw no concern), `judged` (stage 2's verdict), `review-failed`
   (an error, a timeout, an unparseable answer or no reviewer model: unsure), `breaker-tripped` (not reviewed at
-  all, below) and `budget` (a script's call once the turn's credit budget is spent: not reviewed at all, denied). A
+  all, below), `budget` (a script's call once the turn's credit budget is spent: not reviewed at all, denied) and
+  `draft` (a form edit that stores nothing: not reviewed at all, allowed, below). A
   person's decision after a card is `toolMetadata.decision` beside it, so reviewer then person reads in series in
   the export and on the review page.
 - **What the call would change, stated by its server before it is decided.** A tool whose listing carries the
@@ -475,13 +476,25 @@ person wrote the reason in the chat before confirming.
   preview, even once the breaker tripped: a bounded read that cannot change the decision, for the person's card. A
   person-only call inside a script does not pass through the gate (its wrapper asks the person directly), so it gets
   none today. It waits at most `PREVIEW_TIMEOUT_MS` (5 s) and any failure — an error, a timeout, a
-  malformed answer — is `unavailable`: a failed preview neither blocks nor allows, the status the gate returns never
-  depends on it. The reviewer reads the change in its own guarded block (names and values written by people: data);
+  malformed answer — is `unavailable`: a failed preview neither blocks nor allows, the call is decided as without
+  one. The only status a preview changes is a draft edit's (below). The reviewer reads the change in its own guarded block (names and values written by people: data);
   the service states its size itself (counts, flags, identifier-only JSON pointers) only when the tool's server is
   the platform's own (`isBuiltInServerId`, `GateTool.ownServer`): another server's change is that server's claim.
   The change is stored as `toolMetadata.change` (`ReviewChange`, with its `at`) beside `toolMetadata.review`, on a
   direct call's part, on a script call's trace entry and on the card of a paused script, the person-only calls
   included; a later review of the conversation reads it back as the earlier call's change, counts only.
+- **A form edit that stores nothing runs without review.** A form edit without a save changes only the caller's
+  form session: a draft, like a read for approval purposes. When the tool's server is the platform's own
+  (`ownServer`), its preview is available and states `summary.persists === false` (strictly: absent or not a
+  boolean is reviewed; `parseChange` makes a non-boolean `persists` unavailable), the gate settles the call without
+  calling the reviewer, a record `{ outcome: 'allow', code: 'draft', reason: '' }`: approved, with no card on any
+  route (`reviewer+person` and a person-only tool's own `needsApproval` included), and a script's call does not pause.
+  The breaker and the budget still refuse first, and the breaker neither counts a `draft` record nor ends a run of
+  denials on it. The record and the change are stored as for any call (`toolMetadata.review`, `toolMetadata.change`),
+  and a later review reads the call as `draft-unreviewed` ("a draft edit of a form session, not reviewed: nothing
+  was stored") with its change's counts. Every call that stores is reviewed as before, the save of a form session
+  with the session's net change against the stored document, every earlier draft edit included
+  (`unsavedIncluded`). Another server's `persists: false` is its claim, and is reviewed.
 - **The circuit breaker.** 3 judged denials in a row, or 10 in a turn (`REVIEW_BREAKER`), stop the turn with stop
   reason `review-denied` ("I stopped because the reviewer denied several of my actions."). Where unsure denies (a
   task run, its scripts included) a judged unsure counts as a denial too: the model retrying variants there is refused

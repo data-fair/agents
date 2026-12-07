@@ -74,6 +74,14 @@ const approvedIn = (messages: ModelMessage[], toolCallId: string): boolean => {
   return false
 }
 
+/**
+ * A call that stores nothing, as the platform's own server states it: a form edit of the caller's session
+ * (`summary.persists === false`, strictly). Another server's statement, an unavailable change or an absent flag is
+ * no such statement: the call is reviewed. The save that stores the session's edits is reviewed with their net change.
+ */
+const isDraftEdit = (tool: GateTool, change: ReviewChange | undefined): boolean =>
+  tool.ownServer === true && !!change && !('unavailable' in change) && change.summary.persists === false
+
 const withReason = (type: 'approved' | 'denied' | 'user-approval', reason: string): Status => reason ? { type, reason } : { type }
 
 /**
@@ -82,7 +90,7 @@ const withReason = (type: 'approved' | 'denied' | 'user-approval', reason: strin
  * statusOf applies to a direct call, for a script's (its wrapper pauses the script on it).
  */
 export const asksPerson = (record: ReviewRecord, route: ReviewRoute): boolean =>
-  record.code !== 'breaker-tripped' && (record.outcome === 'unsure' || (record.outcome === 'allow' && (route !== 'reviewer' || record.personAgain === true)))
+  record.code !== 'breaker-tripped' && record.code !== 'draft' && (record.outcome === 'unsure' || (record.outcome === 'allow' && (route !== 'reviewer' || record.personAgain === true)))
 
 /**
  * What a review's record decides: a denial is final; unsure asks a person in a chat and denies elsewhere. A denial
@@ -90,6 +98,8 @@ export const asksPerson = (record: ReviewRecord, route: ReviewRoute): boolean =>
  * (reviewUnavailableText, refusalTextOf); a card's reason is the reviewer's own, for the person.
  */
 const statusOf = (record: ReviewRecord, route: ReviewRoute, surface: 'chat' | 'task'): Status => {
+  // A draft edit is as a read for approval: it runs, with no card on any route.
+  if (record.code === 'draft') return { type: 'approved' }
   if (record.outcome === 'deny' || (record.outcome === 'unsure' && surface === 'task')) return { type: 'denied', reason: refusalTextOf(record) }
   if (record.outcome === 'unsure') return withReason('user-approval', record.reason)
   return withReason(route === 'reviewer' && !record.personAgain ? 'approved' : 'user-approval', record.reason)
@@ -144,6 +154,9 @@ export const createReviewGate = (opts: {
     return change
   }
 
+  const draftRecord = (messages: ModelMessage[]): ReviewRecord =>
+    ({ outcome: 'allow', reason: '', code: 'draft', exposed: exposureFor(messages).exposed, at: new Date().toISOString() })
+
   const toolOf = (toolName: string): GateTool | undefined => {
     const tools = opts.tools()
     return Object.hasOwn(tools, toolName) ? tools[toolName] : undefined
@@ -175,6 +188,8 @@ export const createReviewGate = (opts: {
       return settle({ outcome: 'deny', reason: BUDGET_SPENT_REASON, code: 'budget', exposed: exposureFor(messages).exposed, at: new Date().toISOString() })
     }
     const change = await previewOf(toolCallId, tool, input)
+    // A draft edit: not reviewed, no card, not counted by the breaker (nor ending a run of denials).
+    if (isDraftEdit(tool, change)) return settle(draftRecord(messages), change)
     const call: ProposedCall = {
       toolName,
       ...(tool.server ? { server: tool.server } : {}),
@@ -210,8 +225,14 @@ export const createReviewGate = (opts: {
     // None of this service's tools has one; resolving it would need the SDK's own tool context.
     if (!tool?.review) {
       if (!tool?.needsApproval) return { type: 'not-applicable' }
-      // Put to a person unreviewed: the card shows what it would change.
-      await previewOf(toolCallId, tool, input)
+      // Put to a person unreviewed: the card shows what it would change. A draft edit runs without the card.
+      const change = await previewOf(toolCallId, tool, input)
+      if (isDraftEdit(tool, change)) {
+        const record = draftRecord(messages)
+        records.set(toolCallId, record)
+        turnCalls.push(earlierCallOfRecord(toolName, input, record, { awaitingPerson: false, inScript: false, afterMessage: opts.earlier?.afterMessage ?? 0, ...(change ? { change } : {}) }))
+        return { type: 'approved' }
+      }
       return { type: 'user-approval' }
     }
     const record = await review(toolCallId, toolName, tool as GateTool & { review: NonNullable<GateTool['review']> }, input, messages, false)

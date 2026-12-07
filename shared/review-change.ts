@@ -13,6 +13,11 @@ export interface ChangePreview {
     equalsLive?: boolean
     /** the call saves, and the session held earlier unsaved edits: they are in the change */
     unsavedIncluded?: boolean
+    /**
+     * Whether the call stores anything: `false` for a form edit that only changes the caller's form session (a draft,
+     * nothing saved). Absent from a server that does not state it: read as storing.
+     */
+    persists?: boolean
   }
   changes: Change[]
   /** the list or one of its entries was capped */
