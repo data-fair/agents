@@ -138,8 +138,27 @@ test.describe('code_mode', () => {
     const settled = callPart(await messageAt(conversationId, assistant.seq), 'code_mode')
     assert.equal(settled.state, 'output-available', outputOf(settled))
     assert.match(outputOf(settled), /caught: slow_update was not run: the person rejected it\. /)
+    assert.notEqual(settled.approval?.approved, false, JSON.stringify(settled.approval))
     assert.equal(settled.toolMetadata.decision.approved, false)
     assert.deepEqual(fixture.invokedTools(), ['list_road_closures'])
+  })
+
+  // A settled call replays only with a granted approval (the AI SDK's output-available / output-error parts): the
+  // person's rejection stays in toolMetadata.decision, or the conversation's next turn fails to replay it.
+  test('a rejected call the script does not catch settles an error, and the conversation goes on', async () => {
+    fixture.resetInvokedTools()
+    const agent = await createFilesAgent({ approvalRoutes: { write: 'reviewer+person' } })
+    const { assistant, conversationId } = await turnOverSocket(orgAdmin, { agentId: agent.id }, script('await tools.list_road_closures({ district: "city-center" }); await tools.slow_update({}); return "ran"'))
+    const call = callPart(assistant, 'code_mode')
+    const { runId } = await decideOverSocketToRun(orgAdmin, conversationId, call.approval.id, { approved: false })
+    assert.equal((await awaitRun(orgAdmin, conversationId, runId)).stopReason, 'completed')
+    const settled = callPart(await messageAt(conversationId, assistant.seq), 'code_mode')
+    assert.equal(settled.state, 'output-error', JSON.stringify(settled))
+    assert.match(settled.errorText, /slow_update was not run: the person rejected it\./)
+    assert.notEqual(settled.approval?.approved, false, JSON.stringify(settled.approval))
+    assert.equal(settled.toolMetadata.decision.approved, false)
+    const next = await turnOverSocket(orgAdmin, conversationId, 'thanks')
+    assert.equal(next.run.stopReason, 'completed', JSON.stringify(next.run))
   })
 
   test('a script pausing in a loop asks again after each decision, then settles', async () => {

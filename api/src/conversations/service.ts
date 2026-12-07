@@ -361,7 +361,13 @@ export const settleStoredToolPart = async (
   settled: { state: 'output-available', output: unknown, truncated?: { totalChars: number } } | { state: 'output-error', errorText: string, tripwire?: TripRecord } | { state: 'output-denied' }
 ): Promise<StoredMessage | null> => {
   const awaiting = { toolCallId, state: 'approval-responded' }
-  if (!await mongo.messages.findOne({ conversationId, parts: { $elemMatch: awaiting } }, { projection: { _id: 1 } })) return null
+  const found = await mongo.messages.findOne({ conversationId, parts: { $elemMatch: awaiting } }, { projection: { _id: 0, 'parts.$': 1 } })
+  if (!found) return null
+  // A paused script's call the person rejected ran on (the rejection thrown inside the script) and settles with a
+  // result: the AI SDK replays such a part only with a granted approval, or none. The rejection is kept where the
+  // decision is recorded (toolMetadata.decision); left in `approval`, the conversation's next turn fails to replay.
+  const rejectedThenRun = settled.state !== 'output-denied' &&
+    (found.parts?.[0] as { approval?: { approved?: boolean } } | undefined)?.approval?.approved === false
   // `truncated` is metadata, beside the decision in `toolMetadata`, as on a call settled in its own turn:
   // an approved call is precisely the audited write, and a review must be able to tell its result was cut.
   // So is a withheld result's trip record (api/src/tripwire), as the loop merges it on a call of its own turn.
@@ -371,7 +377,7 @@ export const settleStoredToolPart = async (
   if (tripwire) set['parts.$[p].toolMetadata.tripwire'] = tripwire
   return await mongo.messages.findOneAndUpdate(
     { conversationId, parts: { $elemMatch: awaiting } },
-    { $set: { ...set, updatedAt: new Date().toISOString() } },
+    { $set: { ...set, updatedAt: new Date().toISOString() }, ...(rejectedThenRun ? { $unset: { 'parts.$[p].approval': '' } } : {}) },
     { arrayFilters: [{ 'p.toolCallId': toolCallId, 'p.state': 'approval-responded' }], returnDocument: 'after', projection: { _id: 0 } }
   )
 }
