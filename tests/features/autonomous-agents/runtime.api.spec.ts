@@ -809,6 +809,20 @@ test.describe('Autonomous agent budgets, quotas and abort', () => {
     assert.match(partsText(assistant.parts), /could not run/i)
   })
 
+  // 0 is "no access" on every line of the table: a person's 0 refuses at the door (assertRoleQuota),
+  // an agent's must refuse its turns, not read as "no limit".
+  test('an autonomous agent line of 0 refuses its turns', async () => {
+    const agent = await createAgent()
+    await enrol(agent.id)
+    await putMockSettings(admin, 'organization/test_agents_org1', {
+      quotas: { ...defaultQuotas, autonomousAgent: { unlimited: false, monthlyLimit: 0 } }
+    })
+    const { conv, runId } = await startTurn(agent.id, 'hello')
+    const run = await awaitRun(orgAdmin, conv.id, runId)
+    assert.equal(run.status, 'error')
+    assert.equal(run.credits ?? 0, 0)
+  })
+
   test('the per-run credit budget stops a turn that would otherwise keep calling tools', async () => {
     const agent = await createAgent({ mcpServers: [{ serverId: 'dev-public-mcp' }] })
     await enrol(agent.id)
