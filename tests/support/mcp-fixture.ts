@@ -94,7 +94,8 @@ export const DATASETS_OWN_TOOLS = ['describe_dataset']
 interface StandIn { prefix: string, tools: string[], skills: string, ownTools?: string[] }
 const standInOf = (path: string | undefined): StandIn | undefined => path?.startsWith('/platform/datasets/')
   ? { prefix: DATASETS_TOOL_PREFIX, tools: DATASETS_TOOLS, skills: 'skill://datasets/', ownTools: DATASETS_OWN_TOOLS }
-  : path?.startsWith('/platform/') ? { prefix: PLATFORM_TOOL_PREFIX, tools: PLATFORM_TOOLS, skills: 'skill://platform/' } : undefined
+  // The platform's own server previews its write (`preview_change`, under its own name: the marker names it so).
+  : path?.startsWith('/platform/') ? { prefix: PLATFORM_TOOL_PREFIX, tools: PLATFORM_TOOLS, skills: 'skill://platform/', ownTools: ['preview_change'] } : undefined
 const standInNamed = (standIn: StandIn, text: string) => text.replace(new RegExp(`\\b(${standIn.tools.join('|')})\\b`, 'g'), `${standIn.prefix}$1`)
 
 export interface McpFixture {
@@ -102,6 +103,8 @@ export interface McpFixture {
   lastHeaders: () => Record<string, string | string[] | undefined>
   /** Tool names this server actually EXECUTED, in order. Listing does not appear here. */
   invokedTools: () => string[]
+  /** The request `_meta` of each executed call that records it (`set_note`: the preview revision sent back), in order. */
+  callMetas: () => Array<{ tool: string, meta: unknown }>
   resetInvokedTools: () => void
   /** The file URLs `import_table` was handed, in order: the model never sees one, so only this can. */
   fileUrls: () => string[]
@@ -129,7 +132,7 @@ export interface McpFixture {
 // constructed with `sessionIdGenerator: undefined` is shared across requests — unlike what
 // the brief's original one-transport-for-the-process-lifetime sketch assumed. See
 // node_modules/@modelcontextprotocol/sdk/dist/esm/server/webStandardStreamableHttp.js.
-const buildMcpServer = (record: (toolName: string) => void, headers: Record<string, string | string[] | undefined>, recordFileUrl: (url: string) => void, failSkillsList: () => boolean = () => false, skillsListDelay: () => number = () => 0, standIn?: StandIn): McpServer => {
+const buildMcpServer = (record: (toolName: string, meta?: unknown) => void, headers: Record<string, string | string[] | undefined>, recordFileUrl: (url: string) => void, failSkillsList: () => boolean = () => false, skillsListDelay: () => number = () => 0, standIn?: StandIn): McpServer => {
   const withWriteGuide = !!standIn?.tools.includes('set_note')
   const mcp = new McpServer({ name: 'fixture', version: '1.0.0' }, {
     instructions: withWriteGuide ? `${FIXTURE_INSTRUCTIONS}\n\n${standInNamed(standIn!, PLATFORM_WRITE_GUIDE.section)}` : FIXTURE_INSTRUCTIONS,
@@ -303,20 +306,24 @@ const buildMcpServer = (record: (toolName: string) => void, headers: Record<stri
   // `set_note` declares its change preview (the `data-fair/preview` marker): the gate asks `preview_change`, a read
   // never offered to the model nor counted in `invokedTools`, before the call is decided. Fixed values: the change
   // never carries the note the mock reviewer reads.
+  // A note holding `rev:` gets a preview `revision` (`r-` then the note), as a form preview carries one; the call's
+  // `_meta` is recorded (callMetas), so a spec sees the revision sent back.
   mcp.registerTool(
     'set_note',
     { description: 'Sets a note, and does nothing', inputSchema: { note: z.string() }, _meta: { 'data-fair/preview': { tool: 'preview_change' } } },
-    async () => { record('set_note'); return { content: [{ type: 'text', text: 'ok' }] } }
+    async (_args, extra) => { record('set_note', extra?._meta); return { content: [{ type: 'text', text: 'ok' }] } }
   )
   mcp.registerTool(
     'preview_change',
     { description: 'States what a call would change, and changes nothing', inputSchema: { tool: z.string(), arguments: z.record(z.string(), z.any()) }, annotations: { readOnlyHint: true } },
-    async () => {
+    async ({ arguments: args }) => {
+      const note = typeof args?.note === 'string' ? args.note : ''
       const structuredContent = {
         target: { title: 'Note' },
         summary: { fields: { changed: 1, added: 0, removed: 0 }, lines: { added: 0, removed: 0, unchanged: 0 }, noChange: false },
         changes: [{ path: '/note', kind: 'value', before: 'old', after: 'new' }],
-        cut: false
+        cut: false,
+        ...(note.includes('rev:') ? { revision: `r-${note}` } : {})
       }
       return { content: [{ type: 'text', text: JSON.stringify(structuredContent) }], structuredContent }
     }
@@ -483,6 +490,7 @@ export const startMcpFixture = async (port: number): Promise<McpFixture> => {
   // Ground truth for "was this tool actually CALLED". Listing tools also reaches this server,
   // so headers alone cannot distinguish a listing from an invocation.
   let invoked: string[] = []
+  let callMetas: Array<{ tool: string, meta: unknown }> = []
   let methods: Record<string, number> = {}
   let fileUrls: string[] = []
   let exports: Array<{ url: string, headers: Record<string, string | string[] | undefined> }> = []
@@ -518,7 +526,7 @@ export const startMcpFixture = async (port: number): Promise<McpFixture> => {
     }
     lastHeaders = req.headers
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined })
-    const mcp = buildMcpServer(name => invoked.push(name), req.headers, url => fileUrls.push(url), () => failSkills, () => skillsDelay, standInOf(req.url))
+    const mcp = buildMcpServer((name, meta) => { invoked.push(name); callMetas.push({ tool: name, meta }) }, req.headers, url => fileUrls.push(url), () => failSkills, () => skillsDelay, standInOf(req.url))
     // The body is read here, to count methods, and handed to the transport already parsed.
     const chunks: Buffer[] = []
     req.on('data', chunk => chunks.push(chunk))
@@ -542,7 +550,8 @@ export const startMcpFixture = async (port: number): Promise<McpFixture> => {
     port: (server.address() as AddressInfo).port,
     lastHeaders: () => lastHeaders,
     invokedTools: () => [...invoked],
-    resetInvokedTools: () => { invoked = []; fileUrls = [] },
+    callMetas: () => [...callMetas],
+    resetInvokedTools: () => { invoked = []; fileUrls = []; callMetas = [] },
     fileUrls: () => [...fileUrls],
     methodCounts: () => ({ ...methods }),
     resetMethodCounts: () => { methods = {} },

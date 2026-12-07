@@ -683,7 +683,8 @@ export const createReviewBreaker = (): { count(record: ReviewRecord, unsureDenie
   let tripped = false
   return {
     count (record, unsureDenies = false) {
-      // A draft edit was not reviewed: it neither counts nor ends a run of denials.
+      // Defensive: the gate settles a draft edit before it would count it (createReviewGate), so none reaches here
+      // today. Were one passed, it must neither count nor end a run of denials: it was not reviewed at all.
       if (record.code === 'draft') return
       if (record.code === 'judged' && (record.outcome === 'deny' || (record.outcome === 'unsure' && unsureDenies))) {
         consecutive++

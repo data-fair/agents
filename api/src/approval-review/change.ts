@@ -23,6 +23,39 @@ const MAX_CHANGES = 100
 const TARGET_MAX_CHARS = 200
 const IDENTIFIER = /^[A-Za-z0-9_-]{1,64}$/
 
+/**
+ * Where a call carries back the revision of the preview its approval was decided on: the server refuses a storing
+ * call when its session moved since (a draft edit run between the save's preview and the save). Not an argument:
+ * the model neither sees nor sets it.
+ */
+export const PREVIEW_REVISION_META = 'data-fair/preview-revision'
+const REVISION_MAX_CHARS = 200
+const revisionOf = (value: unknown): string | undefined =>
+  typeof value === 'string' && value.length <= REVISION_MAX_CHARS ? value : undefined
+
+/** The revision of a change (received or stored), when it carries a well-formed one. */
+export const previewRevisionOf = (change: unknown): string | undefined =>
+  isObject(change) ? revisionOf(change.revision) : undefined
+
+/**
+ * The revision of the change each stored call was decided on, by call id: a call a person approved runs on a later
+ * request with the revision its card showed. A paused script's card stands for its call (`nested.toolCallId`).
+ */
+export const storedPreviewRevisions = (messages: Array<{ parts?: unknown[] }>): Record<string, string> => {
+  const out: Record<string, string> = {}
+  for (const message of messages) {
+    for (const part of message.parts ?? []) {
+      if (!isObject(part) || part.type !== 'dynamic-tool' || !isObject(part.toolMetadata)) continue
+      const revision = previewRevisionOf(part.toolMetadata.change)
+      if (!revision) continue
+      const nested = part.toolMetadata.nested
+      const id = isObject(nested) && typeof nested.toolCallId === 'string' ? nested.toolCallId : part.toolCallId
+      if (typeof id === 'string') out[id] = revision
+    }
+  }
+  return out
+}
+
 /** The tool a tool's `_meta["data-fair/preview"]` marker names, when it is an identifier. */
 export const previewToolNameOf = (meta: unknown): string | undefined => {
   const name = isObject(meta) && isObject(meta['data-fair/preview']) ? meta['data-fair/preview'].tool : undefined
@@ -139,6 +172,8 @@ export const parseChange = (structured: unknown, now: string): ReviewChange => {
     },
     changes: kept,
     cut: state.cut,
+    // Sent back on the call, never shown to the reviewer; a malformed one is dropped, the change still stands.
+    ...(revisionOf(structured.revision) ? { revision: structured.revision as string } : {}),
     at: now
   }
 }

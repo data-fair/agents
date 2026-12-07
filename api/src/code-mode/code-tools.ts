@@ -167,7 +167,22 @@ export interface ScriptPauses {
 }
 export const createScriptPauses = (keep: ScriptPauses['keep']): ScriptPauses => ({ paused: new Map(), resumes: new Map(), spent: new Map(), keep })
 
-export const codeFacingTools = (opts: { names: string[], fixed: ToolSet, page: Record<string, Tool>, callPath: CallPathContext, trace: CodeTrace, turnCalls?: TurnCalls, review?: NestedReview, pauses?: ScriptPauses }): Record<string, Tool> => {
+export const codeFacingTools = (opts: {
+  names: string[]
+  fixed: ToolSet
+  page: Record<string, Tool>
+  callPath: CallPathContext
+  trace: CodeTrace
+  turnCalls?: TurnCalls
+  review?: NestedReview
+  pauses?: ScriptPauses
+  /**
+   * The revision of the preview a nested call's approval was decided on (this turn's, or the card a person approved),
+   * handed to its execution as `previewRevision` (api/src/mcp-servers/client.ts): the server refuses a storing call
+   * whose session moved since.
+   */
+  previewRevisionOf?: (toolName: string, toolCallId: string) => string | undefined
+}): Record<string, Tool> => {
   const out: Record<string, Tool> = {}
   // A person can decide in this turn: a call needing one pauses the script instead of being refused.
   const person = !!opts.pauses
@@ -253,7 +268,8 @@ export const codeFacingTools = (opts: { names: string[], fixed: ToolSet, page: R
           }
           let output
           try {
-            output = await execute(input, options)
+            const previewRevision = opts.previewRevisionOf?.(name, options.toolCallId)
+            output = await execute(input, previewRevision ? { ...options, previewRevision } : options)
           } finally {
             opts.review?.noteNested(name)
             const used = spentOf(options.toolCallId)

@@ -133,23 +133,28 @@ export const createReviewGate = (opts: {
   let stepMessages: ModelMessage[] = opts.history
   // This turn's reviewed calls, in order, as decided: the next review sees them after the earlier turns' ones.
   const turnCalls: EarlierCall[] = []
-  // Each gated call's preview, asked of its server once per call id: a second consult or a replay reads it again.
-  const previews = new Map<string, Promise<ReviewChange>>()
+  // Each gated call's preview, asked of its server once per call: a second consult or a replay reads it again. Keyed
+  // by the call id AND its tool and arguments: a provider may pass the model's own ids through, and a reused id with
+  // another call must not inherit a preview (it decides whether a call is reviewed at all).
+  const previews = new Map<string, { toolName: string, input: unknown, pending: Promise<ReviewChange> }>()
   const changes = new Map<string, ReviewChange>()
 
   /**
    * What the call would change, before any route decides it. Its outcome never changes the status: a failed preview
    * neither blocks nor allows (a rejection, against the contract, reads as unavailable).
    */
-  const previewOf = async (toolCallId: string, tool: GateTool, input: unknown): Promise<ReviewChange | undefined> => {
+  const previewOf = async (toolCallId: string, toolName: string, tool: GateTool, input: unknown): Promise<ReviewChange | undefined> => {
     const preview = tool.preview
-    if (!preview) return undefined
-    let pending = previews.get(toolCallId)
-    if (!pending) {
-      pending = preview(input).catch((): ReviewChange => ({ unavailable: true, at: new Date().toISOString() }))
-      previews.set(toolCallId, pending)
+    if (!preview) {
+      changes.delete(toolCallId)
+      return undefined
     }
-    const change = await pending
+    let memo = previews.get(toolCallId)
+    if (!memo || memo.toolName !== toolName || !isDeepStrictEqual(memo.input, input)) {
+      memo = { toolName, input, pending: preview(input).catch((): ReviewChange => ({ unavailable: true, at: new Date().toISOString() })) }
+      previews.set(toolCallId, memo)
+    }
+    const change = await memo.pending
     changes.set(toolCallId, change)
     return change
   }
@@ -187,7 +192,7 @@ export const createReviewGate = (opts: {
     if (nested && opts.budgetSpent?.()) {
       return settle({ outcome: 'deny', reason: BUDGET_SPENT_REASON, code: 'budget', exposed: exposureFor(messages).exposed, at: new Date().toISOString() })
     }
-    const change = await previewOf(toolCallId, tool, input)
+    const change = await previewOf(toolCallId, toolName, tool, input)
     // A draft edit: not reviewed, no card, not counted by the breaker (nor ending a run of denials).
     if (isDraftEdit(tool, change)) return settle(draftRecord(messages), change)
     const call: ProposedCall = {
@@ -226,7 +231,7 @@ export const createReviewGate = (opts: {
     if (!tool?.review) {
       if (!tool?.needsApproval) return { type: 'not-applicable' }
       // Put to a person unreviewed: the card shows what it would change. A draft edit runs without the card.
-      const change = await previewOf(toolCallId, tool, input)
+      const change = await previewOf(toolCallId, toolName, tool, input)
       if (isDraftEdit(tool, change)) {
         const record = draftRecord(messages)
         records.set(toolCallId, record)

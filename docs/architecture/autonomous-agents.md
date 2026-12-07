@@ -489,12 +489,26 @@ person wrote the reason in the chat before confirming.
   boolean is reviewed; `parseChange` makes a non-boolean `persists` unavailable), the gate settles the call without
   calling the reviewer, a record `{ outcome: 'allow', code: 'draft', reason: '' }`: approved, with no card on any
   route (`reviewer+person` and a person-only tool's own `needsApproval` included), and a script's call does not pause.
-  The breaker and the budget still refuse first, and the breaker neither counts a `draft` record nor ends a run of
-  denials on it. The record and the change are stored as for any call (`toolMetadata.review`, `toolMetadata.change`),
-  and a later review reads the call as `draft-unreviewed` ("a draft edit of a form session, not reviewed: nothing
-  was stored") with its change's counts. Every call that stores is reviewed as before, the save of a form session
-  with the session's net change against the stored document, every earlier draft edit included
-  (`unsavedIncluded`). Another server's `persists: false` is its claim, and is reviewed.
+  On the reviewed route the breaker and the budget still refuse first; on the person-only route (no reviewer) the
+  breaker refuses nothing, so a draft edit there runs even once it tripped, as a read would. The breaker neither
+  counts a `draft` record nor ends a run of denials on it. The record and the change are stored as for any call
+  (`toolMetadata.review`, `toolMetadata.change`), and a later review reads the call as `draft-unreviewed` ("a draft
+  edit of a form session, not reviewed: nothing was stored") with its change's counts. Every call that stores is
+  reviewed as before, the save of a form session with the session's net change against the stored document, every
+  earlier draft edit included (`unsavedIncluded`). Another server's `persists: false` is its claim, and is
+  reviewed. The preview a call is decided on is memoised per call id, tool and arguments: a provider may pass the
+  model's own call ids through, and a reused id with another call is previewed again.
+- **A save stores what was reviewed.** The AI SDK settles the approval of every call of a step before it runs any,
+  and a script's `Promise.all` does the same: a draft edit of the same step could land between a save's preview and
+  the save. A form preview carries `revision`, an opaque token of the session state it was computed on
+  (`parseChange` keeps a string of at most 200 characters, drops any other; the reviewer never reads it). A call of
+  the platform's own server is executed with the revision of the change its approval was decided on, in the
+  request's `_meta["data-fair/preview-revision"]` (`PreviewRevisionOption`, `api/src/mcp-servers/client.ts`), direct
+  or from a script: this turn's preview, or, for a call a person approved, the change its card showed
+  (`storedPreviewRevisions`, read from the stored messages; a paused script's card names its call,
+  `nested.toolCallId`). The server refuses a storing call whose session moved since ("the form changed since this
+  call was reviewed; call it again", nothing applied), and the next call is previewed and reviewed afresh. Sent
+  whenever present: the server checks only storing calls. Not an argument: the model neither sees nor sets it.
 - **The circuit breaker.** 3 judged denials in a row, or 10 in a turn (`REVIEW_BREAKER`), stop the turn with stop
   reason `review-denied` ("I stopped because the reviewer denied several of my actions."). Where unsure denies (a
   task run, its scripts included) a judged unsure counts as a denial too: the model retrying variants there is refused

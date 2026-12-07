@@ -1,6 +1,6 @@
 import { test } from 'playwright/test'
 import assert from 'node:assert/strict'
-import { parseChange, previewToolNameOf, previewToolsOf, makePreview, changeStatement, renderChange, changeSummaryLine, REVIEW_CHANGE_MAX_CHARS, PREVIEW_TIMEOUT_MS, type ChangePreview, type ReviewChange } from '../../../api/src/approval-review/change.ts'
+import { parseChange, previewRevisionOf, storedPreviewRevisions, previewToolNameOf, previewToolsOf, makePreview, changeStatement, renderChange, changeSummaryLine, REVIEW_CHANGE_MAX_CHARS, PREVIEW_TIMEOUT_MS, type ChangePreview, type ReviewChange } from '../../../api/src/approval-review/change.ts'
 
 const NOW = '2026-12-07T10:00:00.000Z'
 const well = () => ({
@@ -21,6 +21,34 @@ test('parseChange keeps a boolean persists, makes a non-boolean one unavailable'
   }
   assert.equal('persists' in (parseChange(well(), NOW) as ChangePreview).summary, false, 'absent stays absent')
   assert.deepEqual(parseChange({ ...well(), summary: { ...well().summary, persists: 'false' } }, NOW), { unavailable: true, at: NOW })
+})
+
+test('parseChange keeps a short string revision, drops any other without making the change unavailable; the reviewer never reads it', () => {
+  const kept = parseChange({ ...well(), revision: 'rev-0123' }, NOW)
+  assert.equal((kept as ChangePreview).revision, 'rev-0123')
+  for (const revision of ['r'.repeat(201), 12, { a: 1 }]) {
+    const parsed = parseChange({ ...well(), revision }, NOW)
+    assert.deepEqual(parsed, { ...well(), at: NOW }, JSON.stringify(revision))
+  }
+  assert.equal(Object.hasOwn(parseChange({ ...well(), revision: 'r'.repeat(200) }, NOW), 'revision'), true)
+  assert.doesNotMatch(renderChange(kept) + changeStatement(kept) + changeSummaryLine(kept), /rev-0123/)
+})
+
+test('previewRevisionOf reads a stored change\'s revision, bounded', () => {
+  assert.equal(previewRevisionOf({ ...well(), revision: 'rev-1', at: NOW }), 'rev-1')
+  assert.equal(previewRevisionOf({ ...well(), at: NOW }), undefined)
+  assert.equal(previewRevisionOf({ unavailable: true, at: NOW }), undefined)
+  assert.equal(previewRevisionOf({ revision: 'r'.repeat(201) }), undefined)
+  assert.equal(previewRevisionOf(undefined), undefined)
+})
+
+test('storedPreviewRevisions maps each stored call to the revision of the change it was decided on, a paused script\'s card to its call', () => {
+  const part = (toolCallId: string, toolMetadata: unknown) => ({ type: 'dynamic-tool', toolCallId, toolName: 't', toolMetadata })
+  const revisions = storedPreviewRevisions([
+    { parts: [part('a', { change: { ...well(), revision: 'rev-a', at: NOW } }), part('b', { change: { ...well(), at: NOW } }), { type: 'text', text: 'x' }] },
+    { parts: [part('cm', { nested: { toolName: 't', input: {}, toolCallId: 'cm:tool-1' }, change: { ...well(), revision: 'rev-n', at: NOW } })] }
+  ])
+  assert.deepEqual(revisions, { a: 'rev-a', 'cm:tool-1': 'rev-n' })
 })
 
 test('parseChange: not an object, a missing summary, changes not an array → unavailable', () => {

@@ -164,7 +164,8 @@ export interface TurnTarget {
    */
   messageSeq?: number
   /** The model's context for this turn, within budget, as it is sent. */
-  history: (request: TurnHistoryRequest) => Promise<{ messages: ModelMessage[], credits: number, hostContext: string, context?: HistoryContext }>
+  /** `previewRevisions`: the revision of the change each stored call was decided on, by call id (a replayed approval sends it). */
+  history: (request: TurnHistoryRequest) => Promise<{ messages: ModelMessage[], credits: number, hostContext: string, context?: HistoryContext, previewRevisions?: Record<string, string> }>
   /** Persist the turn's structure as it stands: called when a call opens or settles. */
   persist: (parts: MessagePart[]) => Promise<void>
   frames: TurnFrames
@@ -238,10 +239,11 @@ export const conversationTarget = (
     ...(conversation.siteUrl ? { conversationSiteUrl: conversation.siteUrl } : {}),
     messageSeq,
     history: async ({ identity, budget, settings, abortSignal, agentId }) => {
+      const loaded = await loadHistory(run.conversationId, messageSeq, conversation)
       const compacted = await compactHistory(
         run,
         identity,
-        await loadHistory(run.conversationId, messageSeq, conversation),
+        loaded,
         budget,
         settings,
         abortSignal,
@@ -272,7 +274,7 @@ export const conversationTarget = (
       const history = store || reminder
         ? withHostContext(compacted.messages, store, reminder ? [reminder] : [], hostBlocks)
         : compacted.messages
-      return { messages: history, credits: compacted.credits, hostContext: hostBlocks.text, context: compacted.context }
+      return { messages: history, credits: compacted.credits, hostContext: hostBlocks.text, context: compacted.context, previewRevisions: loaded.previewRevisions }
     },
     persist: async (parts) => { await updateMessage(run.conversationId, messageSeq, { parts, pending: true }) },
     frames: {

@@ -50,6 +50,7 @@ import { describeSource, withheldErrorText, webhookCallId, tripExplanationInstru
 import { webhookPayloadsOf } from '../tasks/operations.ts'
 import { createTurnReviewer } from '../approval-review/service.ts'
 import { createReviewGate, type GateTool } from '../approval-review/gate.ts'
+import { previewRevisionOf } from '../approval-review/change.ts'
 import { earlierCallsOf, exposureOf, reviewerDenialText, type ReviewContext } from '../approval-review/operations.ts'
 
 const debug = Debug('df-agents:autonomous-agent-executor')
@@ -347,9 +348,29 @@ export const runModelLoop = async (ctx: ModelLoopContext): Promise<TurnResult> =
   // A LATE VERDICT stops the turn too (stopWhen, prepareStep below), but the model may already have asked for
   // calls in the step under way: none of them runs. report_outcome stays, for a task run's explanation step.
   let lateTripped: TripRecord | undefined
+  /**
+   * A SAVE STORES WHAT WAS REVIEWED: the revision of the preview a call's approval was decided on (this turn's, else
+   * the change on the card a person approved), for a call of the platform's own server. Its execution sends it back
+   * (PreviewRevisionOption, api/src/mcp-servers/client.ts) and the server refuses a storing call whose form session
+   * moved since — the SDK settles every approval of a step before running any, so a draft edit of the same step
+   * could otherwise land between a save's preview and the save. Sent whenever present: the server checks only storing calls.
+   */
+  const storedRevisions = loaded.previewRevisions ?? {}
+  const revisionFor = (name: string, toolCallId: string): string | undefined => {
+    const sourced = pageNames.has(name) ? undefined : tools[name]
+    if (!sourced?.server || !isBuiltInServerId(sourced.server)) return undefined
+    return previewRevisionOf(gate ? gate.changeOf(toolCallId) : undefined) ?? storedRevisions[toolCallId]
+  }
   const afterTripGate = (name: string, tool: Tool): Tool => !tool.execute || name === REPORT_OUTCOME_TOOL_NAME
     ? tool
-    : { ...tool, execute: async (args: any, opts: any) => { if (lateTripped) throw new Error(NOT_RUN_AFTER_TRIP); return await tool.execute!(args, opts) } }
+    : {
+        ...tool,
+        execute: async (args: any, opts: any) => {
+          if (lateTripped) throw new Error(NOT_RUN_AFTER_TRIP)
+          const previewRevision = opts?.toolCallId ? revisionFor(name, opts.toolCallId) : undefined
+          return await tool.execute!(args, previewRevision ? { ...opts, previewRevision } : opts)
+        }
+      }
   const assembleTools = async () => {
     // The service's own tools are never page tools, even when a page registers one by that name
     // (./service-tool-names.ts): the page's would answer under the service's name.
@@ -373,7 +394,8 @@ export const runModelLoop = async (ctx: ModelLoopContext): Promise<TurnResult> =
         turnCalls: scriptCalls,
         // The gate is built below, once the map exists; a script runs only after both.
         ...(reviewer ? { review: { reviewNested: (...args) => gate!.reviewNested(...args), noteNested: name => gate!.noteNested(name), changeOf: id => gate!.changeOf(id) } } : {}),
-        ...(scriptPauses ? { pauses: scriptPauses } : {})
+        ...(scriptPauses ? { pauses: scriptPauses } : {}),
+        previewRevisionOf: revisionFor
       }), {
         reviewed: !!reviewer,
         ...(scriptPauses ? { pauses: scriptPauses } : {}),
@@ -450,7 +472,8 @@ export const runModelLoop = async (ctx: ModelLoopContext): Promise<TurnResult> =
     const review = gate?.recordOf(interrupt.toolCallId)
     const change = gate?.changeOf(interrupt.toolCallId)
     return {
-      nested: { toolName: nestedName, input: interrupt.input, ...(typeof title === 'string' ? { title } : {}), ...(sourced?.server ? { serverId: sourced.server } : {}) },
+      // Its call id: the resumed call finds the revision of the change this card showed (storedPreviewRevisions).
+      nested: { toolName: nestedName, toolCallId: interrupt.toolCallId, input: interrupt.input, ...(typeof title === 'string' ? { title } : {}), ...(sourced?.server ? { serverId: sourced.server } : {}) },
       ...(description ? { description } : {}),
       ...(files ? { files } : {}),
       ...(review ? { review } : {}),

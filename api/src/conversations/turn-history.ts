@@ -16,6 +16,7 @@ import { decideContextManagement, clearOldToolResults } from './compaction-polic
 import { compactionSystemPrompt, recapMessage } from './compaction-prompt.ts'
 import { storedTurnsToModelMessages, alignCutToStoredMessage, redactModelMedia, type ConversationTurnRun } from './operations.ts'
 import { estimateModelFill, limitModelImages } from './model-images.ts'
+import { storedPreviewRevisions } from '../approval-review/change.ts'
 import { saveCompaction } from './service.ts'
 import { resolveRoleModel } from '../models/service.ts'
 import { chargeModelCall } from '../usage/charge.ts'
@@ -31,6 +32,8 @@ export interface LoadedHistory {
   generation: number
   /** The persisted recap heading `messages`, when there is one. */
   recap?: NonNullable<Conversation['compaction']>
+  /** The revision of the change each stored call was decided on (storedPreviewRevisions): a replayed approval sends it. */
+  previewRevisions: Record<string, string>
 }
 
 /**
@@ -90,14 +93,16 @@ export const loadHistory = async (
     .sort({ seq: 1 })
     .toArray()
   const { messages, seqs } = await storedTurnsToModelMessages(stored)
-  if (!recap) return { messages, seqs, generation: 0 }
+  const previewRevisions = storedPreviewRevisions(stored)
+  if (!recap) return { messages, seqs, generation: 0, previewRevisions }
   // The recap is tagged with the last seq it covers, so alignCutToStoredMessage never tries to merge it
   // with the message after it (whose seq is strictly greater).
   return {
     messages: [recapMessage(recap.summary), ...messages],
     seqs: [recap.coversUpToSeq, ...seqs],
     generation: recap.generation,
-    recap
+    recap,
+    previewRevisions
   }
 }
 

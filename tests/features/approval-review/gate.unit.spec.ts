@@ -507,6 +507,36 @@ test.describe('A form edit that stores nothing runs without review', () => {
     assert.equal((await spent.gate.reviewNested('s:tool-1', 'form_setFieldValue', {})).code, 'budget')
   })
 
+  test('the preview is memoised per call id, tool and arguments: a reused id with another tool or input is previewed again', async () => {
+    const draft = formTool(reviewed('reviewer'), draftChange(false))
+    const saving = formTool(reviewed('reviewer'), draftChange(true))
+    const { gate, fake } = gateWith({ tools: { form_setFieldValue: draft.tool, form_saveForm: saving.tool } })
+    assert.deepEqual(await decide(gate, 'form_setFieldValue', { toolCallId: 'x', input: { v: 1 } }), { type: 'approved' })
+    // The same id, as a provider passing the model's own ids through may give: another tool is not a draft.
+    assert.deepEqual(await decide(gate, 'form_saveForm', { toolCallId: 'x', input: { v: 1 } }), { type: 'approved', reason: 'r' })
+    assert.equal(fake.calls.length, 1)
+    assert.equal(saving.inputs.length, 1)
+    assert.equal(gate.recordOf('x')?.code, 'judged')
+    // The same tool, other arguments: previewed again.
+    const again = formTool(reviewed('reviewer'), draftChange(false))
+    const second = gateWith({ tools: { form_setFieldValue: again.tool } })
+    await decide(second.gate, 'form_setFieldValue', { toolCallId: 'y', input: { v: 1 } })
+    await decide(second.gate, 'form_setFieldValue', { toolCallId: 'y', input: { v: 1 } })
+    assert.equal(again.inputs.length, 1, 'the same call is not previewed twice')
+    await decide(second.gate, 'form_setFieldValue', { toolCallId: 'y', input: { v: 1, save: true } })
+    assert.equal(again.inputs.length, 2)
+  })
+
+  test('a person-only draft edit runs even once the breaker tripped: the breaker refuses reviewed calls only', async () => {
+    const write = formTool(reviewed('reviewer'), draftChange(true))
+    const form = formTool({ needsApproval: true, server: 'dev' }, draftChange(false))
+    const { gate } = gateWith({ tools: { set_note: write.tool, fill_form: form.tool }, answer: record('deny') })
+    for (const id of ['c1', 'c2', 'c3']) await decide(gate, 'set_note', { toolCallId: id })
+    assert.equal(gate.tripped, true)
+    assert.deepEqual(await decide(gate, 'fill_form', { toolCallId: 'f1' }), { type: 'approved' })
+    assert.equal(gate.recordOf('f1')?.code, 'draft')
+  })
+
   test('a draft record neither counts towards the breaker nor resets its streak', async () => {
     const write = formTool(reviewed('reviewer'), draftChange(true))
     const form = formTool(reviewed('reviewer'), draftChange(false))
