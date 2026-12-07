@@ -1,0 +1,44 @@
+/**
+ * The rows an approval card draws from the change a call would make (shared/review-change.ts), language free: the
+ * component words the context rows ("N unchanged lines").
+ */
+import type { Change, ReviewChange } from '@agents/shared/review-change'
+
+export interface Row {
+  path: string
+  title?: string
+  /** `context`: `text` is the count of unchanged lines or items. */
+  kind: 'add' | 'remove' | 'context' | 'value'
+  text: string
+}
+
+// A string is shown as it is (a cut one may be a truncated JSON text: never parsed); anything else as compact JSON.
+const show = (value: unknown): string => typeof value === 'string' ? value : (JSON.stringify(value) ?? String(value))
+
+const rowsOf = (change: Change): Row[] => {
+  const at = { path: change.path, ...(change.title ? { title: change.title } : {}) }
+  if (change.kind === 'text') {
+    return [
+      ...change.lines.map(line => ({ ...at, kind: line.op === '+' ? 'add' as const : 'remove' as const, text: line.text })),
+      ...(change.unchanged > 0 ? [{ ...at, kind: 'context' as const, text: String(change.unchanged) }] : [])
+    ]
+  }
+  if (change.kind === 'items') {
+    return [
+      ...change.added.map(item => ({ ...at, kind: 'add' as const, text: show(item) })),
+      ...change.removed.map(item => ({ ...at, kind: 'remove' as const, text: show(item) })),
+      ...(change.unchanged > 0 ? [{ ...at, kind: 'context' as const, text: String(change.unchanged) }] : [])
+    ]
+  }
+  const hasBefore = 'before' in change
+  const hasAfter = 'after' in change
+  if (hasBefore && hasAfter) return [{ ...at, kind: 'value', text: `${show(change.before)} → ${show(change.after)}` }]
+  if (hasAfter) return [{ ...at, kind: 'add', text: show(change.after) }]
+  return [{ ...at, kind: 'remove', text: show(change.before) }]
+}
+
+export const changeRows = (change: ReviewChange, max = 200): { rows: Row[], hidden: number } => {
+  if ('unavailable' in change) return { rows: [], hidden: 0 }
+  const all = change.changes.flatMap(rowsOf)
+  return { rows: all.slice(0, max), hidden: Math.max(0, all.length - max) }
+}

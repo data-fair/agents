@@ -27,6 +27,14 @@
         {{ t('reviewNote', { reason: review.personReason || review.reason }) }}
       </div>
     </v-card-text>
+    <!-- What the call would change, as its server previewed it: first thing the person reads after why they are asked. -->
+    <v-card-text
+      v-if="change"
+      class="pb-0"
+      data-testid="approval-change"
+    >
+      <change-diff :change="change" />
+    </v-card-text>
     <!-- The tool's description and server are written for the model, often in English, and the heading already
          names the call by its title: one click away under « Détails », never in the person's way. With them, the
          arguments, when a judged review's line already says what the call does. Not for a planning call or an
@@ -286,7 +294,9 @@ import { useI18n } from 'vue-i18n'
 import { mdiChevronDown, mdiChevronUp } from '@mdi/js'
 import { describeScheduling, type ScheduleRule } from '@agents/shared/task-schedule'
 import { $fetch } from '~/context'
+import type { ReviewChange } from '@agents/shared/review-change'
 import type { ChatMessage } from '~/utils/chat-message'
+import ChangeDiff from './ChangeDiff.vue'
 
 const props = defineProps<{
   toolName: string
@@ -307,6 +317,8 @@ const props = defineProps<{
   readonly?: boolean
   /** What the automated reviewer made of the call, when it was reviewed before being put to a person. */
   review?: NonNullable<ChatMessage['toolInvocations']>[number]['review']
+  /** What the call would change, as its server previewed it: shown above the arguments, which then fold. */
+  change?: ReviewChange
   /** The call a script paused on (api/src/code-mode): the card says the script waits for this decision. */
   inScript?: boolean
   /** The person's decision on it, for a card read after the fact (the review page): shown instead of the buttons. */
@@ -357,7 +369,7 @@ const reviewLine = computed(() => {
 // A judged review's line for the person says what the call does in their language: the tool's description (written for
 // the model, often in English) and the raw arguments then fold under « Détails », still one click away, as what the
 // person approves is this exact call. Not for an access request nor a planning call: their own card is already plain.
-const detailsFolded = computed(() => !!props.review?.personReason && props.review.code === 'judged' && !access.value && !taskSections.value)
+const detailsFolded = computed(() => ((!!props.review?.personReason && props.review.code === 'judged') || (!!props.change && !('unavailable' in props.change))) && !access.value && !taskSections.value)
 const showDetails = ref(false)
 const hasDetails = computed(() => !taskSections.value && !access.value && (detailsFolded.value || !!clippedDescription.value || !!props.serverId))
 

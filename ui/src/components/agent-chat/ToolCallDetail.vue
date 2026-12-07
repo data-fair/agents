@@ -43,6 +43,12 @@
           {{ personLine }}
         </div>
       </div>
+      <!-- The change of a call no card showed (a draft edit, an allowed call); a decided card shows its own. -->
+      <change-diff
+        v-if="invocation.change && !invocation.decision.person"
+        :change="invocation.change"
+        class="mb-2"
+      />
     </template>
     <template v-if="show !== 'input'">
       <template v-if="invocation.errorText !== undefined">
@@ -135,7 +141,7 @@ fr:
     review-failed: Le relecteur n'a pas pu examiner l'appel.
     breaker-tripped: Refusé sans examen, après trop de refus dans ce tour.
     budget: Refusé sans examen, le budget du tour étant épuisé.
-    draft: Brouillon d'un formulaire, sans examen : rien n'a été enregistré.
+    draft: "Brouillon d'un formulaire, sans examen : rien n'a été enregistré."
   personReason: "Expliqué à la personne : {reason}"
   approvedBy: "Approuvé par {name}"
   declinedBy: "Refusé par {name}"
@@ -165,7 +171,7 @@ en:
     review-failed: The reviewer could not review the call.
     breaker-tripped: Refused without review, after too many refusals this turn.
     budget: Refused without review, the turn's budget being spent.
-    draft: A draft edit of a form, not reviewed: nothing was stored.
+    draft: "A draft edit of a form, not reviewed: nothing was stored."
   personReason: "Explained to the person: {reason}"
   approvedBy: "Approved by {name}"
   declinedBy: "Declined by {name}"
@@ -181,6 +187,7 @@ en:
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { ChatMessage } from '~/utils/chat-message'
+import ChangeDiff from './ChangeDiff.vue'
 
 const props = defineProps<{
   invocation: NonNullable<ChatMessage['toolInvocations']>[number]

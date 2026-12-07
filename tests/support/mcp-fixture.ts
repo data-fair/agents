@@ -306,6 +306,7 @@ const buildMcpServer = (record: (toolName: string, meta?: unknown) => void, head
   // `set_note` declares its change preview (the `data-fair/preview` marker): the gate asks `preview_change`, a read
   // never offered to the model nor counted in `invokedTools`, before the call is decided. Fixed values: the change
   // never carries the note the mock reviewer reads.
+  // A note holding `rich` gets a text, a value and an items change.
   // A note holding `rev:` gets a preview `revision` (`r-` then the note), as a form preview carries one; the call's
   // `_meta` is recorded (callMetas), so a spec sees the revision sent back.
   mcp.registerTool(
@@ -321,7 +322,13 @@ const buildMcpServer = (record: (toolName: string, meta?: unknown) => void, head
       const structuredContent = {
         target: { title: 'Note' },
         summary: { fields: { changed: 1, added: 0, removed: 0 }, lines: { added: 0, removed: 0, unchanged: 0 }, noChange: false },
-        changes: [{ path: '/note', kind: 'value', before: 'old', after: 'new' }],
+        changes: note.includes('rich')
+          ? [
+              { path: '/description', title: 'Description', kind: 'text', lines: [{ op: '-', text: 'Old line' }, { op: '+', text: 'New line' }], unchanged: 6 },
+              { path: '/note', title: 'Note', kind: 'value', before: 'old', after: 'new' },
+              { path: '/tags', title: 'Tags', kind: 'items', added: ['roads'], removed: ['old'], unchanged: 2 }
+            ]
+          : [{ path: '/note', kind: 'value', before: 'old', after: 'new' }],
         cut: false,
         ...(note.includes('rev:') ? { revision: `r-${note}` } : {})
       }

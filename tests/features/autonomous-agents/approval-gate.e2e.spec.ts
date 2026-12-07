@@ -130,6 +130,23 @@ test.describe('Approval card', () => {
     expect(fixture.invokedTools()).toEqual([])
   })
 
+  test('a card shows what the call would change, its arguments folded, then the call is approved', async ({ page, goToWithAuth }) => {
+    await goToWithAuth(`/agents/organization/test_agents_org1/chat?agentId=${agentId}`, 'test_agents_org1_admin', { org: 'test_agents_org1' })
+    await ask(page, 'call tool set_note {"note":"REVIEW_UNSURE rich"}')
+    const card = page.getByTestId('approval-card')
+    await expect(card).toBeVisible({ timeout: 15000 })
+    const change = card.getByTestId('approval-change')
+    await expect(change.getByTestId('change-target')).toContainText('Note')
+    await expect(change.getByTestId('change-row-add').first()).toHaveText('+New line')
+    await expect(change.getByTestId('change-row-remove').first()).toHaveText('-Old line')
+    await expect(change.getByTestId('change-row-context').first()).toHaveText('6 unchanged lines')
+    await expect(change.getByTestId('change-row-value')).toHaveText('old → new')
+    await expect(change).toContainText('computed at')
+    await expect(card).not.toContainText('REVIEW_UNSURE rich')
+    await card.getByTestId('approval-approve').click()
+    await expect.poll(() => fixture.invokedTools(), { timeout: 15000 }).toEqual(['set_note'])
+  })
+
   test('a reviewer denial shows as a denied chip with its reason', async ({ page, goToWithAuth }) => {
     await goToWithAuth(`/agents/organization/test_agents_org1/chat?agentId=${agentId}`, 'test_agents_org1_admin', { org: 'test_agents_org1' })
     await ask(page, 'call tool set_note {"note":"REVIEW_DENY"}')
@@ -180,6 +197,17 @@ test.describe('Approval card', () => {
     await expect(personal).toContainText('Allowed by the reviewer.')
     await expect(personal).toContainText('mock allow')
     await expect(personal).toContainText('Approved by Org1 Admin')
+  })
+
+  test('the review page shows a decided call change', async ({ page, goToWithAuth }) => {
+    const orgAdmin = await axiosAuth('test_agents_org1_admin', { org: 'test_agents_org1' })
+    const { conversationId, assistant } = await turnOverSocket(orgAdmin, { agentId }, 'call tool set_note {"note":"REVIEW_UNSURE rich"}')
+    const approvalId = assistant.parts.find((p: any) => p.toolName === 'set_note').approval.id
+    await decideOverSocketToRun(orgAdmin, conversationId, approvalId, { approved: true })
+    await expect.poll(() => fixture.invokedTools(), { timeout: 15000 }).toEqual(['set_note'])
+
+    await goToWithAuth(`/agents/organization/test_agents_org1/review/${conversationId}`, 'test_agents_org1_admin', { org: 'test_agents_org1' })
+    await expect(page.getByTestId('decided-approval-card').getByTestId('change-row-add').first()).toHaveText('+New line', { timeout: 15000 })
   })
 
   test('the admin review page shows a pending approval read-only', async ({ page, goToWithAuth }) => {
