@@ -41,10 +41,10 @@
               {{ t(`roles.${role}`) }}
             </div>
             <div
-              v-if="role === 'untrusted'"
+              v-if="role === 'untrusted' || role === 'autonomousAgent'"
               class="text-caption text-medium-emphasis"
             >
-              {{ t('untrustedHint') }}
+              {{ t(`hints.${role}`) }}
             </div>
           </td>
           <td>
@@ -101,8 +101,10 @@ fr:
   globalLimit: "Limite globale du compte : {limit} crédits IA."
   globalUnlimited: "Limite globale du compte : illimitée."
   globalHint: Les quotas ci-dessous répartissent cette enveloppe entre profils d'utilisateur, ils ne peuvent pas la dépasser.
-  untrustedHint: Plafond cumulé des utilisateurs anonymes et externes, 0 = pas de plafond
-  footnote: Limites par utilisateur exprimées en crédits IA, 0 = aucun accès. Limite hebdomadaire = mensuelle / 2, limite journalière = mensuelle / 4.
+  hints:
+    untrusted: Plafond cumulé des utilisateurs anonymes et externes, 0 = pas de plafond
+    autonomousAgent: Par agent, ses conversations et ses tâches planifiées ensemble, quelle que soit la personne qui lui donne des instructions
+  footnote: Limites par utilisateur ou par agent exprimées en crédits IA, 0 = aucun accès. Limite hebdomadaire = mensuelle / 2, limite journalière = mensuelle / 4.
   mustBePositive: Doit être positif ou nul
   roles:
     admin: Administrateurs
@@ -111,6 +113,7 @@ fr:
     external: Utilisateurs externes
     anonymous: Utilisateurs anonymes
     untrusted: Réserve anonymes + externes
+    autonomousAgent: Agents autonomes
 en:
   profile: User profile
   unlimited: Unlimited
@@ -121,8 +124,10 @@ en:
   globalLimit: "Account global limit: {limit} AI credits."
   globalUnlimited: "Account global limit: unlimited."
   globalHint: The quotas below split this allowance between user profiles, they cannot exceed it.
-  untrustedHint: Combined cap for anonymous and external users, 0 = no cap
-  footnote: Per-user limits expressed in AI credits, 0 = no access. Weekly limit = monthly / 2, daily limit = monthly / 4.
+  hints:
+    untrusted: Combined cap for anonymous and external users, 0 = no cap
+    autonomousAgent: Per agent, its conversations and planned tasks together, whoever instructs it
+  footnote: Per-user or per-agent limits expressed in AI credits, 0 = no access. Weekly limit = monthly / 2, daily limit = monthly / 4.
   mustBePositive: Must be positive or zero
   roles:
     admin: Admins
@@ -131,6 +136,7 @@ en:
     external: External users
     anonymous: Anonymous users
     untrusted: Anonymous + external pool
+    autonomousAgent: Autonomous agents
 </i18n>
 
 <script lang="ts" setup>
@@ -139,10 +145,11 @@ import { useI18n } from 'vue-i18n'
 import { useFetch } from '@data-fair/lib-vue/fetch.js'
 import type { Settings } from '#api/types'
 import { $apiPath } from '~/context'
+import settingsSchema from '../../../api/types/settings/schema.js'
 
 type Quotas = NonNullable<Settings['quotas']>
 type RoleQuota = Quotas['admin']
-type QuotaRole = 'admin' | 'contrib' | 'user' | 'external' | 'anonymous' | 'untrusted'
+type QuotaRole = 'admin' | 'contrib' | 'user' | 'external' | 'anonymous' | 'untrusted' | 'autonomousAgent'
 
 const props = defineProps<{
   modelValue: Quotas | undefined
@@ -153,13 +160,16 @@ const emit = defineEmits<{ 'update:modelValue': [Quotas] }>()
 
 const { t, locale } = useI18n()
 
-// contributors and simple users only exist in an organization
+// contributors, simple users and autonomous agents only exist in an organization
 const roles = computed<QuotaRole[]>(() => props.accountType === 'organization'
-  ? ['admin', 'contrib', 'user', 'external', 'anonymous', 'untrusted']
+  ? ['admin', 'contrib', 'user', 'external', 'anonymous', 'untrusted', 'autonomousAgent']
   : ['admin', 'external', 'anonymous', 'untrusted'])
 
 const emptyQuota: RoleQuota = { unlimited: false, monthlyLimit: 0 }
-const quota = (role: QuotaRole): RoleQuota => (props.modelValue?.[role] as RoleQuota | undefined) ?? emptyQuota
+// Settings stored before the autonomous agent line get its default, as the server applies it (withQuotaDefaults).
+const agentDefault = settingsSchema.properties.quotas.properties.autonomousAgent.default as RoleQuota
+const quota = (role: QuotaRole): RoleQuota => (props.modelValue?.[role] as RoleQuota | undefined) ??
+  (role === 'autonomousAgent' ? agentDefault : emptyQuota)
 
 // always emit a new object: the parent keeps the exact emitted value as its slice.
 // The roles hidden for a personal account are kept as they are.

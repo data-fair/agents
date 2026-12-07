@@ -217,8 +217,8 @@ test.describe('Task runs', () => {
 
   test('a quota refusal at the turn\'s gate skips the run rather than failing it', async () => {
     const agent = await createAgent()
-    // The agent bills as role admin under its own usage id: cap that role, and spend past it.
-    await putMockSettings(admin, 'organization/test_agents_org1', { quotas: { admin: { unlimited: false, monthlyLimit: 1 } } })
+    // The agent bills under its own usage id, held to the autonomous agent line: cap that line, and spend past it.
+    await putMockSettings(admin, 'organization/test_agents_org1', { quotas: { autonomousAgent: { unlimited: false, monthlyLimit: 1 } } })
     await admin.post('/api/test-env/usage', { owner: { type: 'organization', id: 'test_agents_org1' }, userId: `autonomous-agent:${agent.id}`, cost: 5 })
     const task = await createTask(agent.id, 'hello')
     const run = await awaitAgentRun(orgAdmin, agent.id, await runNow(agent.id, task.id))

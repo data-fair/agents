@@ -86,27 +86,29 @@ test.describe('usageIdentityFor — the personal assistant bills the PERSON', ()
 })
 
 test.describe('usageIdentityFor — a configured agent bills the AGENT', () => {
-  test('is keyed per agent at role admin, which is deliberate', () => {
-    // Unchanged, and the reason is different in kind: a configured agent is an org-owned service
-    // identity with its own NHI, not a person. Its bounds are the account credit cap and the per-run
-    // budget, and keying per agent is what makes the histogram read as spend per agent.
+  test('is keyed per agent and held to the autonomous agent quota', () => {
+    // A configured agent is an org-owned service identity with its own NHI, not a person: keying per
+    // agent is what makes the histogram read as spend per agent, and its own line of the quotas bounds
+    // each agent (it was billed as an admin, so unlimited by default).
     const identity = usageIdentityFor(configured, {
       owner: org,
       triggeredBy: { userId: 'u1', userName: 'Una' },
       triggeredByRole: 'user'
     })
-    assert.equal(identity.role, 'admin')
+    assert.equal(identity.role, 'autonomousAgent')
     assert.equal(identity.usageUserId, 'autonomous-agent:support-triage')
     assert.equal(identity.usageUserName, 'Support triage')
     assert.equal(identity.isUntrusted, false)
   })
 
-  test("the instructing person's role does NOT lower it", () => {
+  test("the instructing person's role does NOT change it", () => {
     // An agent's permissions come from its own identity; whoever asked does not change what it may
     // spend. This is the asymmetry with the personal assistant above, and the reason the two branches
     // cannot be collapsed back into one.
     const asUser = usageIdentityFor(configured, { owner: org, triggeredBy: { userId: 'u1' }, triggeredByRole: 'external' })
-    assert.equal(asUser.role, 'admin')
+    assert.equal(asUser.role, 'autonomousAgent')
+    const asAdmin = usageIdentityFor(configured, { owner: org, triggeredBy: { userId: 'u1' }, triggeredByRole: 'admin' })
+    assert.equal(asAdmin.role, 'autonomousAgent')
     assert.equal(asUser.isUntrusted, false)
   })
 

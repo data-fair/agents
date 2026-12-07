@@ -61,7 +61,9 @@ export const defaultQuotas = {
   user: { unlimited: false, monthlyLimit: 0 },
   external: { unlimited: false, monthlyLimit: 0 },
   anonymous: { unlimited: false, monthlyLimit: 0 },
-  untrusted: { unlimited: false, monthlyLimit: 0 }
+  untrusted: { unlimited: false, monthlyLimit: 0 },
+  // unlimited, so the agents' own specs meet the ceilings they test (budget, credit cap), not this one
+  autonomousAgent: { unlimited: true, monthlyLimit: 0 }
 }
 
 /** Remove what the accounts of the test sub-space (tests/support/sd-fixtures.ts) own, nothing else. */

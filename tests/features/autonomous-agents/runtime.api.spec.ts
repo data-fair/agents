@@ -3,7 +3,7 @@
  */
 import { test } from 'playwright/test'
 import assert from 'node:assert/strict'
-import { axiosAuth, superAdmin, clean } from '../../support/axios.ts'
+import { axiosAuth, superAdmin, clean, defaultQuotas } from '../../support/axios.ts'
 import { awaitRun } from '../../support/turn.ts'
 import { putMockSettings, mockModels, mockModelRef } from '../../support/settings.ts'
 import { startMcpFixture, type McpFixture } from '../../support/mcp-fixture.ts'
@@ -784,6 +784,29 @@ test.describe('Autonomous agent budgets, quotas and abort', () => {
     const flat = JSON.stringify(usage)
     assert.match(flat, new RegExp(`autonomous-agent:${agent.id}`), 'spend must be keyed on the agent')
     assert.doesNotMatch(flat, /test_agents_org1_admin/, 'the instructing user must not be billed for an autonomous run')
+  })
+
+  test("an autonomous agent's own quota refuses its turns once spent, whoever instructs it", async () => {
+    const agent = await createAgent()
+    await enrol(agent.id)
+    // A daily window of 0.25 credits (monthly / 4): the first priced turn passes the check with nothing
+    // spent yet, and spends more than that.
+    await putMockSettings(admin, 'organization/test_agents_org1', {
+      models: mockModels({ inputPricePerMillion: 1000, outputPricePerMillion: 1000 }),
+      quotas: { ...defaultQuotas, autonomousAgent: { unlimited: false, monthlyLimit: 1 } }
+    })
+    const first = await startTurn(agent.id, 'hello')
+    const firstRun = await awaitRun(orgAdmin, first.conv.id, first.runId)
+    assert.equal(firstRun.status, 'done')
+    assert.ok(firstRun.credits > 0.25, `the first turn must spend past the daily window, spent ${firstRun.credits}`)
+
+    // The instructor is an admin, unlimited on the admin line: the agent's own line still applies.
+    const second = await startTurn(agent.id, 'hello again')
+    const secondRun = await awaitRun(orgAdmin, second.conv.id, second.runId)
+    assert.equal(secondRun.status, 'error')
+    assert.equal(secondRun.credits ?? 0, 0)
+    const assistant = (await messagesOf(second.conv.id)).find((m: any) => m.role === 'assistant')
+    assert.match(partsText(assistant.parts), /could not run/i)
   })
 
   test('the per-run credit budget stops a turn that would otherwise keep calling tools', async () => {

@@ -2,7 +2,8 @@ import { test } from 'playwright/test'
 import assert from 'node:assert/strict'
 import { transformSettingsDoc, eurosPerCreditFromEnv, DEFAULT_QUOTAS, DEFAULT_MODERATION, DEFAULT_EUROS_PER_CREDIT } from '../../../upgrade/0.10.0/better-config.js'
 import defaultConfig from '../../../api/config/default.js'
-import { defaultQuotas, defaultModeration } from '../../../api/src/settings/operations.ts'
+import { defaultQuotas, defaultModeration, defaultAutonomousAgentQuota, withQuotaDefaults } from '../../../api/src/settings/operations.ts'
+import settingsSchema from '../../../api/types/settings/schema.js'
 import { assertRoleQuota } from '../../../api/src/auth.ts'
 
 const oldDoc = {
@@ -183,5 +184,18 @@ test.describe('transformSettingsDoc', () => {
     assert.deepEqual(DEFAULT_QUOTAS, defaultQuotas)
     assert.deepEqual(DEFAULT_MODERATION, defaultModeration)
     assert.equal(DEFAULT_EUROS_PER_CREDIT, defaultConfig.eurosPerCredit)
+  })
+})
+
+test.describe('the autonomous agent quota line', () => {
+  test('settings stored before it get the default on read, a stored value wins', () => {
+    assert.deepEqual(withQuotaDefaults(defaultQuotas).autonomousAgent, defaultAutonomousAgentQuota)
+    assert.deepEqual(withQuotaDefaults(undefined).autonomousAgent, defaultAutonomousAgentQuota)
+    const set = { ...defaultQuotas, autonomousAgent: { unlimited: false, monthlyLimit: 10 } }
+    assert.equal(withQuotaDefaults(set), set)
+  })
+  test('the form offers the same default as the readers apply', () => {
+    assert.deepEqual(settingsSchema.properties.quotas.properties.autonomousAgent.default, defaultAutonomousAgentQuota)
+    assert.deepEqual(settingsSchema.properties.quotas.default.autonomousAgent, defaultAutonomousAgentQuota)
   })
 })

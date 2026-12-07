@@ -22,6 +22,19 @@ export const defaultQuotas: NonNullable<Settings['quotas']> = {
   untrusted: { unlimited: false, monthlyLimit: 0 }
 }
 
+/**
+ * The quota of each autonomous agent, for an account whose stored quotas predate the line (see
+ * `withQuotaDefaults`). Not in `defaultQuotas`, which the 0.10.0 upgrade's drift test pins. About €20 a
+ * month at the default credit value; its daily window (monthly / 4) still holds one full turn (turnCredits).
+ */
+export const defaultAutonomousAgentQuota = { unlimited: false, monthlyLimit: 2500 }
+
+/** Quotas as the readers apply them: the autonomous agent line defaulted when it was never set. */
+export function withQuotaDefaults (quotas: Settings['quotas']): NonNullable<Settings['quotas']> {
+  const stored = quotas ?? defaultQuotas
+  return stored.autonomousAgent ? stored : { ...stored, autonomousAgent: defaultAutonomousAgentQuota }
+}
+
 export const defaultModeration: NonNullable<Settings['moderation']> = {
   enabled: false,
   categories: ['anonymous', 'external']

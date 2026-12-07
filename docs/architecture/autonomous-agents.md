@@ -678,9 +678,10 @@ classifier, the tripwire, the approval reviewer and the summarizer's compaction 
 like one.
 
 Who is billed is decided by `usageIdentityFor` (`api/src/conversations/operations.ts`). A configured
-autonomous agent is keyed on the **agent** (`autonomous-agent:<id>`, role `admin`, so no per-profile
-quota applies — the credit cap and per-run budget are its bounds): it is an org-owned service identity,
-and a planned task's run has no instructing user at all. The personal assistant bills as the **person** using
+autonomous agent is keyed on the **agent** (`autonomous-agent:<id>`), held to the quotas' autonomous agent
+line (`autonomousAgent`, by default 2,500 credits a month, `defaultAutonomousAgentQuota`) besides the credit
+cap and the per-run budget: it is an org-owned service identity, and a planned task's run has no instructing
+user at all. The personal assistant bills as the **person** using
 it, with their effective role, so per-profile and untrusted-pool quotas apply to them.
 
 ## Where it is going

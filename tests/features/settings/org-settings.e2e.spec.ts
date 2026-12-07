@@ -49,6 +49,10 @@ test.describe('Org admin config UI', () => {
     // (unlimited in dev: DEFAULT_CREDITS=-1)
     await expect(page.getByText('Account global limit: unlimited.')).toBeVisible()
     await page.getByRole('spinbutton', { name: 'Contributors - Monthly limit (AI credits)' }).fill('42')
+    // Each autonomous agent's own line: limited by default even where the stored quotas predate it, and editable
+    const agentLimit = page.getByRole('spinbutton', { name: 'Autonomous agents - Monthly limit (AI credits)' })
+    await expect(agentLimit).toHaveValue('2500')
+    await agentLimit.fill('300')
 
     // Model mapping comes last: the defaults are the recommended choice
     await openTab(page, 'Model per use')
@@ -78,6 +82,7 @@ test.describe('Org admin config UI', () => {
     // The stored ref is matched against the freshly fetched catalog and shown as
     // the autocomplete's selection (a slot, not the input's value).
     await expect(page.getByRole('spinbutton', { name: 'Contributors - Monthly limit (AI credits)' })).toHaveValue('42')
+    await expect(page.getByRole('spinbutton', { name: 'Autonomous agents - Monthly limit (AI credits)' })).toHaveValue('300')
     await openTab(page, 'Model per use')
     await expect(page.getByText('Mock Model (Mock Provider)')).toBeVisible()
     await openTab(page, 'Moderation and conversation review')
