@@ -53,6 +53,14 @@ test.describe('Org admin config UI', () => {
     const agentLimit = page.getByRole('spinbutton', { name: 'Each autonomous agent - Per month' })
     await expect(agentLimit).toHaveValue('2500')
     await agentLimit.fill('300')
+    // The pool's 0 is "no cap" on the server: shown as unlimited, so "0 = no access" holds for every row.
+    // Unchecking it gives a starting cap to edit.
+    const poolUnlimited = page.getByRole('checkbox', { name: 'All anonymous and external users together - Unlimited' })
+    await expect(poolUnlimited).toBeChecked()
+    await poolUnlimited.click()
+    const poolLimit = page.getByRole('spinbutton', { name: 'All anonymous and external users together - Per month' })
+    await expect(poolLimit).toHaveValue('1000')
+    await poolLimit.fill('800')
 
     // Model mapping comes last: the defaults are the recommended choice
     await openTab(page, 'Model per use')
@@ -83,6 +91,7 @@ test.describe('Org admin config UI', () => {
     // the autocomplete's selection (a slot, not the input's value).
     await expect(page.getByRole('spinbutton', { name: 'Each contributor - Per month' })).toHaveValue('42')
     await expect(page.getByRole('spinbutton', { name: 'Each autonomous agent - Per month' })).toHaveValue('300')
+    await expect(page.getByRole('spinbutton', { name: 'All anonymous and external users together - Per month' })).toHaveValue('800')
     await openTab(page, 'Model per use')
     await expect(page.getByText('Mock Model (Mock Provider)')).toBeVisible()
     await openTab(page, 'Moderation and conversation review')

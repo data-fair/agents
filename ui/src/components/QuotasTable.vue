@@ -52,7 +52,7 @@
               :model-value="quota(role).unlimited"
               :aria-label="`${t(`roles.${role}`)} - ${t('unlimited')}`"
               color="primary"
-              @update:model-value="(unlimited: boolean) => update(role, { unlimited })"
+              @update:model-value="(unlimited: boolean) => setUnlimited(role, unlimited)"
             />
           </td>
           <td>
@@ -68,7 +68,7 @@
               variant="outlined"
               hide-details="auto"
               class="my-1"
-              @update:model-value="(value: string) => update(role, { monthlyLimit: value === '' ? 0 : Number(value) })"
+              @update:model-value="(value: string) => setMonthlyLimit(role, value)"
             />
             <span
               v-else
@@ -102,7 +102,7 @@ fr:
   globalUnlimited: "Limite globale du compte : illimitée."
   globalHint: Elle s'applique à tous ensemble, en plus des limites individuelles ci-dessous.
   hints:
-    untrusted: Partagée par tous, 0 = pas de plafond
+    untrusted: Partagée par tous
     autonomousAgent: Conversations et tâches planifiées ensemble
   footnote: En crédits IA, 0 = aucun accès. Les conversations d'une personne avec l'assistant personnel comptent dans sa limite.
   mustBePositive: Doit être positif ou nul
@@ -125,7 +125,7 @@ en:
   globalUnlimited: "Account global limit: unlimited."
   globalHint: It applies to everyone together, on top of the individual limits below.
   hints:
-    untrusted: Shared by all, 0 = no cap
+    untrusted: Shared by all
     autonomousAgent: Conversations and planned tasks together
   footnote: In AI credits, 0 = no access. A person's conversations with the personal assistant count in their limit.
   mustBePositive: Must be positive or zero
@@ -168,8 +168,27 @@ const roles = computed<QuotaRole[]>(() => props.accountType === 'organization'
 const emptyQuota: RoleQuota = { unlimited: false, monthlyLimit: 0 }
 // Settings stored before the autonomous agent line get its default, as the server applies it (withQuotaDefaults).
 const agentDefault = settingsSchema.properties.quotas.properties.autonomousAgent.default as RoleQuota
-const quota = (role: QuotaRole): RoleQuota => (props.modelValue?.[role] as RoleQuota | undefined) ??
+const stored = (role: QuotaRole): RoleQuota => (props.modelValue?.[role] as RoleQuota | undefined) ??
   (role === 'autonomousAgent' ? agentDefault : emptyQuota)
+// The pool is the one line where the server reads 0 as "no cap" (a person's or an agent's 0 is "no
+// access"): it is shown as unlimited, so "0 = no access" holds for every row the table shows.
+const quota = (role: QuotaRole): RoleQuota => {
+  const q = stored(role)
+  return role === 'untrusted' && !q.monthlyLimit ? { ...q, unlimited: true } : q
+}
+// the cap a pool starts from when it is given one
+const poolStartingCap = 1000
+
+const setUnlimited = (role: QuotaRole, unlimited: boolean) => {
+  if (role === 'untrusted' && !unlimited && !stored(role).monthlyLimit) update(role, { unlimited, monthlyLimit: poolStartingCap })
+  else update(role, { unlimited })
+}
+
+const setMonthlyLimit = (role: QuotaRole, value: string) => {
+  // an emptied pool field waits for a value: emitting 0 would flip the row to unlimited mid-edit
+  if (role === 'untrusted' && value === '') return
+  update(role, { monthlyLimit: value === '' ? 0 : Number(value) })
+}
 
 // always emit a new object: the parent keeps the exact emitted value as its slice.
 // The roles hidden for a personal account are kept as they are.
