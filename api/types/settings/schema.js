@@ -776,12 +776,12 @@ export default {
     modelMapping: {
       type: 'object',
       additionalProperties: false,
-      title: 'Model per role',
-      'x-i18n-title': { en: 'Model per role', fr: 'Modèle par rôle' },
-      description: 'Leave a role empty to use the default model shown in the field, which is the recommended choice in most cases.',
+      title: 'Model per use',
+      'x-i18n-title': { en: 'Model per use', fr: 'Modèle par usage' },
+      description: 'Leave a use empty for the default model shown in the field, which is the recommended choice in most cases.',
       'x-i18n-description': {
-        en: 'Leave a role empty to use the default model shown in the field, which is the recommended choice in most cases.',
-        fr: 'Laissez un rôle vide pour utiliser le modèle par défaut affiché dans le champ, ce qui est le choix recommandé dans la plupart des cas.'
+        en: 'Leave a use empty for the default model shown in the field, which is the recommended choice in most cases.',
+        fr: 'Laissez un usage vide pour utiliser le modèle par défaut affiché dans le champ, ce qui est le choix recommandé dans la plupart des cas.'
       },
       layout: { if: 'parent.data.providers?.length' },
       properties: Object.fromEntries(MODEL_ROLES.map(role => [role, {
