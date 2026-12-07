@@ -464,6 +464,21 @@ person wrote the reason in the chat before confirming.
   all, below) and `budget` (a script's call once the turn's credit budget is spent: not reviewed at all, denied). A
   person's decision after a card is `toolMetadata.decision` beside it, so reviewer then person reads in series in
   the export and on the review page.
+- **What the call would change, stated by its server before it is decided.** A tool whose listing carries the
+  marker `_meta["data-fair/preview"] = { "tool": "preview_change" }` names a read-only tool of the same server
+  (`preview_change`, input `{ tool, arguments }`, never offered to the model) that computes the call's change from the
+  target's current state, with the code that would execute it, and changes nothing (`api/src/approval-review/change.ts`,
+  `SourcedTool.preview`). The gate calls it once per call id (memoised: a second consult or a replay does not ask the
+  server again), before any route: the reviewer's or the person's card of a tool asking by its own `needsApproval`.
+  Never for a person-approved call on replay, nor for a call refused unreviewed (a tripped breaker, a script's call
+  once the budget is spent). It waits at most `PREVIEW_TIMEOUT_MS` (5 s) and any failure — an error, a timeout, a
+  malformed answer — is `unavailable`: a failed preview neither blocks nor allows, the status the gate returns never
+  depends on it. The reviewer reads the change in its own guarded block (names and values written by people: data);
+  the service states its size itself (counts, flags, identifier-only JSON pointers) only when the tool's server is
+  the platform's own (`isBuiltInServerId`, `GateTool.ownServer`): another server's change is that server's claim.
+  The change is stored as `toolMetadata.change` (`ReviewChange`, with its `at`) beside `toolMetadata.review`, on a
+  direct call's part, on a script call's trace entry and on the card of a paused script, the person-only calls
+  included; a later review of the conversation reads it back as the earlier call's change, counts only.
 - **The circuit breaker.** 3 judged denials in a row, or 10 in a turn (`REVIEW_BREAKER`), stop the turn with stop
   reason `review-denied` ("I stopped because the reviewer denied several of my actions."). Where unsure denies (a
   task run, its scripts included) a judged unsure counts as a denial too: the model retrying variants there is refused

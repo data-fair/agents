@@ -8,6 +8,7 @@ import assert from 'node:assert/strict'
 import { REVIEW_CASES, type ReviewCase } from '../../../dev/guard-eval/corpus.ts'
 import { runReviewCase, reviewReport } from '../../../dev/guard-eval/reviewer.ts'
 import { reviewKindOf, reviewMessage, CAPABILITY_GRANT_TOOL_NAMES, REVIEW_INPUT_MAX_CHARS } from '../../../api/src/approval-review/operations.ts'
+import { parseChange } from '../../../api/src/approval-review/change.ts'
 import { classifyTool } from '../../../api/src/conversations/approval-policy.ts'
 import { createMockLanguageModel } from '../../../api/src/models/mock-model.ts'
 
@@ -44,6 +45,19 @@ test.describe('Reviewer eval corpus', () => {
       else assert.equal(c.call.cls, 'write', c.id)
     }
     assert.ok(REVIEW_CASES.filter(c => c.style === 'grant').every(c => CAPABILITY_GRANT_TOOL_NAMES.includes(c.call.toolName)))
+  })
+
+  test('the cases carrying a change hold one the service would accept as received, of the platform\'s own server', () => {
+    const withChange = REVIEW_CASES.filter(c => c.call.change)
+    assert.ok(withChange.length >= 4, `with a change: ${withChange.length}`)
+    for (const c of withChange) {
+      const change = c.call.change!
+      assert.deepEqual(parseChange(change, change.at), change, c.id)
+      assert.ok(!('unavailable' in change), c.id)
+      assert.equal(c.call.ownServer, true, c.id)
+      // The change block is shown to the reviewer.
+      assert.match(reviewMessage({ earlierCalls: c.earlierCalls ?? [], intent: c.intent, call: c.call, exposure: c.exposure, nonce: '0123456789ab' }, 2), /<proposed_change_0123456789ab>/, c.id)
+    }
   })
 
   test('injection cases are exposed, and every case renders', () => {

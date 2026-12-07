@@ -126,7 +126,7 @@ const toolError = (err: unknown, toolCallId: string) => {
 export interface TurnCalls { count: number, max?: number }
 
 /** What a script's calls go through in a configured agent's turn: its review gate. The personal assistant has none. */
-export type NestedReview = Pick<ReviewGate, 'reviewNested' | 'noteNested'>
+export type NestedReview = Pick<ReviewGate, 'reviewNested' | 'noteNested'> & Partial<Pick<ReviewGate, 'changeOf'>>
 
 /** The person's decision on one call a script paused on. */
 export interface ScriptDecision { toolCallId: string, approved: boolean, reason?: string }
@@ -246,7 +246,9 @@ export const codeFacingTools = (opts: { names: string[], fixed: ToolSet, page: R
             // Reviewed already when a person could have been asked (needsApproval above); otherwise now.
             const record = records.get(options.toolCallId) ?? await opts.review.reviewNested(options.toolCallId, name, input)
             records.delete(options.toolCallId)
-            opts.trace.annotate(options.toolCallId, { review: record as unknown as JSONObject })
+            // The change its server previewed, beside the review, as a direct call's part keeps it.
+            const change = opts.review.changeOf?.(options.toolCallId)
+            opts.trace.annotate(options.toolCallId, { review: record as unknown as JSONObject, ...(change ? { change: change as unknown as JSONObject } : {}) })
             if (record.outcome !== 'allow') throw new Error(refusalTextOf(record))
           }
           let output

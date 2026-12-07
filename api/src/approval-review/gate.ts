@@ -18,6 +18,7 @@ import type { ReviewRoute } from '@agents/shared/approval-policy'
 import type { ApprovalClass } from '../conversations/approval-policy.ts'
 import { goneApprovedToolNames, TOOL_NO_LONGER_AVAILABLE } from '../conversations/approved-calls.ts'
 import { isScanned } from '../tripwire/operations.ts'
+import type { ReviewChange } from './change.ts'
 import { BREAKER_TRIPPED_REASON, BUDGET_SPENT_REASON, createReviewBreaker, earlierCallOfRecord, refusalTextOf, type CheckedArgument, type EarlierCall, type Exposure, type ProposedCall, type ReviewKind, type ReviewRecord } from './operations.ts'
 
 export type { ReviewRoute }
@@ -31,6 +32,13 @@ export interface GateTool {
   checked?: Record<string, CheckedArgument>
   /** Present on the tools the reviewer judges: their route, class and kind. */
   review?: { route: ReviewRoute, cls: ApprovalClass, kind: ReviewKind }
+  /**
+   * What a call would change, read from its server's preview tool before the call is decided (SourcedTool.preview):
+   * never throws by contract, `unavailable` on any failure. Absent on a page tool.
+   */
+  preview?: (input: unknown) => Promise<ReviewChange>
+  /** Its server is this platform's own (isBuiltInServerId): only then does the service state the change itself. */
+  ownServer?: boolean
 }
 
 export interface ReviewGate {
@@ -40,6 +48,8 @@ export interface ReviewGate {
   /** A nested call that ran (reviewed or not): its tool's output entered the script. */
   noteNested (toolName: string): void
   recordOf (toolCallId: string): ReviewRecord | undefined
+  /** The change its server previewed for a gated call, reviewed or put to a person: stored as `toolMetadata.change`. */
+  changeOf (toolCallId: string): ReviewChange | undefined
   readonly tripped: boolean
 }
 
@@ -113,6 +123,26 @@ export const createReviewGate = (opts: {
   let stepMessages: ModelMessage[] = opts.history
   // This turn's reviewed calls, in order, as decided: the next review sees them after the earlier turns' ones.
   const turnCalls: EarlierCall[] = []
+  // Each gated call's preview, asked of its server once per call id: a second consult or a replay reads it again.
+  const previews = new Map<string, Promise<ReviewChange>>()
+  const changes = new Map<string, ReviewChange>()
+
+  /**
+   * What the call would change, before any route decides it. Its outcome never changes the status: a failed preview
+   * neither blocks nor allows (a rejection, against the contract, reads as unavailable).
+   */
+  const previewOf = async (toolCallId: string, tool: GateTool, input: unknown): Promise<ReviewChange | undefined> => {
+    const preview = tool.preview
+    if (!preview) return undefined
+    let pending = previews.get(toolCallId)
+    if (!pending) {
+      pending = preview(input).catch((): ReviewChange => ({ unavailable: true, at: new Date().toISOString() }))
+      previews.set(toolCallId, pending)
+    }
+    const change = await pending
+    changes.set(toolCallId, change)
+    return change
+  }
 
   const toolOf = (toolName: string): GateTool | undefined => {
     const tools = opts.tools()
@@ -128,6 +158,23 @@ export const createReviewGate = (opts: {
   // `nested`: a script's call. In a chat it asks a person as a direct call does (its script pauses); it differs in
   // being checked against the budget first, the loop's own check running between steps only.
   const review = async (toolCallId: string, toolName: string, tool: GateTool & { review: NonNullable<GateTool['review']> }, input: unknown, messages: ModelMessage[], nested: boolean) => {
+    // ONCE TRIPPED, every further reviewed call is denied unreviewed: the turn stops after its step, but a running
+    // script, or the step's later calls, would otherwise go on trying variants until one is allowed. Not counted.
+    const settle = (record: ReviewRecord, change?: ReviewChange) => {
+      records.set(toolCallId, record)
+      // Unsure goes to a person only in a chat; an allow goes to one on the reviewer+person route.
+      const awaitingPerson = opts.surface === 'chat' && asksPerson(record, tool.review.route)
+      turnCalls.push(earlierCallOfRecord(toolName, input, record, { awaitingPerson, inScript: nested, afterMessage: opts.earlier?.afterMessage ?? 0, ...(change ? { change } : {}) }))
+      return record
+    }
+    // Refused unreviewed: no preview either, the call will not run.
+    if (breaker.tripped) {
+      return settle({ outcome: 'deny', reason: BREAKER_TRIPPED_REASON, code: 'breaker-tripped', exposed: exposureFor(messages).exposed, at: new Date().toISOString() })
+    }
+    if (nested && opts.budgetSpent?.()) {
+      return settle({ outcome: 'deny', reason: BUDGET_SPENT_REASON, code: 'budget', exposed: exposureFor(messages).exposed, at: new Date().toISOString() })
+    }
+    const change = await previewOf(toolCallId, tool, input)
     const call: ProposedCall = {
       toolName,
       ...(tool.server ? { server: tool.server } : {}),
@@ -136,22 +183,9 @@ export const createReviewGate = (opts: {
       ...(tool.checked && Object.keys(tool.checked).length ? { checked: tool.checked } : {}),
       input,
       cls: tool.review.cls,
-      kind: tool.review.kind
-    }
-    // ONCE TRIPPED, every further reviewed call is denied unreviewed: the turn stops after its step, but a running
-    // script, or the step's later calls, would otherwise go on trying variants until one is allowed. Not counted.
-    const settle = (record: ReviewRecord) => {
-      records.set(toolCallId, record)
-      // Unsure goes to a person only in a chat; an allow goes to one on the reviewer+person route.
-      const awaitingPerson = opts.surface === 'chat' && asksPerson(record, tool.review.route)
-      turnCalls.push(earlierCallOfRecord(toolName, input, record, { awaitingPerson, inScript: nested, afterMessage: opts.earlier?.afterMessage ?? 0 }))
-      return record
-    }
-    if (breaker.tripped) {
-      return settle({ outcome: 'deny', reason: BREAKER_TRIPPED_REASON, code: 'breaker-tripped', exposed: exposureFor(messages).exposed, at: new Date().toISOString() })
-    }
-    if (nested && opts.budgetSpent?.()) {
-      return settle({ outcome: 'deny', reason: BUDGET_SPENT_REASON, code: 'budget', exposed: exposureFor(messages).exposed, at: new Date().toISOString() })
+      kind: tool.review.kind,
+      ...(change ? { change } : {}),
+      ...(tool.ownServer ? { ownServer: true } : {})
     }
     const earlierCalls = [...(opts.earlier?.calls ?? []), ...turnCalls]
     const reviewed = await opts.review(call, exposureFor(messages), earlierCalls)
@@ -159,7 +193,7 @@ export const createReviewGate = (opts: {
     // (ReviewRecord.personAgain). Only in a chat, the one place a card can be left undecided.
     const again = opts.surface === 'chat' && reviewed.outcome === 'allow' &&
       earlierCalls.some(earlier => earlier.decision === 'undecided-by-person' && earlier.toolName === toolName && isDeepStrictEqual(earlier.input, input))
-    const record = settle(again ? { ...reviewed, personAgain: true } : reviewed)
+    const record = settle(again ? { ...reviewed, personAgain: true } : reviewed, change)
     // A failed review is no judgment at all: it neither counts as a denial nor ends a run of them. An unsure counts
     // as a denial where it denies (a task run): variants retried there are refused all the same.
     if (record.code !== 'review-failed') breaker.count(record, opts.surface === 'task')
@@ -174,7 +208,12 @@ export const createReviewGate = (opts: {
     const tool = toolOf(toolName)
     // A function-form needsApproval is not resolved here: any one set counts as asking, which fails safe (a card).
     // None of this service's tools has one; resolving it would need the SDK's own tool context.
-    if (!tool?.review) return tool?.needsApproval ? { type: 'user-approval' } : { type: 'not-applicable' }
+    if (!tool?.review) {
+      if (!tool?.needsApproval) return { type: 'not-applicable' }
+      // Put to a person unreviewed: the card shows what it would change.
+      await previewOf(toolCallId, tool, input)
+      return { type: 'user-approval' }
+    }
     const record = await review(toolCallId, toolName, tool as GateTool & { review: NonNullable<GateTool['review']> }, input, messages, false)
     return statusOf(record, tool.review.route, opts.surface)
   }
@@ -191,6 +230,7 @@ export const createReviewGate = (opts: {
       if (isScanned(toolName, toolOf(toolName)?.annotations)) nestedScanned.add(toolName)
     },
     recordOf: (toolCallId) => records.get(toolCallId),
+    changeOf: (toolCallId) => changes.get(toolCallId),
     get tripped () { return breaker.tripped }
   }
 }

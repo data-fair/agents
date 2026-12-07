@@ -7,6 +7,7 @@ import assert from 'node:assert/strict'
 import type { ModelMessage } from 'ai'
 import { createReviewGate, type GateTool } from '../../../api/src/approval-review/gate.ts'
 import { BREAKER_TRIPPED_REASON, BUDGET_SPENT_REASON, exposureOf, intentFromConversation, reviewMessage, reviewerDenialText, reviewUnavailableText, type EarlierCall, type Exposure, type ProposedCall, type ReviewRecord } from '../../../api/src/approval-review/operations.ts'
+import type { ReviewChange } from '../../../api/src/approval-review/change.ts'
 import { TOOL_NO_LONGER_AVAILABLE } from '../../../api/src/conversations/approved-calls.ts'
 import { recapMessage } from '../../../api/src/conversations/compaction-prompt.ts'
 
@@ -326,6 +327,113 @@ test.describe('review gate (unit)', () => {
     const { gate } = gateWith({ tools: { list_road_closures: { annotations: { readOnlyHint: true } } } })
     await assert.rejects(gate.reviewNested('n1', 'list_road_closures', {}))
     await assert.rejects(gate.reviewNested('n2', 'missing', {}))
+  })
+})
+
+test.describe('The gate previews a gated call\'s change', () => {
+  const change: ReviewChange = {
+    target: { title: 'Note' },
+    summary: { fields: { changed: 1, added: 0, removed: 0 }, lines: { added: 0, removed: 0, unchanged: 0 }, noChange: false },
+    changes: [{ path: '/note', kind: 'value', before: 'a', after: 'b' }],
+    cut: false,
+    at: '2026-12-07T00:00:00.000Z'
+  }
+  const unavailable: ReviewChange = { unavailable: true, at: '2026-12-07T00:00:00.000Z' }
+  const previewing = (tool: GateTool, answer: () => Promise<ReviewChange> = async () => change) => {
+    const inputs: unknown[] = []
+    return { inputs, tool: { ...tool, ownServer: true, preview: async (input: unknown) => { inputs.push(input); return await answer() } } as GateTool }
+  }
+
+  test('a reviewed tool with a preview: the review receives the change and changeOf returns it', async () => {
+    const { tool, inputs } = previewing(reviewed('reviewer'))
+    const { gate, fake } = gateWith({ tools: { set_note: tool } })
+    assert.deepEqual(await decide(gate, 'set_note', { input: { note: 'b' } }), { type: 'approved', reason: 'r' })
+    assert.deepEqual(inputs, [{ note: 'b' }])
+    assert.deepEqual(fake.calls[0].call.change, change)
+    assert.equal(fake.calls[0].call.ownServer, true)
+    assert.deepEqual(gate.changeOf('c1'), change)
+    // Consulted again (a second toolApproval of the same call): the server is not asked again.
+    await decide(gate, 'set_note', { input: { note: 'b' } })
+    assert.equal(inputs.length, 1)
+    assert.equal(gate.changeOf('other'), undefined)
+  })
+
+  test('a person-only tool with a preview: changeOf returns it, no review ran', async () => {
+    const { tool, inputs } = previewing({ needsApproval: true, server: 'dev' })
+    const { gate, fake } = gateWith({ tools: { fill_form: tool } })
+    assert.deepEqual(await decide(gate, 'fill_form', { input: { a: 1 } }), { type: 'user-approval' })
+    assert.deepEqual(inputs, [{ a: 1 }])
+    assert.deepEqual(gate.changeOf('c1'), change)
+    assert.equal(fake.calls.length, 0)
+    // A tool that asks nobody is not previewed.
+    const read = previewing({ annotations: { readOnlyHint: true } })
+    const other = gateWith({ tools: { list_road_closures: read.tool } })
+    assert.deepEqual(await decide(other.gate, 'list_road_closures'), { type: 'not-applicable' })
+    assert.equal(read.inputs.length, 0)
+  })
+
+  test('an unavailable preview: same status as without one, the review still ran', async () => {
+    for (const answer of ['allow', 'deny', 'unsure'] as const) {
+      const without = gateWith({ tools: { set_note: reviewed('reviewer') }, answer: record(answer) })
+      const { tool } = previewing(reviewed('reviewer'), async () => unavailable)
+      const withPreview = gateWith({ tools: { set_note: tool }, answer: record(answer) })
+      assert.deepEqual(await decide(withPreview.gate, 'set_note'), await decide(without.gate, 'set_note'))
+      assert.equal(withPreview.fake.calls.length, 1)
+      assert.deepEqual(withPreview.fake.calls[0].call.change, unavailable)
+      assert.deepEqual(withPreview.gate.changeOf('c1'), unavailable)
+    }
+  })
+
+  test('a preview that rejects is unavailable, not a throw', async () => {
+    const { tool } = previewing(reviewed('reviewer'), async () => { throw new Error('boom') })
+    const { gate, fake } = gateWith({ tools: { set_note: tool } })
+    assert.deepEqual(await decide(gate, 'set_note'), { type: 'approved', reason: 'r' })
+    const got = gate.changeOf('c1')
+    assert.ok(got && 'unavailable' in got && got.unavailable === true, JSON.stringify(got))
+    assert.equal(typeof got.at, 'string')
+    assert.deepEqual(fake.calls[0].call.change, got)
+  })
+
+  test('a nested call gets its preview', async () => {
+    const { tool, inputs } = previewing(reviewed('reviewer'))
+    const { gate, fake } = gateWith({ tools: { set_note: tool } })
+    await gate.reviewNested('s:tool-1', 'set_note', { note: 'b' })
+    assert.deepEqual(inputs, [{ note: 'b' }])
+    assert.deepEqual(fake.calls[0].call.change, change)
+    assert.deepEqual(gate.changeOf('s:tool-1'), change)
+  })
+
+  test('no preview on a replayed approved call, nor once the breaker tripped', async () => {
+    const messages: ModelMessage[] = [{ role: 'user', content: 'delete the note' }, asked('delete_note', 'c1'), approved('c1')]
+    const replay = previewing(reviewed('reviewer+person', 'destructive'))
+    const replayed = gateWith({ tools: { delete_note: replay.tool }, history: messages })
+    assert.deepEqual(await decide(replayed.gate, 'delete_note', { messages }), { type: 'user-approval' })
+    assert.equal(replay.inputs.length, 0)
+    assert.equal(replayed.gate.changeOf('c1'), undefined)
+
+    const { tool, inputs } = previewing(reviewed('reviewer'))
+    const { gate } = gateWith({ tools: { set_note: tool }, answer: record('deny') })
+    for (const id of ['c1', 'c2', 'c3']) await decide(gate, 'set_note', { toolCallId: id })
+    assert.equal(gate.tripped, true)
+    assert.equal(inputs.length, 3)
+    await decide(gate, 'set_note', { toolCallId: 'c4' })
+    await gate.reviewNested('s:tool-1', 'set_note', {})
+    assert.equal(inputs.length, 3)
+    assert.equal(gate.changeOf('c4'), undefined)
+
+    // Nor a nested call once the budget is spent.
+    const budget = previewing(reviewed('reviewer'))
+    const spent = gateWith({ tools: { set_note: budget.tool }, budgetSpent: () => true })
+    await spent.gate.reviewNested('s:tool-1', 'set_note', {})
+    assert.equal(budget.inputs.length, 0)
+  })
+
+  test('the next call of the turn sees the earlier call with its change', async () => {
+    const { tool } = previewing(reviewed('reviewer'))
+    const { gate, fake } = gateWith({ tools: { set_note: tool } })
+    await decide(gate, 'set_note', { toolCallId: 'a', input: { note: 'x' } })
+    await decide(gate, 'set_note', { toolCallId: 'b', input: { note: 'y' } })
+    assert.deepEqual(fake.calls[1].earlierCalls, [{ toolName: 'set_note', input: { note: 'x' }, decision: 'allowed-by-reviewer', afterMessage: 0, change }])
   })
 })
 

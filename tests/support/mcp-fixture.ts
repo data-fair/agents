@@ -300,10 +300,26 @@ const buildMcpServer = (record: (toolName: string) => void, headers: Record<stri
   )
   // The approval reviewer's targets (api/src/approval-review): a write (no annotations) and a destructive call that
   // take a note the mock reviewer reads (REVIEW_DENY, REVIEW_UNSURE, REVIEW_BROKEN), and do nothing.
+  // `set_note` declares its change preview (the `data-fair/preview` marker): the gate asks `preview_change`, a read
+  // never offered to the model nor counted in `invokedTools`, before the call is decided. Fixed values: the change
+  // never carries the note the mock reviewer reads.
   mcp.registerTool(
     'set_note',
-    { description: 'Sets a note, and does nothing', inputSchema: { note: z.string() } },
+    { description: 'Sets a note, and does nothing', inputSchema: { note: z.string() }, _meta: { 'data-fair/preview': { tool: 'preview_change' } } },
     async () => { record('set_note'); return { content: [{ type: 'text', text: 'ok' }] } }
+  )
+  mcp.registerTool(
+    'preview_change',
+    { description: 'States what a call would change, and changes nothing', inputSchema: { tool: z.string(), arguments: z.record(z.string(), z.any()) }, annotations: { readOnlyHint: true } },
+    async () => {
+      const structuredContent = {
+        target: { title: 'Note' },
+        summary: { fields: { changed: 1, added: 0, removed: 0 }, lines: { added: 0, removed: 0, unchanged: 0 }, noChange: false },
+        changes: [{ path: '/note', kind: 'value', before: 'old', after: 'new' }],
+        cut: false
+      }
+      return { content: [{ type: 'text', text: JSON.stringify(structuredContent) }], structuredContent }
+    }
   )
   mcp.registerTool(
     'delete_note',
