@@ -28,7 +28,7 @@ import { externalToolName, normalizeExternalMcpServers, codeOutputSchemaFor, EXT
 import { MAX_CALLS_PER_RUN } from '../web/operations.ts'
 import type { SkippedServer, McpToolDescriptor, ListedMcpTool } from './client.ts'
 import type { ToolSet } from '../conversations/operations.ts'
-import { boundGuide, type ServerGuide, type GuideSkill } from './guides.ts'
+import { boundGuide, splitByActivation, type ServerGuide, type GuideSkill } from './guides.ts'
 import { MCP_CLIENT_CAPABILITIES, SKILLS_LIST_TIMEOUT_MS, listServerSkills, readServerSkill } from './skills-client.ts'
 
 const debug = Debug('agents:mcp-external')
@@ -77,7 +77,9 @@ const serverId = (url: string) => new URL(url).host
 
 const errorText = (err: any): string => err?.cause?.message ? `${err.message}: ${err.cause.message}` : String(err?.message ?? err)
 
-export const openExternalMcpTools = async (servers: { url: string }[], opts: { publicIps: string[], maxCalls?: number, timeoutMs?: number }) => {
+// `activatedSkills`: the opt-in skills the agent activated, by name; none when absent (./guides.ts, activatedSkills).
+export const openExternalMcpTools = async (servers: { url: string }[], opts: { publicIps: string[], maxCalls?: number, timeoutMs?: number, activatedSkills?: string[] }) => {
+  const activated = opts.activatedSkills ?? []
   const { fetchImpl, closeDispatcher } = publicFetch(opts.publicIps)
   const maxCalls = opts.maxCalls ?? MAX_CALLS_PER_RUN
   const timeoutMs = opts.timeoutMs ?? CONNECT_TIMEOUT_MS
@@ -166,13 +168,13 @@ export const openExternalMcpTools = async (servers: { url: string }[], opts: { p
     guides: servers.flatMap(({ url }): ServerGuide[] => {
       const held = described.get(serverId(url))
       if (!held || !clients.includes(held.client)) return []
-      const guide = boundGuide({ server: serverId(url), ...(held.instructions ? { instructions: held.instructions } : {}), skills: held.skills })
-      return guide.instructions || guide.skills.length ? [guide] : []
+      const guide = boundGuide({ server: serverId(url), ...(held.instructions ? { instructions: held.instructions } : {}), ...splitByActivation(held.skills, activated) })
+      return guide.instructions || guide.skills.length || guide.withheld?.length ? [guide] : []
     }),
     readSkill: async (server: string, uri: string): Promise<string> => {
       const held = described.get(server)
       if (!held || !clients.includes(held.client)) throw new Error(`"${server}" is not one of your tool servers this turn`)
-      return await readServerSkill(held.client, held.skills, uri)
+      return await readServerSkill(held.client, held.skills, uri, activated)
     },
     close: async () => {
       for (const client of clients) await client.close().catch(() => {})

@@ -18,7 +18,7 @@ import { formatMcpToolResult, scriptViewOfMedia } from '@agents/shared/tool-resu
 import { credentialScopes } from '../nhi/operations.ts'
 import { toolDescription } from '@agents/shared/tool-description'
 import { withPublicMessage, type ToolSet } from '../conversations/operations.ts'
-import { boundGuide, visibleSkills, type ServerGuide, type GuideSkill } from './guides.ts'
+import { boundGuide, visibleSkills, splitByActivation, activatedSkillNames, type ServerGuide, type GuideSkill } from './guides.ts'
 import { MCP_CLIENT_CAPABILITIES, listServerSkills, readServerSkill } from './skills-client.ts'
 
 const debug = Debug('agents:mcp-client')
@@ -45,6 +45,8 @@ export interface AutonomousAgentForTools {
   id: string
   nhi?: { clientId: string, siteUrl?: string, issuer?: string }
   mcpServers?: McpServerRef[]
+  /** The opt-in skills it is offered, by name (./guides.ts, activatedSkills); a personal assistant has none. */
+  activatedSkills?: string[]
 }
 
 /** A catalog entry that could not be reached, when the caller asked to skip rather than fail. */
@@ -316,19 +318,21 @@ export const openAutonomousAgentTools = async (
     for (const connection of open) await connection.then(c => c.close()).catch(() => {})
   }
   // What each server says about its tools, in reference order; a skill whose every tool the reference's
-  // toolFilter removed is hidden, as the agent could not follow it (./guides.ts, visibleSkills).
+  // toolFilter removed is hidden, as the agent could not follow it (./guides.ts, visibleSkills), and so is an
+  // opt-in skill the agent did not activate (withheld: kept aside only so read_skill refuses it by name).
+  const activated = activatedSkillNames(autonomousAgent)
   const guides: ServerGuide[] = listed.flatMap(entry => {
     if (!entry) return []
     const kept = (name: string) => !entry.ref.toolFilter?.length || entry.ref.toolFilter.includes(name)
-    const guide = boundGuide({ server: entry.server.id, ...(entry.listing.instructions ? { instructions: entry.listing.instructions } : {}), skills: visibleSkills(entry.listing.skills, kept) })
-    return guide.instructions || guide.skills.length ? [guide] : []
+    const guide = boundGuide({ server: entry.server.id, ...(entry.listing.instructions ? { instructions: entry.listing.instructions } : {}), ...splitByActivation(visibleSkills(entry.listing.skills, kept), activated) })
+    return guide.instructions || guide.skills.length || guide.withheld?.length ? [guide] : []
   })
 
   const readSkill = async (serverId: string, uri: string): Promise<string> => {
     const entry = listed.find(e => e?.server.id === serverId)
     if (!entry) throw new Error(`"${serverId}" is not one of your tool servers this turn`)
     const client = await clientFor(entry.server, entry.listedOn)
-    return await readServerSkill(client, entry.listing.skills, uri)
+    return await readServerSkill(client, entry.listing.skills, uri, activated)
   }
 
   // What its identity was granted, as the session of its home site says: what the agent reads about itself.
@@ -340,6 +344,29 @@ export const openAutonomousAgentTools = async (
   }
 
   return { tools, skippedServers, filteredOut, needsFiles, guides, readSkill, close, ...(identity ? { identity } : {}) }
+}
+
+/** A skill one of an agent's servers lists, as an admin chooses the opt-in ones (the skills route). */
+export interface SkillDescriptor { server: string, name: string, description: string, activation: 'always' | 'opt-in' }
+
+/** Every skill of a turn's guides, offered or withheld: what its servers list (./guides.ts, splitByActivation). */
+export const skillDescriptorsOf = (guides: ServerGuide[]): SkillDescriptor[] =>
+  guides.flatMap(g => [...g.skills, ...(g.withheld ?? [])].map(s => ({ server: g.server, name: s.name, description: s.description, activation: s.activation ?? 'always' })))
+
+/**
+ * The skills an autonomous agent's catalog servers list, FRESH, as the tool list is (listAutonomousAgentToolDescriptors):
+ * the opt-in ones included, activated or not. A skill whose every tool its toolFilter removed is left out, as the
+ * agent could not follow it. A failing server is skipped and named, not an error: the picker still offers what the
+ * other servers publish, and an activated name of the skipped one shows as unavailable.
+ */
+export const listAutonomousAgentSkillDescriptors = async (
+  autonomousAgent: AutonomousAgentForTools,
+  sites: SiteCredentials,
+  opts?: { builtIn?: GlobalMcpServer }
+): Promise<{ descriptors: SkillDescriptor[], skipped: SkippedServer[] }> => {
+  const { guides, skippedServers, close } = await openAutonomousAgentTools(autonomousAgent, sites, { fresh: true, onServerError: 'skip', ...opts })
+  await close()
+  return { descriptors: skillDescriptorsOf(guides), skipped: skippedServers }
 }
 
 export interface McpToolDescriptor {

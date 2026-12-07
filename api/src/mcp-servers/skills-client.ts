@@ -7,7 +7,7 @@
  */
 import type { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { z } from 'zod'
-import { SKILLS_EXTENSION, skillsFromList, type GuideSkill } from './guides.ts'
+import { SKILLS_EXTENSION, skillsFromList, withheldSkillOf, notActivatedMessage, type GuideSkill } from './guides.ts'
 import log from '@data-fair/lib-node/log.js'
 
 /** Every agents MCP client declares the skills extension (negotiated per SEP-2133). */
@@ -67,7 +67,7 @@ export const resolveSkillUri = (skills: GuideSkill[], uri: string): string => {
  * directory contains the file, else the nearest ancestor directory whose `SKILL.md` `skills/get` finds (skill
  * URIs may carry a prefix, so the name is not the first segment). Fails closed: no skill, or not among its files.
  */
-const confirmUnlistedFile = async (client: Client, listed: GuideSkill[], uri: string): Promise<void> => {
+const confirmUnlistedFile = async (client: Client, listed: GuideSkill[], uri: string): Promise<GuideSkill | undefined> => {
   const owner = listed.find(s => uri.startsWith(s.uri.replace(/SKILL\.md$/, '')))
   const candidates: string[] = owner ? [owner.uri] : []
   if (!owner) {
@@ -82,7 +82,7 @@ const confirmUnlistedFile = async (client: Client, listed: GuideSkill[], uri: st
       continue // no skill there: try the next ancestor
     }
     const attached = Array.isArray(got.skill?.resources) ? got.skill.resources.map((r: any) => r?.uri) : []
-    if (attached.includes(uri)) return
+    if (attached.includes(uri)) return skillsFromList({ skills: [{ uri: skillMd, ...got.skill }] })[0]
     throw new Error(`${uri} is not a file of the skill ${skillMd}`)
   }
   throw new Error(`${uri} belongs to no skill this server serves`)
@@ -92,14 +92,22 @@ const confirmUnlistedFile = async (client: Client, listed: GuideSkill[], uri: st
  * A skill's SKILL.md text, or one of its attached files, over a connection to its server. A URI the server did not list (handed over
  * by its instructions or by another skill) is first confirmed with `skills/get`, so a server that does not
  * serve it answers an error rather than an arbitrary resource being read as a skill.
+ *
+ * An opt-in skill the agent did not activate (`activated`, its names; none by default) is refused, listed or
+ * confirmed: leaving it out of the index alone would still let a full URI read it.
  */
-export const readServerSkill = async (client: Client, listed: GuideSkill[], uri: string): Promise<string> => {
+export const readServerSkill = async (client: Client, listed: GuideSkill[], uri: string, activated: string[] = []): Promise<string> => {
+  const refused = withheldSkillOf(listed, activated, uri)
+  if (refused) throw new Error(notActivatedMessage(refused.name))
   if (!listed.some(s => s.uri === uri || s.resources?.includes(uri))) {
+    let confirmed: GuideSkill | undefined
     if (/\/SKILL\.md$/.test(uri)) {
-      await client.request({ method: 'skills/get', params: { uri } } as any, SkillsGetResult)
+      const got = await client.request({ method: 'skills/get', params: { uri } } as any, SkillsGetResult)
+      confirmed = skillsFromList({ skills: [{ uri, ...got.skill }] })[0]
     } else {
-      await confirmUnlistedFile(client, listed, uri)
+      confirmed = await confirmUnlistedFile(client, listed, uri)
     }
+    if (confirmed?.activation === 'opt-in' && !activated.includes(confirmed.name)) throw new Error(notActivatedMessage(confirmed.name))
   }
   const read = await client.readResource({ uri })
   const text = read.contents.map(c => ('text' in c && typeof c.text === 'string' ? c.text : '')).join('\n').trim()
