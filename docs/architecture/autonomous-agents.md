@@ -470,8 +470,11 @@ person wrote the reason in the chat before confirming.
   target's current state, with the code that would execute it, and changes nothing (`api/src/approval-review/change.ts`,
   `SourcedTool.preview`). The gate calls it once per call id (memoised: a second consult or a replay does not ask the
   server again), before any route: the reviewer's or the person's card of a tool asking by its own `needsApproval`.
-  Never for a person-approved call on replay, nor for a call refused unreviewed (a tripped breaker, a script's call
-  once the budget is spent). It waits at most `PREVIEW_TIMEOUT_MS` (5 s) and any failure — an error, a timeout, a
+  Never for a person-approved call on replay, nor for a reviewed call refused unreviewed (a tripped breaker, a
+  script's call once the budget is spent). A person-only call (no review, its own `needsApproval`) still gets its
+  preview, even once the breaker tripped: a bounded read that cannot change the decision, for the person's card. A
+  person-only call inside a script does not pass through the gate (its wrapper asks the person directly), so it gets
+  none today. It waits at most `PREVIEW_TIMEOUT_MS` (5 s) and any failure — an error, a timeout, a
   malformed answer — is `unavailable`: a failed preview neither blocks nor allows, the status the gate returns never
   depends on it. The reviewer reads the change in its own guarded block (names and values written by people: data);
   the service states its size itself (counts, flags, identifier-only JSON pointers) only when the tool's server is
