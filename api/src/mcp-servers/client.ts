@@ -11,6 +11,7 @@ import memoize from 'memoizee'
 import config from '#config'
 import { fileArgumentsOf, withResourceLinks, resourceLinksOf, hideLinkUris } from '../files/operations.ts'
 import { checkedArgumentsOf } from '../approval-review/operations.ts'
+import { previewToolsOf, makePreview } from '../approval-review/change.ts'
 import { httpError } from '@data-fair/lib-express'
 import Debug from 'debug'
 import { callHeaders, listingKey, scopedListingIdentity, connectionKey, codeOutputSchemaFor, type SiteCredentials, type SiteCredential, type GlobalMcpServer, type McpServerRef } from './operations.ts'
@@ -65,6 +66,8 @@ export interface ListedMcpTool {
   annotations?: unknown
   /** The display name (MCP 2025-06-18), beside the older annotations.title. */
   title?: string
+  /** The tool's own metadata: `data-fair/preview` names the server's tool that previews its call (approval-review/change.ts). */
+  _meta?: unknown
 }
 
 /**
@@ -239,7 +242,10 @@ export const openAutonomousAgentTools = async (
   for (const entry of listed) {
     if (!entry) continue
     const { ref, server } = entry
+    // A tool named by another's preview marker is for the preview function, not for the model.
+    const { previewOf, hidden: previewTools } = previewToolsOf(entry.listing.tools)
     for (const t of entry.listing.tools) {
+      if (previewTools.has(t.name)) continue
       if (ref.toolFilter?.length && !ref.toolFilter.includes(t.name)) {
         filteredOut.push({ name: t.name, server: server.id })
         continue
@@ -308,7 +314,15 @@ export const openAutonomousAgentTools = async (
       const annotations = typeof t.title === 'string' && t.title ? { title: t.title, ...(t.annotations as Record<string, unknown> | undefined) } : t.annotations as Record<string, unknown> | undefined
       // Arguments the server checks before running the call (openapi-mcp's checked labels): facts for the reviewer.
       const checkedArgs = checkedArgumentsOf(schema)
-      tools[t.name] = { tool: mcpTool, codeExecute, codeOutputSchema: codeOutputSchemaFor(t.outputSchema), server: server.id, ...(annotations ? { annotations } : {}), ...(fileArgs.length ? { fileArgs } : {}), ...(Object.keys(checkedArgs).length ? { checkedArgs } : {}) }
+      // What the call would change, asked of the server's preview tool (read-only, never offered to the model).
+      const previewTool = previewOf(t)
+      const preview = previewTool
+        ? makePreview(t.name, previewTool, async (name, args, signal) => {
+          const client = await clientFor(server, siteBound ? home : undefined)
+          return await client.request({ method: 'tools/call', params: { name, arguments: args } }, CallToolResultSchema, { signal }) as { isError?: boolean, structuredContent?: unknown }
+        })
+        : undefined
+      tools[t.name] = { tool: mcpTool, codeExecute, codeOutputSchema: codeOutputSchemaFor(t.outputSchema), server: server.id, ...(annotations ? { annotations } : {}), ...(fileArgs.length ? { fileArgs } : {}), ...(Object.keys(checkedArgs).length ? { checkedArgs } : {}), ...(preview ? { preview } : {}) }
     }
   }
 
