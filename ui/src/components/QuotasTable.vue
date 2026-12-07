@@ -2,8 +2,8 @@
   <div>
     <v-alert
       v-if="credits"
-      type="info"
-      variant="tonal"
+      color="primary"
+      variant="outlined"
       density="compact"
       class="mb-4"
     >
@@ -92,51 +92,51 @@
 
 <i18n lang="yaml">
 fr:
-  profile: Profil d'utilisateur
+  profile: Limite pour
   unlimited: Illimité
   unlimitedValue: illimité
-  monthlyLimit: Limite mensuelle (crédits IA)
-  weekly: Hebdomadaire
-  daily: Journalière
+  monthlyLimit: Par mois
+  weekly: Par semaine
+  daily: Par jour
   globalLimit: "Limite globale du compte : {limit} crédits IA."
   globalUnlimited: "Limite globale du compte : illimitée."
-  globalHint: Les quotas ci-dessous répartissent cette enveloppe entre profils d'utilisateur, ils ne peuvent pas la dépasser.
+  globalHint: Elle s'applique à tous ensemble, en plus des limites individuelles ci-dessous.
   hints:
-    untrusted: Plafond cumulé des utilisateurs anonymes et externes, 0 = pas de plafond
-    autonomousAgent: Par agent, ses conversations et ses tâches planifiées ensemble, quelle que soit la personne qui lui donne des instructions
-  footnote: Limites par utilisateur ou par agent exprimées en crédits IA, 0 = aucun accès. Limite hebdomadaire = mensuelle / 2, limite journalière = mensuelle / 4.
+    untrusted: Partagée par tous, 0 = pas de plafond
+    autonomousAgent: Conversations et tâches planifiées ensemble
+  footnote: En crédits IA, 0 = aucun accès. Les conversations d'une personne avec l'assistant personnel comptent dans sa limite.
   mustBePositive: Doit être positif ou nul
   roles:
-    admin: Administrateurs
-    contrib: Contributeurs
-    user: Utilisateurs simples
-    external: Utilisateurs externes
-    anonymous: Utilisateurs anonymes
-    untrusted: Réserve anonymes + externes
-    autonomousAgent: Agents autonomes
+    admin: Chaque administrateur
+    contrib: Chaque contributeur
+    user: Chaque utilisateur simple
+    external: Chaque utilisateur externe
+    anonymous: Chaque utilisateur anonyme
+    untrusted: Tous les anonymes et externes ensemble
+    autonomousAgent: Chaque agent autonome
 en:
-  profile: User profile
+  profile: Limit for
   unlimited: Unlimited
   unlimitedValue: unlimited
-  monthlyLimit: Monthly limit (AI credits)
-  weekly: Weekly
-  daily: Daily
+  monthlyLimit: Per month
+  weekly: Per week
+  daily: Per day
   globalLimit: "Account global limit: {limit} AI credits."
   globalUnlimited: "Account global limit: unlimited."
-  globalHint: The quotas below split this allowance between user profiles, they cannot exceed it.
+  globalHint: It applies to everyone together, on top of the individual limits below.
   hints:
-    untrusted: Combined cap for anonymous and external users, 0 = no cap
-    autonomousAgent: Per agent, its conversations and planned tasks together, whoever instructs it
-  footnote: Per-user or per-agent limits expressed in AI credits, 0 = no access. Weekly limit = monthly / 2, daily limit = monthly / 4.
+    untrusted: Shared by all, 0 = no cap
+    autonomousAgent: Conversations and planned tasks together
+  footnote: In AI credits, 0 = no access. A person's conversations with the personal assistant count in their limit.
   mustBePositive: Must be positive or zero
   roles:
-    admin: Admins
-    contrib: Contributors
-    user: Simple users
-    external: External users
-    anonymous: Anonymous users
-    untrusted: Anonymous + external pool
-    autonomousAgent: Autonomous agents
+    admin: Each admin
+    contrib: Each contributor
+    user: Each simple user
+    external: Each external user
+    anonymous: Each anonymous user
+    untrusted: All anonymous and external users together
+    autonomousAgent: Each autonomous agent
 </i18n>
 
 <script lang="ts" setup>

@@ -48,9 +48,9 @@ test.describe('Org admin config UI', () => {
     // A per-profile credit quota, shown against the account-wide allowance
     // (unlimited in dev: DEFAULT_CREDITS=-1)
     await expect(page.getByText('Account global limit: unlimited.')).toBeVisible()
-    await page.getByRole('spinbutton', { name: 'Contributors - Monthly limit (AI credits)' }).fill('42')
+    await page.getByRole('spinbutton', { name: 'Each contributor - Per month' }).fill('42')
     // Each autonomous agent's own line: limited by default even where the stored quotas predate it, and editable
-    const agentLimit = page.getByRole('spinbutton', { name: 'Autonomous agents - Monthly limit (AI credits)' })
+    const agentLimit = page.getByRole('spinbutton', { name: 'Each autonomous agent - Per month' })
     await expect(agentLimit).toHaveValue('2500')
     await agentLimit.fill('300')
 
@@ -81,8 +81,8 @@ test.describe('Org admin config UI', () => {
     await expect(page.getByRole('tab', { name: 'Model per use' })).toBeVisible({ timeout: 15000 })
     // The stored ref is matched against the freshly fetched catalog and shown as
     // the autocomplete's selection (a slot, not the input's value).
-    await expect(page.getByRole('spinbutton', { name: 'Contributors - Monthly limit (AI credits)' })).toHaveValue('42')
-    await expect(page.getByRole('spinbutton', { name: 'Autonomous agents - Monthly limit (AI credits)' })).toHaveValue('300')
+    await expect(page.getByRole('spinbutton', { name: 'Each contributor - Per month' })).toHaveValue('42')
+    await expect(page.getByRole('spinbutton', { name: 'Each autonomous agent - Per month' })).toHaveValue('300')
     await openTab(page, 'Model per use')
     await expect(page.getByText('Mock Model (Mock Provider)')).toBeVisible()
     await openTab(page, 'Moderation and conversation review')
@@ -123,8 +123,8 @@ test.describe('Org admin config UI', () => {
   test('a personal account can save its own config', async ({ page, goToWithAuth }) => {
     await goToWithAuth('/agents/user/test_agents_standalone', 'test_agents_standalone')
     await expect(page.getByRole('tab', { name: 'Model per use' })).toBeVisible({ timeout: 15000 })
-    await expect(page.getByRole('cell', { name: 'Admins', exact: true })).toBeVisible()
-    await expect(page.getByRole('cell', { name: 'Contributors', exact: true })).not.toBeVisible()
+    await expect(page.getByRole('cell', { name: 'Each admin', exact: true })).toBeVisible()
+    await expect(page.getByRole('cell', { name: 'Each contributor', exact: true })).not.toBeVisible()
 
     await openTab(page, 'Moderation and conversation review')
     await page.getByText('Review personal assistant conversations').click()
