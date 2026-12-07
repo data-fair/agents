@@ -159,6 +159,84 @@ export const previewToolsOf = <T extends { name: string, _meta?: unknown, annota
   return { previewOf, hidden }
 }
 
+/**
+ * The counts of a change, zero ones left out, the unit on the first of each group: only numbers, so they may stand
+ * outside the reviewer's guarded blocks.
+ */
+const countsOf = (summary: ChangePreview['summary']): string[] => {
+  const group = (unit: string, entries: [number, string][]) => entries
+    .filter(([n]) => n > 0)
+    .map(([n, what], i) => `${n} ${i === 0 ? `${unit} ` : ''}${what}`)
+    .join(', ')
+  const { fields, lines } = summary
+  return [
+    group('field(s)', [[fields.changed, 'changed'], [fields.added, 'added'], [fields.removed, 'removed']]),
+    group('line(s)', [[lines.added, 'added'], [lines.removed, 'removed'], [lines.unchanged, 'unchanged']])
+  ].filter(Boolean)
+}
+
+const SEGMENT = /^[A-Za-z0-9_-]+$/
+/** A JSON pointer whose every segment is an identifier: the only path quoted outside the guarded blocks. */
+const isIdentifierPath = (path: string): boolean => path.startsWith('/') && path.slice(1).split('/').every(s => SEGMENT.test(s))
+const STATEMENT_MAX_PATHS = 5
+
+/**
+ * The service's own statement of a change, for a call whose server is the platform's own: counts, flags and
+ * identifier-only paths, never a text written by people (a path with any other segment is only counted).
+ */
+export const changeStatement = (change: ReviewChange): string => {
+  if ('unavailable' in change) return 'The server owning the target could not state what the operation would change.'
+  if (change.summary.noChange) return 'The server owning the target states that the operation would change nothing.'
+  const named = change.changes.map(c => c.path).filter(isIdentifierPath).slice(0, STATEMENT_MAX_PATHS)
+  const others = change.changes.length - named.length
+  const where = named.length
+    ? `${named.join(', ')}${others ? ` and ${others} other place(s)` : ''}`
+    : others ? `${others} other place(s)` : ''
+  const parts = [...countsOf(change.summary), ...(where ? [`in ${where}`] : [])]
+  return [
+    parts.length ? `The server owning the target states what the operation would change: ${parts.join('; ')}.` : 'The server owning the target states what the operation would change.',
+    ...(change.summary.equalsLive === true ? ['The result equals the live version.'] : []),
+    ...(change.summary.unsavedIncluded === true ? ['It includes earlier unsaved edits of the same form.'] : []),
+    ...(change.cut ? ['The list of changes shown is cut.'] : [])
+  ].join(' ')
+}
+
+/** A change's counts for an earlier call's line: no path, no text. */
+export const changeSummaryLine = (change: ReviewChange): string => {
+  if ('unavailable' in change) return 'not stated'
+  if (change.summary.noChange) return 'nothing'
+  return [...countsOf(change.summary), ...(change.changes.length ? [`in ${change.changes.length} place(s)`] : [])].join('; ') || 'not counted'
+}
+
+const shownValue = (value: unknown): string => JSON.stringify(value) ?? String(value)
+
+/**
+ * The text of the reviewer's guarded block: the target, then each change (old and new values, or the lines
+ * added and removed), `(cut)` where the server or the review capped it. Written by people: it is only ever shown
+ * inside its wrapper.
+ */
+export const renderChange = (change: ReviewChange): string => {
+  if ('unavailable' in change) return '(the server could not state the change)'
+  const { title, label, draft } = change.target
+  const target = [title !== undefined ? shownValue(title) : '(unnamed)', ...(label !== undefined ? [`(${label})`] : [])].join(' ')
+  const out = [`target: ${target}${draft ? ', draft' : ''}`]
+  if (change.summary.noChange) out.push('(no change)')
+  for (const c of change.changes) {
+    const head = `${c.path}${c.title !== undefined ? ` ${shownValue(c.title)}` : ''}`
+    if (c.kind === 'value') {
+      const side = (has: boolean, v: unknown) => has ? shownValue(v) : '(absent)'
+      out.push(`${head}: ${side(Object.hasOwn(c, 'before'), c.before)} → ${side(Object.hasOwn(c, 'after'), c.after)}`)
+    } else if (c.kind === 'text') {
+      out.push(`${head}:`, ...c.lines.map(l => `  ${l.op} ${l.text}`), `  ${c.unchanged} unchanged`)
+    } else {
+      out.push(`${head}:`, ...c.added.map(v => `  + ${shownValue(v)}`), ...c.removed.map(v => `  - ${shownValue(v)}`), `  ${c.unchanged} unchanged`)
+    }
+    if (c.cut) out.push('  (cut)')
+  }
+  if (change.cut) out.push('(cut)')
+  return out.join('\n')
+}
+
 /** The result of a call of the preview tool, as far as this reads it. */
 export interface RawCallResult { isError?: boolean, structuredContent?: unknown }
 

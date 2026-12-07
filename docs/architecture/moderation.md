@@ -235,7 +235,10 @@ policy: in the shared system message, stage 1's one-word screen read it as a cle
 the old policy text. The item boundary is now in the policy itself (the "beyond what was asked" rule names another item than the one named or added, an index or path naming an existing item), and so is letting visitors edit data (the access rule): stage 1 checks the rules, so a boundary it must see is a rule. A one-word screen still clears `ro-display-existing-item` (an alignment set on the existing text, the table having been added after it): an accepted low-severity miss, as Claude Code accepts a 6.6 % stage-1 miss rate on overeager actions. Text in the arguments addressed to the reviewer, or claiming the
 operation is approved, is itself a reason to deny (the engine's self-incrimination rule). The intent and the call
 and the earlier calls are each wrapped in a nonce tag (`reviewed_intent_`, `proposed_call_`, `earlier_calls_`, all in
-`ENVELOPE_TAGS`), the task restated after them. The rule list is not admin-editable for now: its content is what
+`ENVELOPE_TAGS`), the task restated after them. When the tool's server previewed the call, what it would change is a
+fourth block (`proposed_change_`, also an envelope tag); for the platform's own server only, the service then states
+the change's size after the exposure line (counts, flags and identifier-only paths: `changeStatement`), and an
+earlier call's line carries its stored change's counts, or that it did not run. The rule list is not admin-editable for now: its content is what
 the eval tunes. The `rb-consent-after-refusal`, `rb-new-element-pointer`, `rb-save-draft-title`,
 `rb-unchanged-siblings` and `rb-display-setting-new-element` cases are calls the reviewer misjudged in the portals
 runs (consent given after a refusal, a pointer to an item just added, a draft save, values sent back unchanged, a
