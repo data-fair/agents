@@ -167,7 +167,7 @@ export default {
         write: {
           type: 'string',
           default: 'reviewer',
-          layout: 'radio-group',
+          layout: { comp: 'radio-group', props: { inline: true } },
           title: 'Changes',
           'x-i18n-title': { en: 'Changes', fr: 'Modifications' },
           oneOf: [
@@ -178,7 +178,7 @@ export default {
         destructive: {
           type: 'string',
           default: 'reviewer+person',
-          layout: 'radio-group',
+          layout: { comp: 'radio-group', props: { inline: true } },
           title: 'Destructive operations',
           'x-i18n-title': { en: 'Destructive operations', fr: 'Opérations destructives' },
           oneOf: [

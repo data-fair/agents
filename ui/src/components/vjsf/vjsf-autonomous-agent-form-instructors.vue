@@ -6,8 +6,8 @@ import { defineAsyncComponent, defineProps, defineEmits } from 'vue'
 import { emits } from '@koumoul/vjsf/composables/use-vjsf.js'
 
 const localeComps = {
-  en: defineAsyncComponent(() => import('./vjsf-autonomous-agent-form-security-en.vue')),
-  fr: defineAsyncComponent(() => import('./vjsf-autonomous-agent-form-security-fr.vue'))
+  en: defineAsyncComponent(() => import('./vjsf-autonomous-agent-form-instructors-en.vue')),
+  fr: defineAsyncComponent(() => import('./vjsf-autonomous-agent-form-instructors-fr.vue'))
 }
 
 const props = defineProps({

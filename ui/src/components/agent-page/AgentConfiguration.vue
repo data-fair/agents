@@ -132,7 +132,7 @@
         value="mission"
         eager
       >
-        <v-form v-model="tabValid.mission">
+        <v-form v-model="partValid.mission">
           <vjsf-autonomous-agent-form-mission
             :model-value="parts.mission"
             :options="vjsfOptions"
@@ -145,7 +145,7 @@
         value="tools"
         eager
       >
-        <v-form v-model="tabValid.tools">
+        <v-form v-model="partValid.tools">
           <vjsf-autonomous-agent-form-tools
             :model-value="parts.tools"
             :options="vjsfOptions"
@@ -158,45 +158,96 @@
         value="security"
         eager
       >
-        <v-form v-model="tabValid.security">
-          <vjsf-autonomous-agent-form-security
-            :model-value="parts.security"
-            :options="vjsfOptions"
-            :locale="locale"
-            @update:model-value="(data: any) => onPartUpdate('security', data)"
-          />
-        </v-form>
-        <!-- Not part of the agent document: the identity's maximum scopes live on its NHI in simple-directory. -->
-        <template v-if="agent.nhi?.clientId">
+        <!-- In the order a reader needs it: what the agent may do, who may make it act (and so borrows that),
+             then what is checked before it changes anything. Each section titled from the schema. -->
+        <section data-testid="autonomous-agent-security-rights">
+          <h2 class="text-title-large mb-2">
+            {{ t('sections.rights') }}
+          </h2>
+          <v-form v-model="partValid.role">
+            <vjsf-autonomous-agent-form-role
+              :model-value="parts.role"
+              :options="vjsfOptions"
+              :locale="locale"
+              @update:model-value="(data: any) => onPartUpdate('role', data)"
+            />
+          </v-form>
+          <!-- Not part of the agent document: the identity's maximum scopes live on its NHI in simple-directory. -->
+          <template v-if="agent.nhi?.clientId">
+            <v-alert
+              v-if="scopesError"
+              type="error"
+              variant="outlined"
+              class="my-2"
+              data-testid="autonomous-agent-scopes-error"
+              :text="scopesError"
+            />
+            <nhi-scopes-field
+              v-model="scopes"
+              :items="scopeItems"
+              :readonly="scopesElsewhere"
+              class="mt-2"
+            />
+            <v-alert
+              v-if="unreachableHosts"
+              color="primary"
+              variant="outlined"
+              class="mt-4"
+              data-testid="autonomous-agent-unreachable-sites"
+              :text="t('unreachableSites', { sites: unreachableHosts })"
+            />
+          </template>
+        </section>
+        <section
+          class="mt-8"
+          data-testid="autonomous-agent-security-instructors"
+        >
+          <h2 class="text-title-large mb-2">
+            {{ schemaText('instructors', 'title') }}
+          </h2>
+          <!-- What adding someone here means, stated before the list rather than in a tooltip. -->
           <v-alert
-            v-if="scopesError"
-            type="error"
+            type="warning"
             variant="outlined"
-            class="my-2"
-            data-testid="autonomous-agent-scopes-error"
-            :text="scopesError"
+            density="compact"
+            class="mb-2"
+            data-testid="autonomous-agent-instructors-warning"
+            :text="schemaText('instructors', 'description')"
           />
-          <nhi-scopes-field
-            v-model="scopes"
-            :items="scopeItems"
-            :readonly="scopesElsewhere"
-            class="mt-4"
-          />
-          <v-alert
-            v-if="unreachableHosts"
-            color="primary"
-            variant="outlined"
-            class="mt-4"
-            data-testid="autonomous-agent-unreachable-sites"
-            :text="t('unreachableSites', { sites: unreachableHosts })"
-          />
-        </template>
+          <v-form v-model="partValid.instructors">
+            <vjsf-autonomous-agent-form-instructors
+              :model-value="parts.instructors"
+              :options="vjsfOptions"
+              :locale="locale"
+              @update:model-value="(data: any) => onPartUpdate('instructors', data)"
+            />
+          </v-form>
+        </section>
+        <section
+          class="mt-8"
+          data-testid="autonomous-agent-security-approval"
+        >
+          <h2 class="text-title-large mb-2">
+            {{ schemaText('approvalRoutes', 'title') }}
+          </h2>
+          <p class="text-body-2 text-medium-emphasis mb-2">
+            {{ schemaText('approvalRoutes', 'description') }}
+          </p>
+          <v-form v-model="partValid.approval">
+            <vjsf-autonomous-agent-form-approval
+              :model-value="parts.approval"
+              :options="{ ...vjsfOptions, density: 'compact' }"
+              :locale="locale"
+              @update:model-value="(data: any) => onPartUpdate('approval', data)"
+            />
+          </v-form>
+        </section>
       </v-tabs-window-item>
       <v-tabs-window-item
         value="memory"
         eager
       >
-        <v-form v-model="tabValid.memory">
+        <v-form v-model="partValid.memory">
           <vjsf-autonomous-agent-form-memory
             :model-value="parts.memory"
             :options="vjsfOptions"
@@ -233,6 +284,8 @@ en:
     tools: Tools
     security: Security
     memory: Memory
+  sections:
+    rights: What the agent may do
   enrol: Create the identity
   enrolFailed: The identity of this autonomous agent could not be created
   saveFirst: Save or cancel your changes before creating the identity.
@@ -255,6 +308,8 @@ fr:
     tools: Outils
     security: Sécurité
     memory: Mémoire
+  sections:
+    rights: Ce que l'agent peut faire
   enrol: Créer l'identité
   enrolFailed: L'identité de cet agent autonome n'a pas pu être créée
   saveFirst: Enregistrez ou annulez vos modifications avant de créer l'identité.
@@ -279,11 +334,16 @@ import { useLeaveGuard } from '@data-fair/lib-vue/leave-guard.js'
 import { autonomousAgentNhiName, identityPatch } from '@agents/shared/autonomous-agent-identity'
 import missionSlice from '../../../../api/doc/autonomous-agents/autonomous-agent-form-mission/schema.js'
 import toolsSlice from '../../../../api/doc/autonomous-agents/autonomous-agent-form-tools/schema.js'
-import securitySlice from '../../../../api/doc/autonomous-agents/autonomous-agent-form-security/schema.js'
+import roleSlice from '../../../../api/doc/autonomous-agents/autonomous-agent-form-role/schema.js'
+import instructorsSlice from '../../../../api/doc/autonomous-agents/autonomous-agent-form-instructors/schema.js'
+import approvalSlice from '../../../../api/doc/autonomous-agents/autonomous-agent-form-approval/schema.js'
+import autonomousAgentSchema from '../../../../api/types/autonomous-agent/schema.js'
 import memorySlice from '../../../../api/doc/autonomous-agents/autonomous-agent-form-memory/schema.js'
 import VjsfAutonomousAgentFormMission from '~/components/vjsf/vjsf-autonomous-agent-form-mission.vue'
 import VjsfAutonomousAgentFormTools from '~/components/vjsf/vjsf-autonomous-agent-form-tools.vue'
-import VjsfAutonomousAgentFormSecurity from '~/components/vjsf/vjsf-autonomous-agent-form-security.vue'
+import VjsfAutonomousAgentFormRole from '~/components/vjsf/vjsf-autonomous-agent-form-role.vue'
+import VjsfAutonomousAgentFormInstructors from '~/components/vjsf/vjsf-autonomous-agent-form-instructors.vue'
+import VjsfAutonomousAgentFormApproval from '~/components/vjsf/vjsf-autonomous-agent-form-approval.vue'
 import VjsfAutonomousAgentFormMemory from '~/components/vjsf/vjsf-autonomous-agent-form-memory.vue'
 import AgentMemoryPanel from '~/components/AgentMemoryPanel.vue'
 import AgentAvatarField from '~/components/agent-page/AgentAvatarField.vue'
@@ -311,19 +371,35 @@ const { t, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()
 
-// ---- one draft, edited through one vjsf form per tab ----
+// ---- one draft, edited through one vjsf form per slice ----
 
-// Each tab edits a slice of the agent schema (api/doc/autonomous-agents/autonomous-agent-form-part.js): the
-// fields of a tab are read from its slice, so they cannot drift.
-type TabKey = 'mission' | 'tools' | 'security' | 'memory'
-const TAB_FIELDS: Record<TabKey, string[]> = {
+// Each slice is a part of the agent schema (api/doc/autonomous-agents/autonomous-agent-form-part.js): the
+// fields of a form are read from its slice, so they cannot drift. A tab shows one slice, or several in sections.
+type PartKey = 'mission' | 'tools' | 'role' | 'instructors' | 'approval' | 'memory'
+const PART_FIELDS: Record<PartKey, string[]> = {
   mission: Object.keys(missionSlice.properties),
   tools: Object.keys(toolsSlice.properties),
-  security: Object.keys(securitySlice.properties),
+  role: Object.keys(roleSlice.properties),
+  instructors: Object.keys(instructorsSlice.properties),
+  approval: Object.keys(approvalSlice.properties),
   memory: Object.keys(memorySlice.properties)
 }
-const tabKeys = Object.keys(TAB_FIELDS) as TabKey[]
-const slicedFields = tabKeys.flatMap(key => TAB_FIELDS[key])
+const partKeys = Object.keys(PART_FIELDS) as PartKey[]
+const slicedFields = partKeys.flatMap(key => PART_FIELDS[key])
+type TabKey = 'mission' | 'tools' | 'security' | 'memory'
+const TAB_PARTS: Record<TabKey, PartKey[]> = {
+  mission: ['mission'],
+  tools: ['tools'],
+  security: ['role', 'instructors', 'approval'],
+  memory: ['memory']
+}
+const tabKeys = Object.keys(TAB_PARTS) as TabKey[]
+
+/** A section's title or introduction, from the agent schema in the page's language: its slice leaves them out. */
+const schemaText = (key: 'instructors' | 'approvalRoutes', annotation: 'title' | 'description'): string => {
+  const property = (autonomousAgentSchema.properties as Record<string, any>)[key]
+  return property[`x-i18n-${annotation}`]?.[locale.value] ?? property[annotation]
+}
 
 // The projection lives in a tested function, not inline: the write route treats its body as the whole
 // writable document, so a property forgotten here would be silently wiped — and for nhi that un-enrols the
@@ -369,27 +445,28 @@ const pick = (source: Record<string, any>, keys: string[]) =>
   Object.fromEntries(keys.filter(key => source[key] !== undefined).map(key => [key, source[key]]))
 const sameContent = (a: any, b: any) => JSON.stringify(canonical(a)) === JSON.stringify(canonical(b))
 
-const parts = shallowRef<Record<TabKey, Record<string, any>>>({ mission: {}, tools: {}, security: {}, memory: {} })
+const parts = shallowRef<Record<PartKey, Record<string, any>>>({ mission: {}, tools: {}, role: {}, instructors: {}, approval: {}, memory: {} })
 let composed: Record<string, any> | null = null
 watch(draft, (value) => {
   if (toRaw(value) === composed) return
-  parts.value = Object.fromEntries(tabKeys.map(key => {
-    const part = pick(value, TAB_FIELDS[key])
+  parts.value = Object.fromEntries(partKeys.map(key => {
+    const part = pick(value, PART_FIELDS[key])
     return [key, sameContent(part, parts.value[key]) ? parts.value[key] : part]
-  })) as Record<TabKey, Record<string, any>>
+  })) as Record<PartKey, Record<string, any>>
 }, { immediate: true })
 
-const onPartUpdate = (tab: TabKey, data: Record<string, any>) => {
-  parts.value = { ...parts.value, [tab]: data }
+const onPartUpdate = (part: PartKey, data: Record<string, any>) => {
+  parts.value = { ...parts.value, [part]: data }
   // what no tab shows (nhi, enabled) travels unchanged
   const unsliced = Object.fromEntries(Object.entries(draft.value).filter(([key]) => !slicedFields.includes(key)))
-  composed = Object.assign(unsliced, ...tabKeys.map(key => parts.value[key]))
+  composed = Object.assign(unsliced, ...partKeys.map(key => parts.value[key]))
   draft.value = composed!
 }
 
 // v-form reports null until validated: only an explicit false blocks the save
-const tabValid = ref<Record<TabKey, boolean | null>>({ mission: null, tools: null, security: null, memory: null })
-const valid = computed(() => tabKeys.every(key => tabValid.value[key] !== false))
+const partValid = ref<Record<PartKey, boolean | null>>({ mission: null, tools: null, role: null, instructors: null, approval: null, memory: null })
+const valid = computed(() => partKeys.every(key => partValid.value[key] !== false))
+const tabInvalid = (tab: TabKey) => TAB_PARTS[tab].some(key => partValid.value[key] === false)
 
 // The tab lives in the query, apart from the page's own `tab`, so a reload or a shared link keeps it.
 const tab = computed({
@@ -406,7 +483,7 @@ const tabs = computed(() => tabKeys.map(key => ({
   key,
   icon: TAB_ICONS[key],
   title: t(`tabs.${key}`),
-  color: tabValid.value[key] === false ? 'error' : undefined
+  color: tabInvalid(key) ? 'error' : undefined
 })))
 
 // ---- vjsf ----

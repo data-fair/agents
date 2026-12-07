@@ -652,6 +652,12 @@ test.describe('Autonomous agent page', () => {
     await page.getByTestId('autonomous-agent-config-tab-security').click()
     await expect(page).toHaveURL(/config=security/)
     await expect(page).toHaveURL(/view=configure/)
+    // What the agent may do, who may make it act, then what is checked: each a titled section, in that order.
+    const security = page.locator('[data-testid^="autonomous-agent-security-"]')
+    await expect(security.getByRole('heading', { level: 2 })).toHaveText(['What the agent may do', 'Who may instruct', 'Approval'])
+    await expect(page.getByTestId('autonomous-agent-security-rights').getByRole('combobox', { name: 'Role in the organization' })).toBeVisible()
+    // what adding someone means is said before the list, not in a tooltip
+    await expect(page.getByTestId('autonomous-agent-instructors-warning')).toContainText('borrows this autonomous agent\'s permissions')
     await changesRoute(page, 'Reviewed, then confirmed by a person').check()
     await saveButton(page).click()
     await expect(saveButton(page)).toBeHidden({ timeout: 10000 })
