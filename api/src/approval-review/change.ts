@@ -175,10 +175,21 @@ const countsOf = (summary: ChangePreview['summary']): string[] => {
   ].filter(Boolean)
 }
 
-const SEGMENT = /^[A-Za-z0-9_-]+$/
-/** A JSON pointer whose every segment is an identifier: the only path quoted outside the guarded blocks. */
-const isIdentifierPath = (path: string): boolean => path.startsWith('/') && path.slice(1).split('/').every(s => SEGMENT.test(s))
+const SEGMENT = /^[A-Za-z0-9_-]{1,32}$/
+const PATH_MAX_SEGMENTS = 8
+/**
+ * A short JSON pointer of short identifier segments: the only path quoted outside the guarded blocks. The bounds
+ * keep a sentence from passing as a hyphenated identifier.
+ */
+const isIdentifierPath = (path: string): boolean => {
+  if (!path.startsWith('/')) return false
+  const segments = path.slice(1).split('/')
+  return segments.length <= PATH_MAX_SEGMENTS && segments.every(s => SEGMENT.test(s))
+}
 const STATEMENT_MAX_PATHS = 5
+
+/** A preview that says it changes nothing while listing changes is read by its list. */
+const changesNothing = (change: ChangePreview): boolean => change.summary.noChange && change.changes.length === 0
 
 /**
  * The service's own statement of a change, for a call whose server is the platform's own: counts, flags and
@@ -186,7 +197,7 @@ const STATEMENT_MAX_PATHS = 5
  */
 export const changeStatement = (change: ReviewChange): string => {
   if ('unavailable' in change) return 'The server owning the target could not state what the operation would change.'
-  if (change.summary.noChange) return 'The server owning the target states that the operation would change nothing.'
+  if (changesNothing(change)) return 'The server owning the target states that the operation would change nothing.'
   const named = change.changes.map(c => c.path).filter(isIdentifierPath).slice(0, STATEMENT_MAX_PATHS)
   const others = change.changes.length - named.length
   const where = named.length
@@ -204,11 +215,15 @@ export const changeStatement = (change: ReviewChange): string => {
 /** A change's counts for an earlier call's line: no path, no text. */
 export const changeSummaryLine = (change: ReviewChange): string => {
   if ('unavailable' in change) return 'not stated'
-  if (change.summary.noChange) return 'nothing'
+  if (changesNothing(change)) return 'nothing'
   return [...countsOf(change.summary), ...(change.changes.length ? [`in ${change.changes.length} place(s)`] : [])].join('; ') || 'not counted'
 }
 
 const shownValue = (value: unknown): string => JSON.stringify(value) ?? String(value)
+// eslint-disable-next-line no-control-regex
+const CONTROL = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g
+/** A raw text of the block on one line: a newline in it could forge the block's structure (a target, a "(no change)"). */
+const oneLine = (text: string): string => text.replace(CONTROL, ' ')
 
 /**
  * The text of the reviewer's guarded block: the target, then each change (old and new values, or the lines
@@ -218,16 +233,16 @@ const shownValue = (value: unknown): string => JSON.stringify(value) ?? String(v
 export const renderChange = (change: ReviewChange): string => {
   if ('unavailable' in change) return '(the server could not state the change)'
   const { title, label, draft } = change.target
-  const target = [title !== undefined ? shownValue(title) : '(unnamed)', ...(label !== undefined ? [`(${label})`] : [])].join(' ')
+  const target = [title !== undefined ? shownValue(title) : '(unnamed)', ...(label !== undefined ? [`(${oneLine(label)})`] : [])].join(' ')
   const out = [`target: ${target}${draft ? ', draft' : ''}`]
-  if (change.summary.noChange) out.push('(no change)')
+  if (changesNothing(change)) out.push('(no change)')
   for (const c of change.changes) {
-    const head = `${c.path}${c.title !== undefined ? ` ${shownValue(c.title)}` : ''}`
+    const head = `${oneLine(c.path)}${c.title !== undefined ? ` ${shownValue(c.title)}` : ''}`
     if (c.kind === 'value') {
       const side = (has: boolean, v: unknown) => has ? shownValue(v) : '(absent)'
       out.push(`${head}: ${side(Object.hasOwn(c, 'before'), c.before)} → ${side(Object.hasOwn(c, 'after'), c.after)}`)
     } else if (c.kind === 'text') {
-      out.push(`${head}:`, ...c.lines.map(l => `  ${l.op} ${l.text}`), `  ${c.unchanged} unchanged`)
+      out.push(`${head}:`, ...c.lines.map(l => `  ${l.op} ${oneLine(l.text)}`), `  ${c.unchanged} unchanged`)
     } else {
       out.push(`${head}:`, ...c.added.map(v => `  + ${shownValue(v)}`), ...c.removed.map(v => `  - ${shownValue(v)}`), `  ${c.unchanged} unchanged`)
     }

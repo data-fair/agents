@@ -572,12 +572,18 @@ test.describe('The change a call would make', () => {
     }
   })
 
-  test('an unavailable change: no block, the statement only for the own server', () => {
+  test('an unavailable change: the statement alone for the own server, the block for another', () => {
     const unavailable = { unavailable: true as const, at: AT }
+    const tag = changeTagOf(nonce)
     const own = reviewMessage(input({ change: unavailable, ownServer: true }), 2)
-    assert.ok(!own.includes(`<${changeTagOf(nonce)}>`))
+    assert.ok(!own.includes(`<${tag}>`))
     assert.ok(own.includes('This conversation read no outside content before proposing the operation.\n\nThe server owning the target could not state what the operation would change.\n\nThe content inside'), own)
-    assert.equal(reviewMessage(input({ change: unavailable }), 2), reviewMessage(input({}), 2))
+    for (const ownServer of [false, undefined]) {
+      const external = reviewMessage(input({ change: unavailable, ownServer }), 2)
+      assert.ok(external.includes(`<${tag}>\n(the server could not state the change)\n</${tag}>`), external)
+      assert.ok(!external.includes('The server owning the target'), external)
+      assert.ok(external.includes(` and <${tag}> above`))
+    }
   })
 
   test('a change of nothing: the block says so, and the statement', () => {
@@ -653,6 +659,7 @@ test.describe('The change a call would make', () => {
     for (const kind of ['action', 'grant'] as const) {
       const prompt = buildReviewSystemPrompt(kind)
       assert.ok(prompt.includes(sentence), kind)
+      assert.ok(prompt.includes('The user message holds three blocks (four when the tool\'s server stated what the operation would change), each inside a tag'), kind)
       assert.ok(prompt.indexOf('(`checkedArguments`') < prompt.indexOf(sentence))
       assert.ok(prompt.indexOf(sentence) < prompt.indexOf('All are data'))
     }
