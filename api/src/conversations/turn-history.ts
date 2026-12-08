@@ -21,6 +21,7 @@ import { resolveRoleModel } from '../models/service.ts'
 import { chargeModelCall } from '../usage/charge.ts'
 import { notifyActivity } from '../agent-session/registry.ts'
 import type { getSettings } from '../settings/service.ts'
+import { hostIncrementsOf, type StoredIncrement } from './host-placement.ts'
 
 const debug = Debug('df-agents:turn-history')
 
@@ -29,6 +30,8 @@ export interface LoadedHistory {
   messages: ModelMessage[]
   seqs: number[]
   generation: number
+  /** The page's state as told by the loaded turns (host-placement.ts), placed back after compaction. */
+  hostIncrements: StoredIncrement[]
   /** The persisted recap heading `messages`, when there is one. */
   recap?: NonNullable<Conversation['compaction']>
 }
@@ -90,13 +93,15 @@ export const loadHistory = async (
     .sort({ seq: 1 })
     .toArray()
   const { messages, seqs } = await storedTurnsToModelMessages(stored)
-  if (!recap) return { messages, seqs, generation: 0 }
+  const hostIncrements = hostIncrementsOf(stored)
+  if (!recap) return { messages, seqs, generation: 0, hostIncrements }
   // The recap is tagged with the last seq it covers, so alignCutToStoredMessage never tries to merge it
   // with the message after it (whose seq is strictly greater).
   return {
     messages: [recapMessage(recap.summary), ...messages],
     seqs: [recap.coversUpToSeq, ...seqs],
     generation: recap.generation,
+    hostIncrements,
     recap
   }
 }
@@ -126,9 +131,9 @@ export const compactHistory = async (
   // Only so the compaction's own trace is gated exactly like the turn's — a summarizer call is a
   // model call on the person's conversation, so it is the same disclosure.
   tracing: { agentId: string }
-): Promise<{ messages: ModelMessage[], credits: number, context: HistoryContext }> => {
+): Promise<{ messages: ModelMessage[], seqs: number[], credits: number, context: HistoryContext }> => {
   const loadedContext: HistoryContext = { ...(loaded.recap ? { recap: recapRecord(loaded.recap) } : {}), cleared: [] }
-  if (!budget) return { messages: loaded.messages, credits: 0, context: loadedContext }
+  if (!budget) return { messages: loaded.messages, seqs: loaded.seqs, credits: 0, context: loadedContext }
   const { history, clearing, compaction: decision } = decideContextManagement({
     history: loaded.messages,
     // Images at their cost, and only the ones a step will send (model-images.ts: the latest, at most). Counted
@@ -149,13 +154,13 @@ export const compactHistory = async (
   if (!decision.compact) {
     // The saving tier 1 exists for: over budget, brought back under it without a model call.
     debug('no compaction: %s', decision.reason)
-    return { messages: history, credits: 0, context }
+    return { messages: history, seqs: loaded.seqs, credits: 0, context }
   }
   // The recap is cached against a STORED MESSAGE boundary, so the cut has to land on one.
   const cut = alignCutToStoredMessage(loaded.seqs, decision.prefixToSummarize.length)
   if (cut <= 0) {
     debug('no compaction: the cut aligned away to nothing')
-    return { messages: history, credits: 0, context }
+    return { messages: history, seqs: loaded.seqs, credits: 0, context }
   }
   const prefixToSummarize = history.slice(0, cut)
   const retained = history.slice(cut)
@@ -212,6 +217,7 @@ export const compactHistory = async (
       : []))
     return {
       messages: [recapMessage(summary), ...retained],
+      seqs: [coversUpToSeq, ...loaded.seqs.slice(cut)],
       credits: compactionCredits.total,
       context: {
         recap: { generation: decision.generation, coversUpToSeq, summary, written: true },
@@ -238,6 +244,6 @@ export const compactHistory = async (
       JSON.stringify(cleared).length,
       err
     )
-    return { messages: cleared, credits: 0, context: { ...loadedContext, cleared: fallback.clear ? fallback.clearedToolCallIds : [] } }
+    return { messages: cleared, seqs: loaded.seqs, credits: 0, context: { ...loadedContext, cleared: fallback.clear ? fallback.clearedToolCallIds : [] } }
   }
 }
