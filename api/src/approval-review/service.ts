@@ -97,8 +97,8 @@ export const createTurnReviewer = (ctx: {
 
   return async (call, exposure, earlierCalls) => {
     const input = { intent: ctx.intent, earlierCalls, call, exposure, nonce: newNonce() }
-    // A destructive call, a grant and a call whose arguments were cut always reach stage 2: a stage-1 "no" may
-    // stand as an allow only for a write shown whole (isConfirmationOnly).
+    // A destructive call, a grant, a call whose arguments were cut and one whose change removes something always
+    // reach stage 2: a stage-1 "no" may stand as an allow only for a write shown whole (isConfirmationOnly).
     const confirmationOnly = isConfirmationOnly(call)
     const outcome = await classifyTwoStage<ReviewVerdict>({
       ...(confirmationOnly ? {} : { stage1: (signal: AbortSignal) => reviewStage1(model, input, withTurn(signal)) }),
