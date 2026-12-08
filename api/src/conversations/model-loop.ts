@@ -33,6 +33,7 @@ import type { CodeModeApprovalInterrupt } from '@ai-sdk/code-mode'
 import { resumeDecidedScripts } from './script-resume.ts'
 import { CODE_MODE_TOOL_NAME, CODE_MODE_SERVER_ID, CODE_MODE_ANNOTATIONS, codeModeOfferedTo, directOnlyNames } from '../code-mode/operations.ts'
 import { waitHandover, repairWaitInput, WAIT_ACCEPTED } from '../agent-session/host-events.ts'
+import { HOST_CONTEXT_PART, type HostIncrement } from '../agent-session/host-increments.ts'
 import { enforceQuotas } from '../usage/enforce.ts'
 import { chargeModelCall } from '../usage/charge.ts'
 import { createPartsRecorder, resultSettlement, errorSettlement, type CallSettlement } from './parts-recorder.ts'
@@ -129,9 +130,19 @@ export const runModelLoop = async (ctx: ModelLoopContext): Promise<TurnResult> =
   let stepInstructions: string | undefined
   const identity = usageIdentityFor(autonomousAgent, run)
 
-  const loaded = await target.history({ identity, budget, settings, abortSignal, agentId: autonomousAgent.id })
-  const { credits: compactionCredits, hostContext, context: historyContext } = loaded
   const continuation = ctx.continuation
+  // A second pass tells the page's state as its first pass did: that pass recorded the increment at the
+  // head of the record it continues, and drained the events it told.
+  const firstPassHost = continuation?.parts[0] as { type?: string, data?: HostIncrement } | undefined
+  const loaded = await target.history({
+    identity,
+    budget,
+    settings,
+    abortSignal,
+    agentId: autonomousAgent.id,
+    ...(firstPassHost?.type === HOST_CONTEXT_PART && firstPassHost.data ? { hostIncrement: firstPassHost.data } : {})
+  })
+  const { credits: compactionCredits, hostContext, context: historyContext } = loaded
   // A second pass sees the first as the model produced it, then the note: the same conversion a stored turn's
   // replay uses (data parts, such as the reminder itself, are left out of it by the SDK).
   const history = continuation
@@ -631,6 +642,9 @@ export const runModelLoop = async (ctx: ModelLoopContext): Promise<TurnResult> =
   const { parts, appendText } = recorder
   // A second pass's record continues the first's: what the model said, then what it was told.
   if (continuation) parts.push(...continuation.parts, { type: 'data-outcome-reminder', data: { text: continuation.note } } as MessagePart)
+  // What the page told this turn heads its record, the place every later turn reads it from
+  // (host-placement.ts). A second pass's record already starts with its first pass's.
+  else if (loaded.hostPart) parts.push(loaded.hostPart)
   const live = liveRuns.get(run.id)
   if (live) live.parts = () => parts
 

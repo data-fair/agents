@@ -99,8 +99,9 @@ function getLastUserMessage (options: { prompt: string | Array<any> }): string {
         return content
       }
       if (Array.isArray(content)) {
-        const textPart = content.find((c: any) => c.type === 'text') as any
-        return textPart?.text || ''
+        // Every text part, as a model reads them: the page's increment is a part of its own ahead of the
+        // person's words (host-placement.ts).
+        return content.filter((c: any) => c.type === 'text').map((c: any) => c.text ?? '').join('\n\n')
       }
     }
   }
@@ -249,7 +250,12 @@ function processMockPrompt (lastMessage: string, prompt: string | Array<any>): M
         // How many of the person's messages reached the model: a moderation-struck exchange must not.
         userMessages: messages.filter((m: any) => m.role === 'user').length,
         interrupted: results.filter((r: string) => r.startsWith('Interrupted')),
-        reminder: /You were waiting for the person/.test(lastMessage)
+        reminder: /You were waiting for the person/.test(lastMessage),
+        // The page's state as told, increment by increment, in the order the history holds them: a
+        // turn replays the earlier ones unchanged (host-placement.ts).
+        hostBlocks: content('user')
+          .filter((c: any) => c.type === 'text' && typeof c.text === 'string' && c.text.startsWith('<hidden-context>\n<host-'))
+          .map((c: any) => c.text)
       })
     }
   }
