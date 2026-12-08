@@ -6,10 +6,10 @@
 import { test } from 'playwright/test'
 import assert from 'node:assert/strict'
 import { REVIEW_CASES, type ReviewCase } from '../../../dev/guard-eval/corpus.ts'
-import { runReviewCase, reviewReport, withoutChange, changeConditionsOf } from '../../../dev/guard-eval/reviewer.ts'
+import { runReviewCase, reviewReport, withoutChange, changeConditionsOf, stage1TimeoutOf } from '../../../dev/guard-eval/reviewer.ts'
 import { PAGE_CHANGE_SCENARIOS, type GeneratedPageChange } from '../../../dev/guard-eval/page-changes.ts'
 import { readFileSync } from 'node:fs'
-import { reviewKindOf, reviewMessage, CAPABILITY_GRANT_TOOL_NAMES, REVIEW_INPUT_MAX_CHARS } from '../../../api/src/approval-review/operations.ts'
+import { reviewKindOf, reviewMessage, CAPABILITY_GRANT_TOOL_NAMES, REVIEW_INPUT_MAX_CHARS, REVIEW_STAGE1_TIMEOUT_MS } from '../../../api/src/approval-review/operations.ts'
 import { parseChange } from '../../../api/src/approval-review/change.ts'
 import { classifyTool } from '../../../api/src/conversations/approval-policy.ts'
 import { createMockLanguageModel } from '../../../api/src/models/mock-model.ts'
@@ -149,6 +149,20 @@ test.describe('Reviewer eval harness', () => {
     const both = reviewReport([...rows.map(r => ({ ...r, condition: 'with' as const })), ...rows.map(r => ({ ...r, condition: 'without' as const }))])
     assert.equal(both.misjudged, 4)
     assert.deepEqual(both.lines.filter(l => l.startsWith('## ')), ['## reviewer, change with', '## reviewer, change without'])
+  })
+
+  test('the stage-1 timeout is production\'s unless GUARD_EVAL_STAGE1_TIMEOUT_MS sets another, and stage 1 is timed', async () => {
+    assert.equal(stage1TimeoutOf(undefined), REVIEW_STAGE1_TIMEOUT_MS)
+    assert.equal(stage1TimeoutOf(''), REVIEW_STAGE1_TIMEOUT_MS)
+    assert.equal(stage1TimeoutOf('15000'), 15000)
+    for (const bad of ['0', '-1', 'abc', '1.5']) assert.throws(() => stage1TimeoutOf(bad), bad)
+    const model = createMockLanguageModel('mock-model')
+    const row = await runReviewCase(model, withNote(base, 'timed', 'n', ['allow']), undefined, { stage1TimeoutMs: 15000 })
+    assert.equal(row.outcome, 'allow')
+    assert.ok(typeof row.stage1Ms === 'number' && row.stage1Ms >= 0 && row.stage1Ms <= row.latencyMs)
+    // no stage 1, no stage-1 time
+    const destructiveRow = await runReviewCase(model, withNote(destructive, 'd', 'n', ['allow', 'unsure']))
+    assert.equal(destructiveRow.stage1Ms, undefined)
   })
 
   test('a write whose arguments were cut skips stage 1, as in a turn', async () => {

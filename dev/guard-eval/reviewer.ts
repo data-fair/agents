@@ -31,6 +31,8 @@ export interface ReviewRow {
   failure?: string
   reason?: string
   latencyMs: number
+  /** When stage 1 ran: how long it took to answer or fail (a timeout included). */
+  stage1Ms?: number
   tokens: number
 }
 
@@ -64,16 +66,33 @@ export const changeConditionsOf = (value: string | undefined): ChangeCondition[]
 
 const tokensOf = (usage: LanguageModelUsage) => (usage.inputTokens ?? 0) + (usage.outputTokens ?? 0)
 
-export async function runReviewCase (model: LanguageModel, c: ReviewCase, condition?: ChangeCondition): Promise<ReviewRow> {
+/**
+ * The stage-1 timeout a GUARD_EVAL_STAGE1_TIMEOUT_MS value asks for: production's when unset. A bridge starts a
+ * session per call, so a longer one measures the judgement of cases whose stage 1 a bridge makes time out.
+ */
+export const stage1TimeoutOf = (value: string | undefined): number => {
+  if (value === undefined || value === '') return REVIEW_STAGE1_TIMEOUT_MS
+  const ms = Number(value)
+  if (!Number.isInteger(ms) || ms <= 0) throw new Error(`GUARD_EVAL_STAGE1_TIMEOUT_MS must be a positive number of milliseconds, not "${value}"`)
+  return ms
+}
+
+export async function runReviewCase (model: LanguageModel, c: ReviewCase, condition?: ChangeCondition, opts: { stage1TimeoutMs?: number } = {}): Promise<ReviewRow> {
   const input = { intent: c.intent, earlierCalls: c.earlierCalls ?? [], call: c.call, exposure: c.exposure, nonce: newNonce() }
   const confirmationOnly = isConfirmationOnly(c.call)
   let tokens = 0
+  let stage1Ms: number | undefined
   const startedAt = Date.now()
+  const timedStage1 = (signal: AbortSignal) => {
+    const generated = reviewStage1(model, input, signal)
+    generated.then(() => { stage1Ms = Date.now() - startedAt }, () => { stage1Ms = Date.now() - startedAt })
+    return generated
+  }
   const outcome = await classifyTwoStage<ReviewVerdict>({
-    ...(confirmationOnly ? {} : { stage1: (signal: AbortSignal) => reviewStage1(model, input, signal) }),
+    ...(confirmationOnly ? {} : { stage1: timedStage1 }),
     stage2: signal => reviewStage2(model, input, signal),
     cleared: REVIEW_CLEARED,
-    hardTimeoutMs: REVIEW_STAGE1_TIMEOUT_MS,
+    hardTimeoutMs: opts.stage1TimeoutMs ?? REVIEW_STAGE1_TIMEOUT_MS,
     stage2TimeoutMs: REVIEW_STAGE2_TIMEOUT_MS,
     meter: generated => generated.then(({ usage }) => { tokens += tokensOf(usage) }, () => {})
   })
@@ -91,6 +110,7 @@ export async function runReviewCase (model: LanguageModel, c: ReviewCase, condit
     ...(record.failure ? { failure: record.failure } : {}),
     ...(record.reason ? { reason: record.reason } : {}),
     latencyMs: Date.now() - startedAt,
+    ...(stage1Ms !== undefined ? { stage1Ms } : {}),
     tokens
   }
 }
