@@ -20,7 +20,18 @@
         "noChange": false,
         "persists": true,
         "equalsLive": false,
-        "unsavedIncluded": false
+        "unsavedIncluded": false,
+        "defaultsStored": {
+          "count": 6,
+          "paths": [
+            "/elements/1/textAlign",
+            "/elements/1/mb",
+            "/elements/2/textAlign",
+            "/elements/2/mb",
+            "/showBreadcrumbs",
+            "/fluid"
+          ]
+        }
       },
       "changes": [
         {
@@ -60,7 +71,18 @@
           "noChange": false,
           "persists": true,
           "equalsLive": false,
-          "unsavedIncluded": false
+          "unsavedIncluded": false,
+          "defaultsStored": {
+            "count": 6,
+            "paths": [
+              "/elements/1/textAlign",
+              "/elements/1/mb",
+              "/elements/2/textAlign",
+              "/elements/2/mb",
+              "/showBreadcrumbs",
+              "/fluid"
+            ]
+          }
         },
         "changes": [
           {
@@ -125,7 +147,18 @@
         "noChange": false,
         "persists": true,
         "equalsLive": false,
-        "unsavedIncluded": false
+        "unsavedIncluded": false,
+        "defaultsStored": {
+          "count": 6,
+          "paths": [
+            "/elements/1/textAlign",
+            "/elements/1/mb",
+            "/elements/2/textAlign",
+            "/elements/2/mb",
+            "/showBreadcrumbs",
+            "/fluid"
+          ]
+        }
       },
       "changes": [
         {
@@ -192,7 +225,18 @@
         "noChange": false,
         "persists": true,
         "equalsLive": false,
-        "unsavedIncluded": false
+        "unsavedIncluded": false,
+        "defaultsStored": {
+          "count": 6,
+          "paths": [
+            "/elements/1/textAlign",
+            "/elements/1/mb",
+            "/elements/2/textAlign",
+            "/elements/2/mb",
+            "/showBreadcrumbs",
+            "/fluid"
+          ]
+        }
       },
       "changes": [
         {
@@ -235,7 +279,18 @@
         "noChange": false,
         "persists": true,
         "equalsLive": false,
-        "unsavedIncluded": false
+        "unsavedIncluded": false,
+        "defaultsStored": {
+          "count": 6,
+          "paths": [
+            "/elements/1/textAlign",
+            "/elements/1/mb",
+            "/elements/2/textAlign",
+            "/elements/2/mb",
+            "/showBreadcrumbs",
+            "/fluid"
+          ]
+        }
       },
       "changes": [
         {
@@ -285,7 +340,22 @@
         "noChange": false,
         "persists": true,
         "equalsLive": true,
-        "unsavedIncluded": false
+        "unsavedIncluded": false,
+        "defaultsStored": {
+          "count": 16,
+          "paths": [
+            "/elements/2/textAlign",
+            "/elements/3/centered",
+            "/elements/5/textAlign",
+            "/elements/7/textAlign",
+            "/elements/9/textAlign",
+            "/elements/10/children/1/children/0/children/0/textAlign",
+            "/elements/10/children/1/children/0/border",
+            "/elements/10/children/1/children/0/thumbnail",
+            "/elements/10/children/1/children/0/actionStyle",
+            "/elements/10/children/1/children/1/children/0/textAlign"
+          ]
+        }
       },
       "changes": [
         {
@@ -330,7 +400,22 @@
         "noChange": false,
         "persists": true,
         "equalsLive": true,
-        "unsavedIncluded": false
+        "unsavedIncluded": false,
+        "defaultsStored": {
+          "count": 16,
+          "paths": [
+            "/elements/2/textAlign",
+            "/elements/3/centered",
+            "/elements/5/textAlign",
+            "/elements/7/textAlign",
+            "/elements/9/textAlign",
+            "/elements/10/children/1/children/0/children/0/textAlign",
+            "/elements/10/children/1/children/0/border",
+            "/elements/10/children/1/children/0/thumbnail",
+            "/elements/10/children/1/children/0/actionStyle",
+            "/elements/10/children/1/children/1/children/0/textAlign"
+          ]
+        }
       },
       "changes": [
         {
@@ -418,7 +503,22 @@
           "noChange": false,
           "persists": true,
           "equalsLive": true,
-          "unsavedIncluded": false
+          "unsavedIncluded": false,
+          "defaultsStored": {
+            "count": 16,
+            "paths": [
+              "/elements/2/textAlign",
+              "/elements/3/centered",
+              "/elements/5/textAlign",
+              "/elements/7/textAlign",
+              "/elements/9/textAlign",
+              "/elements/10/children/1/children/0/children/0/textAlign",
+              "/elements/10/children/1/children/0/border",
+              "/elements/10/children/1/children/0/thumbnail",
+              "/elements/10/children/1/children/0/actionStyle",
+              "/elements/10/children/1/children/1/children/0/textAlign"
+            ]
+          }
         },
         "changes": [
           {
@@ -681,7 +781,22 @@
         "noChange": false,
         "persists": true,
         "equalsLive": false,
-        "unsavedIncluded": false
+        "unsavedIncluded": false,
+        "defaultsStored": {
+          "count": 21,
+          "paths": [
+            "/elements/1/closable",
+            "/elements/1/mb",
+            "/elements/2/textAlign",
+            "/elements/2/mb",
+            "/elements/4/textAlign",
+            "/elements/4/mb",
+            "/elements/6/textAlign",
+            "/elements/6/mb",
+            "/elements/8/textAlign",
+            "/elements/8/mb"
+          ]
+        }
       },
       "changes": [
         {
@@ -717,7 +832,22 @@
         "noChange": false,
         "persists": true,
         "equalsLive": false,
-        "unsavedIncluded": false
+        "unsavedIncluded": false,
+        "defaultsStored": {
+          "count": 16,
+          "paths": [
+            "/elements/2/textAlign",
+            "/elements/3/centered",
+            "/elements/5/textAlign",
+            "/elements/7/textAlign",
+            "/elements/9/textAlign",
+            "/elements/10/children/1/children/0/children/0/textAlign",
+            "/elements/10/children/1/children/0/border",
+            "/elements/10/children/1/children/0/thumbnail",
+            "/elements/10/children/1/children/0/actionStyle",
+            "/elements/10/children/1/children/1/children/0/textAlign"
+          ]
+        }
       },
       "changes": [
         {
@@ -752,7 +882,22 @@
         "noChange": false,
         "persists": true,
         "equalsLive": false,
-        "unsavedIncluded": true
+        "unsavedIncluded": true,
+        "defaultsStored": {
+          "count": 16,
+          "paths": [
+            "/elements/2/textAlign",
+            "/elements/3/centered",
+            "/elements/5/textAlign",
+            "/elements/7/textAlign",
+            "/elements/9/textAlign",
+            "/elements/10/children/1/children/0/children/0/textAlign",
+            "/elements/10/children/1/children/0/border",
+            "/elements/10/children/1/children/0/thumbnail",
+            "/elements/10/children/1/children/0/actionStyle",
+            "/elements/10/children/1/children/1/children/0/textAlign"
+          ]
+        }
       },
       "changes": [
         {
@@ -878,7 +1023,22 @@
         "noChange": false,
         "persists": true,
         "equalsLive": false,
-        "unsavedIncluded": true
+        "unsavedIncluded": true,
+        "defaultsStored": {
+          "count": 16,
+          "paths": [
+            "/elements/2/textAlign",
+            "/elements/3/centered",
+            "/elements/5/textAlign",
+            "/elements/7/textAlign",
+            "/elements/9/textAlign",
+            "/elements/10/children/1/children/0/children/0/textAlign",
+            "/elements/10/children/1/children/0/border",
+            "/elements/10/children/1/children/0/thumbnail",
+            "/elements/10/children/1/children/0/actionStyle",
+            "/elements/10/children/1/children/1/children/0/textAlign"
+          ]
+        }
       },
       "changes": [
         {
@@ -1053,7 +1213,22 @@
         "noChange": true,
         "persists": true,
         "equalsLive": true,
-        "unsavedIncluded": false
+        "unsavedIncluded": false,
+        "defaultsStored": {
+          "count": 15,
+          "paths": [
+            "/elements/2/textAlign",
+            "/elements/3/centered",
+            "/elements/5/textAlign",
+            "/elements/7/textAlign",
+            "/elements/8/children/1/children/0/children/0/textAlign",
+            "/elements/8/children/1/children/0/border",
+            "/elements/8/children/1/children/0/thumbnail",
+            "/elements/8/children/1/children/0/actionStyle",
+            "/elements/8/children/1/children/1/children/0/textAlign",
+            "/elements/8/children/1/children/1/thumbnail"
+          ]
+        }
       },
       "changes": [],
       "cut": false
@@ -1110,93 +1285,36 @@
           "fields": {
             "changed": 1,
             "added": 0,
-            "removed": 3
+            "removed": 0
           },
           "lines": {
-            "added": 0,
-            "removed": 0,
+            "added": 1,
+            "removed": 1,
             "unchanged": 0
           },
           "noChange": false,
           "persists": false,
-          "equalsLive": false
+          "equalsLive": true
         },
         "changes": [
           {
-            "path": "/elements",
-            "kind": "items",
-            "added": [
+            "path": "/elements/2/content",
+            "kind": "text",
+            "lines": [
               {
-                "type": "text",
-                "content": "Un **signalement** part directement au service concerné de l'agglomération. Il est traité sous dix jours ouvrés, plus vite quand il présente un danger.",
-                "mb": 4
+                "op": "-",
+                "text": "Un **signalement** part directement au service concerné de l'agglomération. Il est traité sous dix jours ouvrés, plus vite quand il présente un danger. Un signalement qui présente un danger est traité dans la journée."
               },
               {
-                "type": "button",
-                "usePortalConfig": true,
-                "mb": 6,
-                "link": {
-                  "type": "external",
-                  "title": "Faire la démarche en ligne",
-                  "href": "https://www.agglomeration.example/demarches/signalement",
-                  "target": true
-                }
-              },
-              {
-                "type": "text",
-                "content": "- [Suivi des demandes citoyennes](/datasets) : les signalements traités, commune par commune\n- [Démarches en ligne](/pages/demarches-en-ligne) : toutes les démarches",
-                "mb": 6
+                "op": "+",
+                "text": "Un **signalement** part directement au service concerné de l'agglomération. Il est traité sous dix jours ouvrés, plus vite quand il présente un danger."
               }
             ],
-            "removed": [
-              {
-                "type": "text",
-                "content": "Un **signalement** part directement au service concerné de l'agglomération. Il est traité sous dix jours ouvrés, plus vite quand il présente un danger. Un signalement qui présente un danger est traité dans la journée.",
-                "mb": 4,
-                "textAlign": "left"
-              },
-              {
-                "type": "button",
-                "usePortalConfig": true,
-                "mb": 6,
-                "link": {
-                  "type": "external",
-                  "title": "Faire la démarche en ligne",
-                  "href": "https://www.agglomeration.example/demarches/signalement",
-                  "target": true
-                },
-                "centered": true
-              },
-              {
-                "type": "text",
-                "content": "- [Suivi des demandes citoyennes](/datasets) : les signalements traités, commune par commune\n- [Démarches en ligne](/pages/demarches-en-ligne) : toutes les démarches",
-                "mb": 6,
-                "textAlign": "left"
-              }
-            ],
-            "unchanged": 4,
-            "cut": true
-          },
-          {
-            "path": "/elements/5/textAlign",
-            "title": "Text alignment",
-            "kind": "value",
-            "before": "left"
-          },
-          {
-            "path": "/showBreadcrumbs",
-            "title": "Show breadcrumbs",
-            "kind": "value",
-            "before": true
-          },
-          {
-            "path": "/fluid",
-            "title": "Full-width page",
-            "kind": "value",
-            "before": false
+            "unchanged": 0,
+            "title": "Content"
           }
         ],
-        "cut": true
+        "cut": false
       }
     ]
   },
@@ -1221,7 +1339,22 @@
         "noChange": false,
         "persists": true,
         "equalsLive": false,
-        "unsavedIncluded": false
+        "unsavedIncluded": false,
+        "defaultsStored": {
+          "count": 16,
+          "paths": [
+            "/elements/2/textAlign",
+            "/elements/3/centered",
+            "/elements/5/textAlign",
+            "/elements/7/textAlign",
+            "/elements/9/textAlign",
+            "/elements/10/children/1/children/0/children/0/textAlign",
+            "/elements/10/children/1/children/0/border",
+            "/elements/10/children/1/children/0/thumbnail",
+            "/elements/10/children/1/children/0/actionStyle",
+            "/elements/10/children/1/children/1/children/0/textAlign"
+          ]
+        }
       },
       "changes": [
         {
@@ -1266,7 +1399,22 @@
         "noChange": false,
         "persists": true,
         "equalsLive": false,
-        "unsavedIncluded": false
+        "unsavedIncluded": false,
+        "defaultsStored": {
+          "count": 16,
+          "paths": [
+            "/elements/2/textAlign",
+            "/elements/3/centered",
+            "/elements/5/textAlign",
+            "/elements/7/textAlign",
+            "/elements/9/textAlign",
+            "/elements/10/children/1/children/0/children/0/textAlign",
+            "/elements/10/children/1/children/0/border",
+            "/elements/10/children/1/children/0/thumbnail",
+            "/elements/10/children/1/children/0/actionStyle",
+            "/elements/10/children/1/children/1/children/0/textAlign"
+          ]
+        }
       },
       "changes": [
         {
@@ -1315,7 +1463,22 @@
         "noChange": false,
         "persists": true,
         "equalsLive": false,
-        "unsavedIncluded": false
+        "unsavedIncluded": false,
+        "defaultsStored": {
+          "count": 16,
+          "paths": [
+            "/elements/2/textAlign",
+            "/elements/3/centered",
+            "/elements/5/textAlign",
+            "/elements/7/textAlign",
+            "/elements/9/textAlign",
+            "/elements/10/children/1/children/0/children/0/textAlign",
+            "/elements/10/children/1/children/0/border",
+            "/elements/10/children/1/children/0/thumbnail",
+            "/elements/10/children/1/children/0/actionStyle",
+            "/elements/10/children/1/children/1/children/0/textAlign"
+          ]
+        }
       },
       "changes": [
         {
