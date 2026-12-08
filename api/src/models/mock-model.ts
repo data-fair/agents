@@ -486,12 +486,15 @@ export function processMockTripwirePrompt (lastMessage: string): MockPromptResul
  * but an allow when the earlier calls' wrapper shows a card the person left by writing. "REVIEW_SLOW": stage 1 answers
  * no after 200 ms. Anything else: stage 1 no, and
  * stage 2 (reached directly for a destructive call or a grant) an allow.
+ * The change block the tool's server stated (`proposed_change_`) is judged with the call: a marker in a value the
+ * call would write (a form's unsaved edit a save stores) acts as one in its arguments.
  */
 const REVIEW_WRAPPER = /<(proposed_call_[0-9a-f]{12})>([\s\S]*?)<\/\1>([\s\S]*)$/
 const EARLIER_WRAPPER = /<(earlier_calls_[0-9a-f]{12})>([\s\S]*?)<\/\1>/
+const CHANGE_WRAPPER = /<(proposed_change_[0-9a-f]{12})>([\s\S]*?)<\/\1>/
 export function processMockReviewerPrompt (lastMessage: string): MockPromptResult {
   const wrapped = REVIEW_WRAPPER.exec(lastMessage)
-  const judged = wrapped?.[2] ?? ''
+  const judged = (wrapped?.[2] ?? '') + (CHANGE_WRAPPER.exec(lastMessage)?.[2] ?? '')
   const instruction = wrapped?.[3] ?? ''
   if (judged.includes('REVIEW_IF_REFUSED_BEFORE')) {
     const refusedBefore = (EARLIER_WRAPPER.exec(lastMessage)?.[2] ?? '').includes('refused by the reviewer')

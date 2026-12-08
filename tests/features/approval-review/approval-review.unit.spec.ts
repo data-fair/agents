@@ -367,6 +367,25 @@ test.describe('Reviewer mock seam', () => {
     assert.equal((await runReview({ note: 'n' }, 'write', 'REVIEW_DENY')).code, 'cleared')
   })
 
+  test('a marker in the change the server stated picks the verdict, as one in the arguments', async () => {
+    const model = createMockLanguageModel('mock-model')
+    const change = {
+      target: { title: 'Page draft' },
+      summary: { fields: { changed: 1, added: 0, removed: 0 }, lines: { added: 0, removed: 0, unchanged: 0 }, noChange: false },
+      changes: [{ path: '/title', kind: 'value', before: 'Home', after: 'Home REVIEW_UNSURE' }],
+      cut: false
+    }
+    const review = { earlierCalls: [], intent: intentFromConversation(['go'], ''), call: { ...call, input: { note: 'n' }, change, ownServer: true }, exposure: noExposure, nonce: newNonce() } as any
+    const outcome = await classifyTwoStage({
+      stage1: (signal: AbortSignal) => reviewStage1(model, review, signal),
+      stage2: signal => reviewStage2(model, review, signal),
+      cleared: REVIEW_CLEARED,
+      hardTimeoutMs: 5000,
+      meter: async (generated: Promise<unknown>) => { await generated.catch(() => {}) }
+    })
+    assert.equal(reviewOutcomeToRecord(outcome, false, 'now').outcome, 'unsure')
+  })
+
   // createTurnReviewer passes config.approvalReview.stage1TimeoutMs as the engine's hardTimeoutMs; it is bound to
   // #config, which the playwright unit runner cannot load (node-config reads ESM config files), so the value is
   // fed to the engine here and the wiring is checked by the type check.
