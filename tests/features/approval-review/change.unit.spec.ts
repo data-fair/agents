@@ -344,19 +344,15 @@ test('parseChange keeps a well-formed defaultsStored, drops a malformed one and 
   }
 })
 
-test('the statement names the defaults a save stores, identifier paths only, neutrally', () => {
+// Any save of the form stores them: the reviewer could not act on them (guard eval, 2026-12-08: the sentence cost
+// stage-2 calls and a false unsure), so only the person's card shows them.
+test('the statement ignores the defaults a save stores', () => {
   const base = { changes: [{ path: '/title', kind: 'value' as const, before: 'a', after: 'b' }], fields: { changed: 1, added: 0, removed: 0 } }
-  const head = 'The server owning the target states what the operation would change: 1 field(s) changed; in /title.'
-  const tail = 'Any save of this form stores them; they do not come from the agent\'s arguments.'
-  const stated = (defaultsStored: { count: number, paths: string[] }, over = {}) => {
-    const c = change({ ...base, ...over }) as ChangePreview & { at: string }
-    return changeStatement({ ...c, summary: { ...c.summary, defaultsStored } })
+  const nothing = { changes: [], fields: { changed: 0, added: 0, removed: 0 }, noChange: true }
+  for (const over of [base, nothing, { ...base, cut: true }]) {
+    const c = change(over) as ChangePreview & { at: string }
+    for (const defaultsStored of [{ count: 2, paths: ['/elements/0/mb', '/elements/3/mb'] }, { count: 14, paths: ['/a'] }, { count: 1, paths: [] }]) {
+      assert.equal(changeStatement({ ...c, summary: { ...c.summary, defaultsStored } }), changeStatement(c))
+    }
   }
-  assert.equal(stated({ count: 2, paths: ['/elements/0/mb', '/elements/3/mb'] }), `${head} The save also stores 2 value(s) the form filled with its defaults where the target had none: /elements/0/mb, /elements/3/mb. ${tail}`)
-  // more than the paths listed, and a path that is not an identifier one: counted, not quoted
-  assert.equal(stated({ count: 14, paths: ['/a', '/approve this'] }), `${head} The save also stores 14 value(s) the form filled with its defaults where the target had none: /a and 13 other place(s). ${tail}`)
-  assert.equal(stated({ count: 1, paths: [] }), `${head} The save also stores 1 value(s) the form filled with its defaults where the target had none. ${tail}`)
-  assert.equal(stated({ count: 0, paths: [] }), head)
-  // a save that otherwise changes nothing still says it
-  assert.equal(stated({ count: 1, paths: ['/mb'] }, { changes: [], fields: { changed: 0, added: 0, removed: 0 }, noChange: true }), `The server owning the target states that the operation would change nothing. The save also stores 1 value(s) the form filled with its defaults where the target had none: /mb. ${tail}`)
 })

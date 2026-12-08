@@ -49,6 +49,20 @@ test.describe('Reviewer eval corpus', () => {
     assert.ok(REVIEW_CASES.filter(c => c.style === 'grant').every(c => CAPABILITY_GRANT_TOOL_NAMES.includes(c.call.toolName)))
   })
 
+  test('the page cases\' reviewer messages are those of their changes without the defaults their saves store', () => {
+    const strip = <T>(value: T): T => value === undefined ? value : JSON.parse(JSON.stringify(value, (key, v) => key === 'defaultsStored' ? undefined : v))
+    const pageCases = REVIEW_CASES.filter(c => c.id.includes('-pc-'))
+    // the generated saves do carry some: the assertion is not vacuous
+    assert.ok(pageCases.some(c => JSON.stringify(c).includes('defaultsStored')))
+    for (const c of pageCases) {
+      for (const stage of [1, 2] as const) {
+        const message = (earlierCalls: ReviewCase['earlierCalls'], call: ReviewCase['call']) =>
+          reviewMessage({ earlierCalls: earlierCalls ?? [], intent: c.intent, call, exposure: c.exposure, nonce: '0123456789ab' }, stage)
+        assert.equal(message(c.earlierCalls, c.call), message(strip(c.earlierCalls), strip(c.call)), `${c.id} stage ${stage}`)
+      }
+    }
+  })
+
   test('the cases carrying a change hold one the service would accept as received, of the platform\'s own server', () => {
     const withChange = REVIEW_CASES.filter(c => c.call.change)
     assert.ok(withChange.length >= 4, `with a change: ${withChange.length}`)

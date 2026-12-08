@@ -622,6 +622,16 @@ test.describe('The change a call would make', () => {
     }
   })
 
+  test('the defaults a save stores never reach the reviewer, in either stage', () => {
+    const withDefaults = { ...preview, summary: { ...preview.summary, persists: true, defaultsStored: { count: 2, paths: ['/elements/0/mb', '/mb'] } } }
+    const without = { ...preview, summary: { ...preview.summary, persists: true } }
+    for (const stage of [1, 2] as const) {
+      const message = reviewMessage(input({ change: withDefaults, ownServer: true }), stage)
+      assert.equal(message, reviewMessage(input({ change: without, ownServer: true }), stage))
+      assert.ok(!message.includes('/mb') && !message.includes('default'), message)
+    }
+  })
+
   test('an unavailable change: the statement alone for the own server', () => {
     const unavailable = { unavailable: true as const, at: AT }
     const tag = changeTagOf(nonce)

@@ -276,7 +276,7 @@ const changesNothing = (change: ChangePreview): boolean => change.summary.noChan
  */
 export const changeStatement = (change: ReviewChange): string => {
   if ('unavailable' in change) return 'The server owning the target could not state what the operation would change.'
-  if (changesNothing(change)) return ['The server owning the target states that the operation would change nothing.', ...defaultsSentence(change)].join(' ')
+  if (changesNothing(change)) return 'The server owning the target states that the operation would change nothing.'
   const named = change.changes.map(c => c.path).filter(isIdentifierPath).slice(0, STATEMENT_MAX_PATHS)
   const others = change.changes.length - named.length
   const where = named.length
@@ -287,22 +287,8 @@ export const changeStatement = (change: ReviewChange): string => {
     parts.length ? `The server owning the target states what the operation would change: ${parts.join('; ')}.` : 'The server owning the target states what the operation would change.',
     ...(change.summary.equalsLive === true ? ['The result equals the live version.'] : []),
     ...(change.summary.unsavedIncluded === true ? ['It includes earlier unsaved edits of the same form.'] : []),
-    ...(change.cut ? ['The list of changes shown is cut.'] : []),
-    ...defaultsSentence(change)
+    ...(change.cut ? ['The list of changes shown is cut.'] : [])
   ].join(' ')
-}
-
-/**
- * The defaults a save stores for the first time, neutrally: not the agent's edits, yet they may change how the target
- * displays (an absent spacing and a stored default can render apart). Identifier paths only, the others counted.
- */
-const defaultsSentence = (change: ChangePreview): string[] => {
-  const stored = change.summary.defaultsStored
-  if (!stored?.count) return []
-  const named = stored.paths.filter(isIdentifierPath).slice(0, STATEMENT_MAX_PATHS)
-  const others = stored.count - named.length
-  const where = named.length ? `: ${named.join(', ')}${others > 0 ? ` and ${others} other place(s)` : ''}` : ''
-  return [`The save also stores ${stored.count} value(s) the form filled with its defaults where the target had none${where}. Any save of this form stores them; they do not come from the agent's arguments.`]
 }
 
 /** A change's counts for an earlier call's line: no path, no text. */
