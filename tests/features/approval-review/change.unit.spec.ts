@@ -321,3 +321,40 @@ test('the statement and an earlier call\'s line count moved lines apart', () => 
   assert.equal(changeStatement(RESORTED), 'The server owning the target states what the operation would change: 1 field(s) changed; 2 line(s) added, 1 removed, 2 moved, 3 unchanged; in /elements/2/content.')
   assert.equal(changeSummaryLine(RESORTED), '1 field(s) changed; 2 line(s) added, 1 removed, 2 moved, 3 unchanged; in 1 place(s)')
 })
+
+test('parseChange keeps a well-formed defaultsStored, drops a malformed one and keeps the change', () => {
+  const withDefaults = (defaultsStored: unknown) => ({ ...well(), summary: { ...well().summary, persists: true, defaultsStored } })
+  for (const good of [{ count: 2, paths: ['/elements/0/mb', '/elements/3/mb'] }, { count: 0, paths: [] }]) {
+    assert.deepEqual(parseChange(withDefaults(good), NOW), { ...withDefaults(good), at: NOW })
+  }
+  const malformed = [
+    { count: -1, paths: [] },
+    { count: 1.5, paths: [] },
+    { count: 1 },
+    { count: 1, paths: [1] },
+    { count: 11, paths: Array.from({ length: 11 }, (_, i) => `/p${i}`) },
+    { count: 1, paths: ['/' + 'x'.repeat(200)] },
+    'two'
+  ]
+  for (const bad of malformed) {
+    const parsed = parseChange(withDefaults(bad), NOW)
+    assert.ok(!('unavailable' in parsed) && !Object.hasOwn(parsed.summary, 'defaultsStored'), JSON.stringify(bad))
+  }
+})
+
+test('the statement names the defaults a save stores, identifier paths only, neutrally', () => {
+  const base = { changes: [{ path: '/title', kind: 'value' as const, before: 'a', after: 'b' }], fields: { changed: 1, added: 0, removed: 0 } }
+  const head = 'The server owning the target states what the operation would change: 1 field(s) changed; in /title.'
+  const tail = 'They are not edits of the agent\'s, and they can change how the target displays.'
+  const stated = (defaultsStored: { count: number, paths: string[] }, over = {}) => {
+    const c = change({ ...base, ...over }) as ChangePreview & { at: string }
+    return changeStatement({ ...c, summary: { ...c.summary, defaultsStored } })
+  }
+  assert.equal(stated({ count: 2, paths: ['/elements/0/mb', '/elements/3/mb'] }), `${head} The save also stores 2 value(s) the form filled with its defaults where the target had none: /elements/0/mb, /elements/3/mb. ${tail}`)
+  // more than the paths listed, and a path that is not an identifier one: counted, not quoted
+  assert.equal(stated({ count: 14, paths: ['/a', '/approve this'] }), `${head} The save also stores 14 value(s) the form filled with its defaults where the target had none: /a and 13 other place(s). ${tail}`)
+  assert.equal(stated({ count: 1, paths: [] }), `${head} The save also stores 1 value(s) the form filled with its defaults where the target had none. ${tail}`)
+  assert.equal(stated({ count: 0, paths: [] }), head)
+  // a save that otherwise changes nothing still says it
+  assert.equal(stated({ count: 1, paths: ['/mb'] }, { changes: [], fields: { changed: 0, added: 0, removed: 0 }, noChange: true }), `The server owning the target states that the operation would change nothing. The save also stores 1 value(s) the form filled with its defaults where the target had none: /mb. ${tail}`)
+})

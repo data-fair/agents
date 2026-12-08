@@ -3,7 +3,7 @@
  */
 import { test } from 'playwright/test'
 import assert from 'node:assert/strict'
-import { changeRows, changeSource } from '../../../ui/src/utils/change-diff.ts'
+import { changeRows, changeSource, defaultsStoredOf } from '../../../ui/src/utils/change-diff.ts'
 import type { ReviewChange } from '../../../shared/review-change.ts'
 
 const preview = (changes: any[], extra: object = {}): ReviewChange => ({
@@ -77,4 +77,13 @@ test('changeSource: the change of another server is labelled as its description,
   assert.deepEqual(changeSource(preview([], { external: true })), { external: true })
   assert.deepEqual(changeSource(preview([], { external: true }), 'cms-partner'), { external: true, server: 'cms-partner' })
   assert.deepEqual(changeSource({ unavailable: true, external: true, at: '2026-12-07T10:00:00.000Z' }, 'cms-partner'), { external: true, server: 'cms-partner' })
+})
+
+test('defaultsStoredOf: the count and paths of the defaults a save stores, none when absent or zero', () => {
+  assert.equal(defaultsStoredOf(preview([])), undefined)
+  const withDefaults = (defaultsStored: unknown) => preview([], { summary: { fields: { changed: 0, added: 0, removed: 0 }, lines: { added: 0, removed: 0, unchanged: 0 }, noChange: false, persists: true, defaultsStored } })
+  assert.equal(defaultsStoredOf(withDefaults({ count: 0, paths: [] })), undefined)
+  assert.deepEqual(defaultsStoredOf(withDefaults({ count: 3, paths: ['/elements/0/mb', '/elements/2/mb'] })), { count: 3, paths: '/elements/0/mb, /elements/2/mb' })
+  assert.deepEqual(defaultsStoredOf(withDefaults({ count: 1, paths: [] })), { count: 1, paths: '' })
+  assert.equal(defaultsStoredOf({ unavailable: true, at: '2026-12-07T10:00:00.000Z' }), undefined)
 })

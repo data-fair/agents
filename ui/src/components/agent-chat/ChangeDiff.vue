@@ -102,6 +102,13 @@
       >
         {{ t('cut') }}
       </div>
+      <div
+        v-if="defaults"
+        class="text-medium-emphasis"
+        data-testid="change-defaults-stored"
+      >
+        {{ defaults.paths ? t('defaultsStored', { n: defaults.count, paths: defaults.paths }, defaults.count) : t('defaultsStoredUnnamed', { n: defaults.count }, defaults.count) }}
+      </div>
     </template>
     <div class="text-caption text-medium-emphasis mt-1">
       {{ t('computedAt', { at: time }) }}
@@ -130,6 +137,8 @@ fr:
   target: "« {label} »"
   external: "Description fournie par le serveur de cet outil, extérieur à la plateforme : vérifiez les arguments."
   externalNamed: "Description fournie par le serveur {server}, extérieur à la plateforme : vérifiez les arguments."
+  defaultsStored: "L'enregistrement stocke aussi 1 valeur par défaut qui n'était pas encore enregistrée : {paths} | L'enregistrement stocke aussi {n} valeurs par défaut qui n'étaient pas encore enregistrées : {paths}"
+  defaultsStoredUnnamed: "L'enregistrement stocke aussi 1 valeur par défaut qui n'était pas encore enregistrée. | L'enregistrement stocke aussi {n} valeurs par défaut qui n'étaient pas encore enregistrées."
 en:
   unavailable: "What this call changes could not be read."
   draft: "draft"
@@ -150,19 +159,22 @@ en:
   target: "\"{label}\""
   external: "Description given by this tool's server, outside the platform: check the arguments."
   externalNamed: "Description given by the server {server}, outside the platform: check the arguments."
+  defaultsStored: "The save also stores 1 default value not stored before: {paths} | The save also stores {n} default values not stored before: {paths}"
+  defaultsStoredUnnamed: "The save also stores 1 default value not stored before. | The save also stores {n} default values not stored before."
 </i18n>
 
 <script lang="ts" setup>
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { ReviewChange } from '@agents/shared/review-change'
-import { changeRows, changeSource } from '~/utils/change-diff'
+import { changeRows, changeSource, defaultsStoredOf } from '~/utils/change-diff'
 
 const props = defineProps<{ change: ReviewChange, server?: string }>()
 const { t, locale } = useI18n()
 
 const rows = computed(() => changeRows(props.change))
 const source = computed(() => changeSource(props.change, props.server))
+const defaults = computed(() => defaultsStoredOf(props.change))
 const hidden = computed(() => rows.value.hidden)
 // Per changed field, in order: the rows of one path sit together.
 const groups = computed(() => {

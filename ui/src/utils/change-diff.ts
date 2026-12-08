@@ -44,6 +44,13 @@ export const changeRows = (change: ReviewChange, max = 200): { rows: Row[], hidd
   return { rows: all.slice(0, max), hidden: Math.max(0, all.length - max) }
 }
 
+/** The defaults a save stores for the first time, for the card's muted line: none when absent or zero. */
+export const defaultsStoredOf = (change: ReviewChange): { count: number, paths: string } | undefined => {
+  if ('unavailable' in change) return undefined
+  const stored = change.summary.defaultsStored
+  return stored?.count ? { count: stored.count, paths: stored.paths.join(', ') } : undefined
+}
+
 /**
  * Who describes the change, for the card's note: `external` when the tool's server is not the platform's own (its
  * own description of its write, which the reviewer does not rely on), with that server's id when known.

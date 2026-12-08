@@ -18,6 +18,11 @@ export interface ChangePreview {
      * nothing saved). Absent from a server that does not state it: read as storing.
      */
     persists?: boolean
+    /**
+     * A save only: static defaults the form filled where the target had nothing stored, which the save writes for the
+     * first time (data paths, at most 10). Not always visual no-ops: a renderer may treat absent and default apart.
+     */
+    defaultsStored?: { count: number, paths: string[] }
   }
   changes: Change[]
   /** the list or one of its entries was capped */

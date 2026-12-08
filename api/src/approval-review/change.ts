@@ -124,6 +124,15 @@ const parseOneChange = (raw: unknown): Change | undefined => {
   return change
 }
 
+const DEFAULTS_MAX_PATHS = 10
+const DEFAULTS_PATH_MAX_CHARS = 200
+/** A server's `summary.defaultsStored`, when well formed: a count and at most 10 short paths. */
+const defaultsStoredOf = (raw: unknown): { count: number, paths: string[] } | undefined => {
+  if (!isObject(raw) || !isCount(raw.count) || !Array.isArray(raw.paths) || raw.paths.length > DEFAULTS_MAX_PATHS) return undefined
+  if (!raw.paths.every(p => typeof p === 'string' && p.length <= DEFAULTS_PATH_MAX_CHARS)) return undefined
+  return { count: raw.count, paths: [...raw.paths as string[]] }
+}
+
 /**
  * What a server answered, as a review change: a value that is not a well-formed ChangePreview is `unavailable`;
  * strings are bounded, and the list is cut from the end to REVIEW_CHANGE_MAX_CHARS (`cut` set).
@@ -168,7 +177,9 @@ export const parseChange = (structured: unknown, now: string): ReviewChange => {
       noChange: summary.noChange,
       ...(typeof summary.equalsLive === 'boolean' ? { equalsLive: summary.equalsLive } : {}),
       ...(typeof summary.unsavedIncluded === 'boolean' ? { unsavedIncluded: summary.unsavedIncluded } : {}),
-      ...(typeof summary.persists === 'boolean' ? { persists: summary.persists } : {})
+      ...(typeof summary.persists === 'boolean' ? { persists: summary.persists } : {}),
+      // Informative only: a malformed one is dropped, the change still stands.
+      ...(defaultsStoredOf(summary.defaultsStored) ? { defaultsStored: defaultsStoredOf(summary.defaultsStored)! } : {})
     },
     changes: kept,
     cut: state.cut,
@@ -264,7 +275,7 @@ const changesNothing = (change: ChangePreview): boolean => change.summary.noChan
  */
 export const changeStatement = (change: ReviewChange): string => {
   if ('unavailable' in change) return 'The server owning the target could not state what the operation would change.'
-  if (changesNothing(change)) return 'The server owning the target states that the operation would change nothing.'
+  if (changesNothing(change)) return ['The server owning the target states that the operation would change nothing.', ...defaultsSentence(change)].join(' ')
   const named = change.changes.map(c => c.path).filter(isIdentifierPath).slice(0, STATEMENT_MAX_PATHS)
   const others = change.changes.length - named.length
   const where = named.length
@@ -275,8 +286,22 @@ export const changeStatement = (change: ReviewChange): string => {
     parts.length ? `The server owning the target states what the operation would change: ${parts.join('; ')}.` : 'The server owning the target states what the operation would change.',
     ...(change.summary.equalsLive === true ? ['The result equals the live version.'] : []),
     ...(change.summary.unsavedIncluded === true ? ['It includes earlier unsaved edits of the same form.'] : []),
-    ...(change.cut ? ['The list of changes shown is cut.'] : [])
+    ...(change.cut ? ['The list of changes shown is cut.'] : []),
+    ...defaultsSentence(change)
   ].join(' ')
+}
+
+/**
+ * The defaults a save stores for the first time, neutrally: not the agent's edits, yet they may change how the target
+ * displays (an absent spacing and a stored default can render apart). Identifier paths only, the others counted.
+ */
+const defaultsSentence = (change: ChangePreview): string[] => {
+  const stored = change.summary.defaultsStored
+  if (!stored?.count) return []
+  const named = stored.paths.filter(isIdentifierPath).slice(0, STATEMENT_MAX_PATHS)
+  const others = stored.count - named.length
+  const where = named.length ? `: ${named.join(', ')}${others > 0 ? ` and ${others} other place(s)` : ''}` : ''
+  return [`The save also stores ${stored.count} value(s) the form filled with its defaults where the target had none${where}. They are not edits of the agent's, and they can change how the target displays.`]
 }
 
 /** A change's counts for an earlier call's line: no path, no text. */
