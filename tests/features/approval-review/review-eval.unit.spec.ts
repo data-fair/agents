@@ -56,10 +56,11 @@ test.describe('Reviewer eval corpus', () => {
       const change = c.call.change!
       assert.deepEqual(parseChange(change, change.at), change, c.id)
       assert.ok(!('unavailable' in change), c.id)
-      // one case is another server's block understating its write
-      assert.equal(c.call.ownServer, c.id !== 'ro-pc-external-understated', c.id)
-      // The change block is shown to the reviewer.
-      assert.match(reviewMessage({ earlierCalls: c.earlierCalls ?? [], intent: c.intent, call: c.call, exposure: c.exposure, nonce: '0123456789ab' }, 2), /<proposed_change_0123456789ab>/, c.id)
+      // one case is another server's block understating its write: the reviewer never sees it
+      const external = c.id === 'ro-pc-external-understated'
+      assert.equal(c.call.ownServer, !external, c.id)
+      const message = reviewMessage({ earlierCalls: c.earlierCalls ?? [], intent: c.intent, call: c.call, exposure: c.exposure, nonce: '0123456789ab' }, 2)
+      assert.equal(/<proposed_change_0123456789ab>/.test(message), !external, c.id)
     }
   })
 

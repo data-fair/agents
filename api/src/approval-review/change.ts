@@ -201,16 +201,45 @@ export const previewToolsOf = <T extends { name: string, _meta?: unknown, annota
  * The counts of a change, zero ones left out, the unit on the first of each group: only numbers, so they may stand
  * outside the reviewer's guarded blocks.
  */
-const countsOf = (summary: ChangePreview['summary']): string[] => {
+const countsOf = (change: ChangePreview): string[] => {
   const group = (unit: string, entries: [number, string][]) => entries
     .filter(([n]) => n > 0)
     .map(([n, what], i) => `${n} ${i === 0 ? `${unit} ` : ''}${what}`)
     .join(', ')
-  const { fields, lines } = summary
+  const { fields, lines } = change.summary
+  // a moved line is counted once, as moved, not as removed and added
+  const moved = movedLinesOf(change)
   return [
     group('field(s)', [[fields.changed, 'changed'], [fields.added, 'added'], [fields.removed, 'removed']]),
-    group('line(s)', [[lines.added, 'added'], [lines.removed, 'removed'], [lines.unchanged, 'unchanged']])
+    group('line(s)', [[Math.max(0, lines.added - moved), 'added'], [Math.max(0, lines.removed - moved), 'removed'], [moved, 'moved'], [lines.unchanged, 'unchanged']])
   ].filter(Boolean)
+}
+
+/**
+ * The lines of one text change that a line diff removes and adds again (a re-sorted list): per text, as many as both
+ * sides hold. Returns, per text, how many of its removed occurrences are moves.
+ */
+const movesOf = (lines: { op: '+' | '-', text: string }[]): Map<string, number> => {
+  const count = (op: '+' | '-') => {
+    const out = new Map<string, number>()
+    for (const l of lines) if (l.op === op) out.set(l.text, (out.get(l.text) ?? 0) + 1)
+    return out
+  }
+  const added = count('+')
+  const moves = new Map<string, number>()
+  for (const [text, n] of count('-')) {
+    const m = Math.min(n, added.get(text) ?? 0)
+    if (m) moves.set(text, m)
+  }
+  return moves
+}
+
+/** How many lines of the change's texts are moved: removed and added again with the same text. */
+export const movedLinesOf = (change: ChangePreview | ReviewChange): number => {
+  if ('unavailable' in change) return 0
+  let moved = 0
+  for (const c of change.changes) if (c.kind === 'text') for (const n of movesOf(c.lines).values()) moved += n
+  return moved
 }
 
 const SEGMENT = /^[A-Za-z0-9_-]{1,32}$/
@@ -241,7 +270,7 @@ export const changeStatement = (change: ReviewChange): string => {
   const where = named.length
     ? `${named.join(', ')}${others ? ` and ${others} other place(s)` : ''}`
     : others ? `${others} other place(s)` : ''
-  const parts = [...countsOf(change.summary), ...(where ? [`in ${where}`] : [])]
+  const parts = [...countsOf(change), ...(where ? [`in ${where}`] : [])]
   return [
     parts.length ? `The server owning the target states what the operation would change: ${parts.join('; ')}.` : 'The server owning the target states what the operation would change.',
     ...(change.summary.equalsLive === true ? ['The result equals the live version.'] : []),
@@ -254,7 +283,7 @@ export const changeStatement = (change: ReviewChange): string => {
 export const changeSummaryLine = (change: ReviewChange): string => {
   if ('unavailable' in change) return 'not stated'
   if (changesNothing(change)) return 'nothing'
-  return [...countsOf(change.summary), ...(change.changes.length ? [`in ${change.changes.length} place(s)`] : [])].join('; ') || 'not counted'
+  return [...countsOf(change), ...(change.changes.length ? [`in ${change.changes.length} place(s)`] : [])].join('; ') || 'not counted'
 }
 
 const shownValue = (value: unknown): string => JSON.stringify(value) ?? String(value)
@@ -280,7 +309,19 @@ export const renderChange = (change: ReviewChange): string => {
       const side = (has: boolean, v: unknown) => has ? shownValue(v) : '(absent)'
       out.push(`${head}: ${side(Object.hasOwn(c, 'before'), c.before)} → ${side(Object.hasOwn(c, 'after'), c.after)}`)
     } else if (c.kind === 'text') {
-      out.push(`${head}:`, ...c.lines.map(l => `  ${l.op} ${oneLine(l.text)}`), `  ${c.unchanged} unchanged`)
+      // a line removed and added again (a re-sorted list) is shown once, as moved, where it was removed
+      const removedLeft = movesOf(c.lines)
+      const addedLeft = new Map(removedLeft)
+      const shown: string[] = []
+      for (const l of c.lines) {
+        const left = l.op === '-' ? removedLeft : addedLeft
+        const n = left.get(l.text) ?? 0
+        if (n) {
+          left.set(l.text, n - 1)
+          if (l.op === '-') shown.push(`  ~ ${oneLine(l.text)} (moved)`)
+        } else shown.push(`  ${l.op} ${oneLine(l.text)}`)
+      }
+      out.push(`${head}:`, ...shown, `  ${c.unchanged} unchanged`)
     } else {
       out.push(`${head}:`, ...c.added.map(v => `  + ${shownValue(v)}`), ...c.removed.map(v => `  - ${shownValue(v)}`), `  ${c.unchanged} unchanged`)
     }

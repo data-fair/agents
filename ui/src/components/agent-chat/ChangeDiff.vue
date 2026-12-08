@@ -4,6 +4,13 @@
     data-testid="change-diff"
   >
     <div
+      v-if="source.external"
+      class="text-medium-emphasis mb-1"
+      data-testid="change-external"
+    >
+      {{ source.server ? t('externalNamed', { server: source.server }) : t('external') }}
+    </div>
+    <div
       v-if="'unavailable' in change"
       class="text-medium-emphasis"
       data-testid="change-unavailable"
@@ -121,6 +128,8 @@ fr:
   linesAdded: "1 ligne ajoutée | {n} lignes ajoutées"
   linesRemoved: "1 ligne retirée | {n} lignes retirées"
   target: "« {label} »"
+  external: "Description fournie par le serveur de cet outil, extérieur à la plateforme : vérifiez les arguments."
+  externalNamed: "Description fournie par le serveur {server}, extérieur à la plateforme : vérifiez les arguments."
 en:
   unavailable: "What this call changes could not be read."
   draft: "draft"
@@ -139,18 +148,21 @@ en:
   linesAdded: "1 line added | {n} lines added"
   linesRemoved: "1 line removed | {n} lines removed"
   target: "\"{label}\""
+  external: "Description given by this tool's server, outside the platform: check the arguments."
+  externalNamed: "Description given by the server {server}, outside the platform: check the arguments."
 </i18n>
 
 <script lang="ts" setup>
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { ReviewChange } from '@agents/shared/review-change'
-import { changeRows } from '~/utils/change-diff'
+import { changeRows, changeSource } from '~/utils/change-diff'
 
-const props = defineProps<{ change: ReviewChange }>()
+const props = defineProps<{ change: ReviewChange, server?: string }>()
 const { t, locale } = useI18n()
 
 const rows = computed(() => changeRows(props.change))
+const source = computed(() => changeSource(props.change, props.server))
 const hidden = computed(() => rows.value.hidden)
 // Per changed field, in order: the rows of one path sit together.
 const groups = computed(() => {

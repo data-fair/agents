@@ -43,3 +43,10 @@ export const changeRows = (change: ReviewChange, max = 200): { rows: Row[], hidd
   const all = change.changes.flatMap(rowsOf)
   return { rows: all.slice(0, max), hidden: Math.max(0, all.length - max) }
 }
+
+/**
+ * Who describes the change, for the card's note: `external` when the tool's server is not the platform's own (its
+ * own description of its write, which the reviewer does not rely on), with that server's id when known.
+ */
+export const changeSource = (change: ReviewChange, server?: string): { external: false } | { external: true, server?: string } =>
+  change.external ? { external: true, ...(server ? { server } : {}) } : { external: false }

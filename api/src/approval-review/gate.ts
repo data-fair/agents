@@ -154,7 +154,9 @@ export const createReviewGate = (opts: {
       memo = { toolName, input, pending: preview(input).catch((): ReviewChange => ({ unavailable: true, at: new Date().toISOString() })) }
       previews.set(toolCallId, memo)
     }
-    const change = await memo.pending
+    const pending = await memo.pending
+    // another server's change is marked: stored for the person's card as that server's description, never reviewed
+    const change: ReviewChange = tool.ownServer === true ? pending : { ...pending, external: true }
     changes.set(toolCallId, change)
     return change
   }

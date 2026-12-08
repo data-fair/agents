@@ -1,6 +1,6 @@
 import { test } from 'playwright/test'
 import assert from 'node:assert/strict'
-import { parseChange, previewRevisionOf, storedPreviewRevisions, previewToolNameOf, previewToolsOf, makePreview, changeStatement, renderChange, changeSummaryLine, REVIEW_CHANGE_MAX_CHARS, PREVIEW_TIMEOUT_MS, type ChangePreview, type ReviewChange } from '../../../api/src/approval-review/change.ts'
+import { parseChange, previewRevisionOf, storedPreviewRevisions, previewToolNameOf, previewToolsOf, makePreview, changeStatement, renderChange, changeSummaryLine, movedLinesOf, REVIEW_CHANGE_MAX_CHARS, PREVIEW_TIMEOUT_MS, type ChangePreview, type ReviewChange } from '../../../api/src/approval-review/change.ts'
 
 const NOW = '2026-12-07T10:00:00.000Z'
 const well = () => ({
@@ -286,4 +286,38 @@ test('changeSummaryLine gives counts only', () => {
   assert.equal(changeSummaryLine(c), '1 field(s) changed; 1 line(s) added, 6 unchanged; in 1 place(s)')
   assert.equal(changeSummaryLine(change({ noChange: true })), 'nothing')
   assert.equal(changeSummaryLine({ unavailable: true, at: NOW }), 'not stated')
+})
+
+// a list re-sorted inside a text: the moved lines are removed and added again by a line diff
+const RESORTED = change({
+  changes: [{
+    path: '/elements/2/content',
+    kind: 'text',
+    lines: [{ op: '-', text: '- b' }, { op: '-', text: '- c' }, { op: '+', text: '- c' }, { op: '+', text: '- new' }, { op: '+', text: '- b' }, { op: '-', text: '- x' }, { op: '+', text: '- y' }],
+    unchanged: 3
+  }],
+  lines: { added: 4, removed: 3, unchanged: 3 },
+  fields: { changed: 1, added: 0, removed: 0 }
+})
+
+test('renderChange shows a line removed and added again as moved, once', () => {
+  assert.equal(renderChange(RESORTED), [
+    'target: (unnamed)',
+    '/elements/2/content:',
+    '  ~ - b (moved)',
+    '  ~ - c (moved)',
+    '  + - new',
+    '  - - x',
+    '  + - y',
+    '  3 unchanged'
+  ].join('\n'))
+  assert.equal(movedLinesOf(RESORTED), 2)
+  assert.equal(movedLinesOf(change({ changes: [{ path: '/t', kind: 'text', lines: [{ op: '-', text: 'a' }, { op: '+', text: 'b' }], unchanged: 0 }] })), 0)
+  // one removed occurrence pairs with one added occurrence
+  assert.equal(movedLinesOf(change({ changes: [{ path: '/t', kind: 'text', lines: [{ op: '-', text: 'a' }, { op: '-', text: 'a' }, { op: '+', text: 'a' }], unchanged: 0 }] })), 1)
+})
+
+test('the statement and an earlier call\'s line count moved lines apart', () => {
+  assert.equal(changeStatement(RESORTED), 'The server owning the target states what the operation would change: 1 field(s) changed; 2 line(s) added, 1 removed, 2 moved, 3 unchanged; in /elements/2/content.')
+  assert.equal(changeSummaryLine(RESORTED), '1 field(s) changed; 2 line(s) added, 1 removed, 2 moved, 3 unchanged; in 1 place(s)')
 })

@@ -705,8 +705,8 @@
       },
       "summary": {
         "fields": {
-          "changed": 1,
-          "added": 0,
+          "changed": 0,
+          "added": 1,
           "removed": 0
         },
         "lines": {
@@ -721,40 +721,10 @@
       },
       "changes": [
         {
-          "path": "/elements",
-          "kind": "items",
-          "added": [
-            {
-              "type": "title",
-              "content": "Inscription à la cantine scolaire",
-              "titleSize": "h3",
-              "titleTag": "h1",
-              "line": {
-                "position": "none"
-              },
-              "anchor": {
-                "enabled": true,
-                "inToc": false
-              },
-              "centered": false
-            }
-          ],
-          "removed": [
-            {
-              "type": "title",
-              "content": "Inscription à la cantine scolaire",
-              "titleSize": "h3",
-              "titleTag": "h1",
-              "line": {
-                "position": "none"
-              },
-              "anchor": {
-                "enabled": true,
-                "inToc": false
-              }
-            }
-          ],
-          "unchanged": 10
+          "path": "/elements/0/centered",
+          "title": "Center the title",
+          "kind": "value",
+          "after": false
         }
       ],
       "cut": false
@@ -1140,7 +1110,7 @@
           "fields": {
             "changed": 1,
             "added": 0,
-            "removed": 2
+            "removed": 3
           },
           "lines": {
             "added": 0,
@@ -1174,11 +1144,6 @@
               },
               {
                 "type": "text",
-                "content": "- **Localiser le problème** sur la carte ou par l'adresse ;\n- **Joindre une photo** prise sur place ;\n- **Suivre le traitement** et être prévenu quand c'est réparé.",
-                "mb": 0
-              },
-              {
-                "type": "text",
                 "content": "- [Suivi des demandes citoyennes](/datasets) : les signalements traités, commune par commune\n- [Démarches en ligne](/pages/demarches-en-ligne) : toutes les démarches",
                 "mb": 6
               }
@@ -1204,12 +1169,6 @@
               },
               {
                 "type": "text",
-                "content": "- **Localiser le problème** sur la carte ou par l'adresse ;\n- **Joindre une photo** prise sur place ;\n- **Suivre le traitement** et être prévenu quand c'est réparé.",
-                "mb": 0,
-                "textAlign": "left"
-              },
-              {
-                "type": "text",
                 "content": "- [Suivi des demandes citoyennes](/datasets) : les signalements traités, commune par commune\n- [Démarches en ligne](/pages/demarches-en-ligne) : toutes les démarches",
                 "mb": 6,
                 "textAlign": "left"
@@ -1217,6 +1176,12 @@
             ],
             "unchanged": 4,
             "cut": true
+          },
+          {
+            "path": "/elements/5/textAlign",
+            "title": "Text alignment",
+            "kind": "value",
+            "before": "left"
           },
           {
             "path": "/showBreadcrumbs",

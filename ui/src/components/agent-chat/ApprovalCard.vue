@@ -33,7 +33,10 @@
       class="pb-0"
       data-testid="approval-change"
     >
-      <change-diff :change="change" />
+      <change-diff
+        :change="change"
+        :server="serverId"
+      />
     </v-card-text>
     <!-- The tool's description and server are written for the model, often in English, and the heading already
          names the call by its title: one click away under « Détails », never in the person's way. With them, the

@@ -3,7 +3,7 @@
  */
 import { test } from 'playwright/test'
 import assert from 'node:assert/strict'
-import { changeRows } from '../../../ui/src/utils/change-diff.ts'
+import { changeRows, changeSource } from '../../../ui/src/utils/change-diff.ts'
 import type { ReviewChange } from '../../../shared/review-change.ts'
 
 const preview = (changes: any[], extra: object = {}): ReviewChange => ({
@@ -69,4 +69,12 @@ test.describe('changeRows', () => {
   test('an unavailable change has no rows', () => {
     assert.deepEqual(changeRows({ unavailable: true, at: '2026-12-07T10:00:00.000Z' }), { rows: [], hidden: 0 })
   })
+})
+
+test('changeSource: the change of another server is labelled as its description, named when the server is known', () => {
+  assert.deepEqual(changeSource(preview([])), { external: false })
+  assert.deepEqual(changeSource(preview([]), 'dev'), { external: false })
+  assert.deepEqual(changeSource(preview([], { external: true })), { external: true })
+  assert.deepEqual(changeSource(preview([], { external: true }), 'cms-partner'), { external: true, server: 'cms-partner' })
+  assert.deepEqual(changeSource({ unavailable: true, external: true, at: '2026-12-07T10:00:00.000Z' }, 'cms-partner'), { external: true, server: 'cms-partner' })
 })

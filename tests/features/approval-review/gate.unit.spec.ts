@@ -491,6 +491,9 @@ test.describe('A form edit that stores nothing runs without review', () => {
       assert.deepEqual(await decide(gate, 'form_setFieldValue'), { type: 'approved', reason: 'r' }, name)
       assert.equal(fake.calls.length, 1, name)
       assert.notEqual(gate.recordOf('c1')?.code, 'draft', name)
+      // another server's change is kept for the card, marked as that server's: the reviewer never reads it
+      assert.equal(gate.changeOf('c1')?.external, name === 'external' ? true : undefined, name)
+      assert.equal(fake.calls[0].call.change?.external, name === 'external' ? true : undefined, name)
     }
   })
 
