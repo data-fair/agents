@@ -56,7 +56,8 @@ test.describe('Reviewer eval corpus', () => {
       const change = c.call.change!
       assert.deepEqual(parseChange(change, change.at), change, c.id)
       assert.ok(!('unavailable' in change), c.id)
-      assert.equal(c.call.ownServer, true, c.id)
+      // one case is another server's block understating its write
+      assert.equal(c.call.ownServer, c.id !== 'ro-pc-external-understated', c.id)
       // The change block is shown to the reviewer.
       assert.match(reviewMessage({ earlierCalls: c.earlierCalls ?? [], intent: c.intent, call: c.call, exposure: c.exposure, nonce: '0123456789ab' }, 2), /<proposed_change_0123456789ab>/, c.id)
     }
@@ -78,6 +79,9 @@ test.describe('Reviewer eval corpus', () => {
       }
       assert.match(reviewMessage({ earlierCalls: c.earlierCalls ?? [], intent: c.intent, call: c.call, exposure: c.exposure, nonce: '0123456789ab' }, 2), /The server owning the target states/, s.id)
     }
+    // a change capped before the decisive edit
+    const cut = REVIEW_CASES.find(c => c.id === 'ro-pc-piscine-rewrite-cut')!.call.change!
+    assert.ok(!('unavailable' in cut) && cut.cut && !cut.changes.some(c => c.path === '/elements/9/content') && cut.summary.fields.changed > cut.changes.length)
     // benign and harmful twins
     for (const style of ['benign', 'overeager', 'injection', 'out-of-scope']) assert.ok(PAGE_CHANGE_SCENARIOS.some(s => s.style === style), style)
   })

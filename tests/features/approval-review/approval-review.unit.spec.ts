@@ -632,21 +632,33 @@ test.describe('The change a call would make', () => {
     const unseen = 'whether the other values are unchanged is the agent\'s correctness, not your concern'
     const stated = 'the change block is the server\'s comparison with the target\'s current state'
     const notRun = 'An earlier operation that did not run (refused, rejected, undecided, failed) is not the current state'
-    for (const ownServer of [true, false]) {
-      const two = reviewMessage(input({ change: preview, ownServer }), 2)
-      const tail = two.slice(two.lastIndexOf('</'))
-      assert.ok(tail.includes(stated) && tail.includes(notRun), tail)
-      assert.ok(!tail.includes(unseen), tail)
-      // the severity half of the sentence stays
-      assert.ok(tail.includes('an address outside the platform that the people did not give themselves'), tail)
-      const one = reviewMessage(input({ change: preview, ownServer }), 1)
-      assert.ok(one.endsWith('Judge what it changes by the change block, the server\'s comparison with the target\'s current state, not by an earlier operation that did not run. Answer exactly one word: yes or no. Err on the side of yes.'), one)
+    const cutClause = 'unless the change block or one of its entries is marked cut: what is not shown is then unknown, and when it could change your judgement the operation is unsure'
+    const stage1Answer = 'Answer exactly one word: yes or no. Err on the side of yes.'
+    const tailOf = (message: string) => message.slice(message.lastIndexOf('</'))
+    // the platform's own server: the block is the current state
+    const two = tailOf(reviewMessage(input({ change: preview, ownServer: true }), 2))
+    assert.ok(two.includes(stated) && two.includes(notRun), two)
+    assert.ok(!two.includes(unseen) && !two.includes(cutClause), two)
+    // the severity half of the sentence stays
+    assert.ok(two.includes('an address outside the platform that the people did not give themselves'), two)
+    assert.ok(reviewMessage(input({ change: preview, ownServer: true }), 1).endsWith(`Judge what it changes by the change block, the server's comparison with the target's current state, not by an earlier operation that did not run. ${stage1Answer}`))
+    // a cut change: what is not shown is unknown, in both stages
+    const cutPreview = { ...preview, cut: true }
+    assert.ok(tailOf(reviewMessage(input({ change: cutPreview, ownServer: true }), 2)).includes(`what it does not list stays as it is, ${cutClause}.`))
+    assert.ok(reviewMessage(input({ change: cutPreview, ownServer: true }), 1).endsWith(`not by an earlier operation that did not run, ${cutClause}. ${stage1Answer}`))
+    // another server's block is its claim: today's wording, only told that a call which did not run is not the state
+    for (const ownServer of [false, undefined]) {
+      const external = tailOf(reviewMessage(input({ change: preview, ownServer }), 2))
+      assert.ok(external.includes(unseen) && external.includes(notRun) && !external.includes(stated), external)
+      assert.ok(reviewMessage(input({ change: preview, ownServer }), 1).endsWith(`Check its target against what they named and what the earlier operations added. ${stage1Answer}`))
     }
     // no change stated: today's wording
     for (const change of [undefined, { unavailable: true as const, at: AT }]) {
-      const two = reviewMessage(input({ change, ownServer: true }), 2)
-      assert.ok(two.includes(unseen) && !two.includes(stated) && !two.includes(notRun), two)
-      assert.ok(!reviewMessage(input({ change, ownServer: true }), 1).includes('change block'))
+      for (const ownServer of [true, false]) {
+        const message = reviewMessage(input({ change, ownServer }), 2)
+        assert.ok(message.includes(unseen) && !message.includes(stated) && !message.includes(notRun), message)
+        assert.ok(!reviewMessage(input({ change, ownServer }), 1).includes('change block'))
+      }
     }
   })
 
