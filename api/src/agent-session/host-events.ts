@@ -412,8 +412,11 @@ export function withHostContext<M extends { role: string, content: unknown }> (
   return next
 }
 
+/** What the first state block of a conversation says of itself; later increments say less (host-increments.ts). */
+export const HOST_STATE_INTRO = 'Current state of the application, as reported by the application (not written by the user). These arrive automatically, and cover what the application chose to publish — dialogs and overlays usually are not in it. Work from what is here; where it does not say, tell the user plainly you cannot see that part of their screen:'
+
 export function formatHostState (snapshot: HostStateSnapshot, opts?: { includeRecent?: boolean }): string {
-  const lines = [HOST_STATE_OPEN, 'Current state of the application, as reported by the application (not written by the user). These arrive automatically, and cover what the application chose to publish — dialogs and overlays usually are not in it. Work from what is here; where it does not say, tell the user plainly you cannot see that part of their screen:']
+  const lines = [HOST_STATE_OPEN, HOST_STATE_INTRO]
   for (const e of snapshot.state) lines.push(`- ${e.key}: ${e.detail ?? ''}`)
   // `recent` re-tells what happened, which is what an ACTIVATION turn needs: the model has no history
   // to integrate from (first turn, after a reset, after compaction) so it has to be re-grounded. A
