@@ -13,11 +13,16 @@ export default {
   type: 'object',
   additionalProperties: false,
   required: ['title', 'prompt', 'scheduling'],
+  // The dialog that holds the form names it ("New task", "Edit task"): the form does not repeat it.
+  layout: { title: null },
   $defs: JSON.parse(JSON.stringify(TaskSchema.$defs)),
   properties: {
     title: pick('title'),
     prompt: pick('prompt'),
-    scheduling: pick('scheduling'),
+    scheduling: {
+      ...pick('scheduling'),
+      layout: { messages: { addItem: 'Add a schedule', 'x-i18n-addItem': { en: 'Add a schedule', fr: 'Ajouter un horaire' } } }
+    },
     enabled: pick('enabled')
   }
 }

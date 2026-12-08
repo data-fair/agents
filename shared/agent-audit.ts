@@ -32,6 +32,6 @@ export const isAuditedAgentId = (agentId: string | undefined): boolean =>
  * through MCP only (data-fair's built-in server and its catalog references), wherever its chat is opened.
  * A configured agent opened in the back-office chat used to take both, answered with whichever set the
  * model reached for first, and described the page beside its chat when told "hello". Server and chat read
- * the same predicate, so the debug dialog lists what a turn is actually offered.
+ * the same predicate, so the technical details list what a turn is actually offered.
  */
 export const usesPageTools = (agentId: string | undefined): boolean => isPersonalAgentId(agentId)

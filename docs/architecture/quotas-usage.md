@@ -76,8 +76,9 @@ asked for it is gone. Its identity is derived from the run instead, by
 triggered it and their role at that moment. For the personal assistant the rules above
 apply unchanged — in particular, anyone but its owner is tracked per user on a
 personal account. A configured autonomous agent is billed as itself:
-`autonomous-agent:<id>` at role `admin`, so only the credit cap and the per-run
-budget bound it.
+`autonomous-agent:<id>`, held to the autonomous agent line of the quotas
+(`autonomousAgent`; settings stored before it get `defaultAutonomousAgentQuota` on
+read, `withQuotaDefaults`), besides the credit cap and the per-run budget.
 
 ## Self-service view
 

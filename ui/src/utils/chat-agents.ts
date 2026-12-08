@@ -1,17 +1,10 @@
 /**
- * The shapes the chat's switcher and history read.
+ * The shape the chat's history reads.
  *
- * Deliberately local to the UI rather than generated from the API's schemas: they are projections of
- * two runtime responses (`GET /conversations/:type/:id/agents` and `GET /conversations/:type/:id`),
- * not stored documents, and the projection is the contract — the UI never sees `nhi`, `instructors`
- * or a conversation's full document through these routes.
+ * Deliberately local to the UI rather than generated from the API's schemas: it is a projection of a
+ * runtime response (`GET /conversations/:type/:id`), not a stored document, and the projection is the
+ * contract — the UI never sees a conversation's full document through this route.
  */
-
-/** One entry of the chat's agent picker. */
-export interface AgentOption {
-  id: string
-  title: string
-}
 
 /** One thread in the chat's history, newest first. */
 export interface ConversationSummary {

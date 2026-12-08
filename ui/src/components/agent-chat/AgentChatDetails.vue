@@ -1,120 +1,116 @@
 <template>
-  <v-dialog
-    :model-value="modelValue"
-    fullscreen
-    @update:model-value="$emit('update:modelValue', $event)"
+  <!-- In the chat's place, under its header: the chat's own view, not an overlay over its host's page. -->
+  <div
+    class="agent-chat-details d-flex flex-column"
+    data-testid="agent-chat-details"
   >
-    <v-card
-      class="d-flex flex-column"
-      flat
-    >
-      <div class="d-flex align-center px-4 pt-2">
-        <v-btn
-          :icon="mdiArrowLeft"
-          variant="text"
-          size="small"
-          color="secondary"
-          :title="t('close')"
-          class="mr-1"
-          @click="$emit('update:modelValue', false)"
-        />
-        <!-- Shrinks rather than clipping: the chat is often a narrow iframe. -->
-        <v-tabs
-          v-model="activeDebugTab"
-          density="compact"
-          class="agent-chat__tabs"
+    <div class="d-flex align-center px-4 pt-2">
+      <v-btn
+        :icon="mdiArrowLeft"
+        variant="text"
+        size="small"
+        color="secondary"
+        :title="t('close')"
+        :aria-label="t('close')"
+        class="mr-1"
+        @click="$emit('close')"
+      />
+      <!-- Shrinks rather than clipping: the chat is often a narrow iframe. -->
+      <v-tabs
+        v-model="activeDebugTab"
+        density="compact"
+        class="agent-chat__tabs"
+      >
+        <v-tab value="tools">
+          {{ t('tools') }}
+        </v-tab>
+        <!-- Its one setting is the consent to a review: nothing to show where none is asked. -->
+        <v-tab
+          v-if="showConsentToggle"
+          value="settings"
         >
-          <v-tab value="tools">
-            {{ t('tools') }}
-          </v-tab>
-          <!-- Its one setting is the consent to a review: nothing to show where none is asked. -->
-          <v-tab
-            v-if="showConsentToggle"
-            value="settings"
+          {{ t('settings') }}
+        </v-tab>
+        <v-tab
+          v-if="fetchSelfUsage"
+          value="consumption"
+        >
+          {{ t('consumption') }}
+        </v-tab>
+      </v-tabs>
+    </div>
+    <div class="agent-chat-details__body pt-2 px-4 pb-4">
+      <v-window v-model="activeDebugTab">
+        <v-window-item value="tools">
+          <v-btn
+            v-if="showReview"
+            variant="outlined"
+            size="small"
+            :prepend-icon="mdiOpenInNew"
+            class="mt-3"
+            @click="openReview"
           >
-            {{ t('settings') }}
-          </v-tab>
-          <v-tab
-            v-if="fetchSelfUsage"
-            value="consumption"
-          >
-            {{ t('consumption') }}
-          </v-tab>
-        </v-tabs>
-      </div>
-      <v-card-text class="flex-grow-1 pt-2 px-4">
-        <v-window v-model="activeDebugTab">
-          <v-window-item value="tools">
-            <v-btn
-              v-if="showReview"
-              variant="tonal"
-              size="small"
-              :prepend-icon="mdiOpenInNew"
-              class="mt-3"
-              @click="openReview"
-            >
-              {{ t('openReview') }}
-            </v-btn>
+            {{ t('openReview') }}
+          </v-btn>
 
-            <!--
+          <!--
               What the agent can call, grouped by where each tool comes from. The rest of what the model
               is given (instructions, page context, per-call usage) is on the review page, which is the
               exhaustive view; this one is a quick look.
             -->
-            <div class="text-caption font-weight-bold mt-3 mb-1 px-2">
-              {{ t('availableTools') }} ({{ availableCount }})
-            </div>
-            <div
-              v-if="!lastTurnTools.names.length"
-              class="text-caption text-medium-emphasis px-2 mb-1"
-            >
-              {{ t('beforeFirstTurn') }}
-            </div>
-            <tool-group-list
-              :groups="availableGroups"
-              :descriptions="pageToolDescriptions"
-              data-testid="available-tools"
-            />
-          </v-window-item>
-
-          <v-window-item
-            v-if="showConsentToggle"
-            value="settings"
+          <div class="text-caption font-weight-bold mt-3 mb-1 px-2">
+            {{ t('availableTools') }} ({{ availableCount }})
+          </div>
+          <div
+            v-if="!lastTurnTools.names.length"
+            class="text-caption text-medium-emphasis px-2 mb-1"
           >
-            <v-defaults-provider
-              :defaults="{ VSwitch: { hideDetails: true, density: 'compact', color: 'primary' } }"
-            >
-              <div class="pa-3">
-                <df-tutorial-alert
-                  id="agent-settings-review-consent"
-                  :text="t('reviewConsentHint')"
-                  :initial="false"
-                  persistent
-                />
-                <v-switch
-                  :model-value="consentRef === 'yes'"
-                  :label="t('reviewConsent')"
-                  @update:model-value="(v: boolean | null) => writeConsent(v ? 'yes' : 'no')"
-                />
-              </div>
-            </v-defaults-provider>
-          </v-window-item>
+            {{ t('beforeFirstTurn') }}
+          </div>
+          <tool-group-list
+            :groups="availableGroups"
+            :descriptions="pageToolDescriptions"
+            data-testid="available-tools"
+          />
+        </v-window-item>
 
-          <v-window-item
-            v-if="fetchSelfUsage"
-            value="consumption"
+        <v-window-item
+          v-if="showConsentToggle"
+          value="settings"
+        >
+          <v-defaults-provider
+            :defaults="{ VSwitch: { hideDetails: true, density: 'compact', color: 'primary' } }"
           >
-            <agent-chat-consumption
-              :conversation-cost="conversationCost ?? 0"
-              :usage-version="usageVersion ?? 0"
-              :fetch-self-usage="fetchSelfUsage"
-              :active="modelValue && activeDebugTab === 'consumption'"
-            />
-          </v-window-item>
-        </v-window>
-      </v-card-text>
-    </v-card>
-  </v-dialog>
+            <div class="pa-3">
+              <df-tutorial-alert
+                id="agent-settings-review-consent"
+                :text="t('reviewConsentHint')"
+                :initial="false"
+                persistent
+              />
+              <v-switch
+                :model-value="consentRef === 'yes'"
+                :label="t('reviewConsent')"
+                @update:model-value="(v: boolean | null) => writeConsent(v ? 'yes' : 'no')"
+              />
+            </div>
+          </v-defaults-provider>
+        </v-window-item>
+
+        <v-window-item
+          v-if="fetchSelfUsage"
+          value="consumption"
+        >
+          <agent-chat-consumption
+            :conversation-cost="conversationCost ?? 0"
+            :usage-version="usageVersion ?? 0"
+            :fetch-self-usage="fetchSelfUsage"
+            :active="active && activeDebugTab === 'consumption'"
+          />
+        </v-window-item>
+      </v-window>
+    </div>
+  </div>
 </template>
 
 <i18n lang="yaml">
@@ -157,7 +153,8 @@ import { $apiPath, $fetch } from '~/context'
 import { reviewOffered, consentRef, writeConsent } from '~/review/review-consent'
 
 const props = defineProps<{
-  modelValue: boolean
+  /** Shown: the tools are read when it opens. */
+  active: boolean
   /** The page's tools as the aggregator discovered them, i.e. what the socket sends up. */
   pageTools: Record<string, Tool>
   /** Absent until the socket has attached: the server assigns it, so the client cannot know it earlier. */
@@ -177,7 +174,7 @@ const props = defineProps<{
 }>()
 
 defineEmits<{
-  'update:modelValue': [value: boolean]
+  close: []
 }>()
 
 const { t } = useI18n()
@@ -205,7 +202,7 @@ const availableGroups = computed(() => availableToolGroups(
 ))
 const availableCount = computed(() => availableGroups.value.reduce((count, group) => count + group.names.length, 0))
 
-watch(() => [props.modelValue, props.usageVersion, props.conversationId] as const, async ([open], previous) => {
+watch(() => [props.active, props.usageVersion, props.conversationId] as const, async ([open], previous) => {
   if (!open) return
   // Cleared on opening and on another thread, so a list never lingers where it is not true; a refetch
   // after a turn keeps the one on screen until the new one replaces it.
@@ -252,6 +249,15 @@ const openReview = () => {
 </script>
 
 <style scoped>
+.agent-chat-details {
+  flex: 1 1 0;
+  min-height: 0;
+}
+.agent-chat-details__body {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+}
 .agent-chat__tabs {
   flex: 1 1 0;
   min-width: 0;

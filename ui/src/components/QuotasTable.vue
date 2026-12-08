@@ -2,8 +2,8 @@
   <div>
     <v-alert
       v-if="credits"
-      type="info"
-      variant="tonal"
+      color="primary"
+      variant="outlined"
       density="compact"
       class="mb-4"
     >
@@ -41,10 +41,10 @@
               {{ t(`roles.${role}`) }}
             </div>
             <div
-              v-if="role === 'untrusted'"
+              v-if="role === 'untrusted' || role === 'autonomousAgent'"
               class="text-caption text-medium-emphasis"
             >
-              {{ t('untrustedHint') }}
+              {{ t(`hints.${role}`) }}
             </div>
           </td>
           <td>
@@ -52,7 +52,7 @@
               :model-value="quota(role).unlimited"
               :aria-label="`${t(`roles.${role}`)} - ${t('unlimited')}`"
               color="primary"
-              @update:model-value="(unlimited: boolean) => update(role, { unlimited })"
+              @update:model-value="(unlimited: boolean) => setUnlimited(role, unlimited)"
             />
           </td>
           <td>
@@ -68,7 +68,7 @@
               variant="outlined"
               hide-details="auto"
               class="my-1"
-              @update:model-value="(value: string) => update(role, { monthlyLimit: value === '' ? 0 : Number(value) })"
+              @update:model-value="(value: string) => setMonthlyLimit(role, value)"
             />
             <span
               v-else
@@ -92,45 +92,51 @@
 
 <i18n lang="yaml">
 fr:
-  profile: Profil d'utilisateur
+  profile: Limite pour
   unlimited: Illimité
   unlimitedValue: illimité
-  monthlyLimit: Limite mensuelle (crédits IA)
-  weekly: Hebdomadaire
-  daily: Journalière
+  monthlyLimit: Par mois
+  weekly: Par semaine
+  daily: Par jour
   globalLimit: "Limite globale du compte : {limit} crédits IA."
   globalUnlimited: "Limite globale du compte : illimitée."
-  globalHint: Les quotas ci-dessous répartissent cette enveloppe entre profils d'utilisateur, ils ne peuvent pas la dépasser.
-  untrustedHint: Plafond cumulé des utilisateurs anonymes et externes, 0 = pas de plafond
-  footnote: Limites par utilisateur exprimées en crédits IA, 0 = aucun accès. Limite hebdomadaire = mensuelle / 2, limite journalière = mensuelle / 4.
+  globalHint: Elle s'applique à tous ensemble, en plus des limites individuelles ci-dessous.
+  hints:
+    untrusted: Partagée par tous
+    autonomousAgent: Conversations et tâches planifiées ensemble
+  footnote: En crédits IA, 0 = aucun accès. Les conversations d'une personne avec l'assistant personnel comptent dans sa limite.
   mustBePositive: Doit être positif ou nul
   roles:
-    admin: Administrateurs
-    contrib: Contributeurs
-    user: Utilisateurs simples
-    external: Utilisateurs externes
-    anonymous: Utilisateurs anonymes
-    untrusted: Réserve anonymes + externes
+    admin: Chaque administrateur
+    contrib: Chaque contributeur
+    user: Chaque utilisateur simple
+    external: Chaque utilisateur externe
+    anonymous: Chaque utilisateur anonyme
+    untrusted: Tous les anonymes et externes ensemble
+    autonomousAgent: Chaque agent autonome
 en:
-  profile: User profile
+  profile: Limit for
   unlimited: Unlimited
   unlimitedValue: unlimited
-  monthlyLimit: Monthly limit (AI credits)
-  weekly: Weekly
-  daily: Daily
+  monthlyLimit: Per month
+  weekly: Per week
+  daily: Per day
   globalLimit: "Account global limit: {limit} AI credits."
   globalUnlimited: "Account global limit: unlimited."
-  globalHint: The quotas below split this allowance between user profiles, they cannot exceed it.
-  untrustedHint: Combined cap for anonymous and external users, 0 = no cap
-  footnote: Per-user limits expressed in AI credits, 0 = no access. Weekly limit = monthly / 2, daily limit = monthly / 4.
+  globalHint: It applies to everyone together, on top of the individual limits below.
+  hints:
+    untrusted: Shared by all
+    autonomousAgent: Conversations and planned tasks together
+  footnote: In AI credits, 0 = no access. A person's conversations with the personal assistant count in their limit.
   mustBePositive: Must be positive or zero
   roles:
-    admin: Admins
-    contrib: Contributors
-    user: Simple users
-    external: External users
-    anonymous: Anonymous users
-    untrusted: Anonymous + external pool
+    admin: Each admin
+    contrib: Each contributor
+    user: Each simple user
+    external: Each external user
+    anonymous: Each anonymous user
+    untrusted: All anonymous and external users together
+    autonomousAgent: Each autonomous agent
 </i18n>
 
 <script lang="ts" setup>
@@ -139,10 +145,11 @@ import { useI18n } from 'vue-i18n'
 import { useFetch } from '@data-fair/lib-vue/fetch.js'
 import type { Settings } from '#api/types'
 import { $apiPath } from '~/context'
+import settingsSchema from '../../../api/types/settings/schema.js'
 
 type Quotas = NonNullable<Settings['quotas']>
 type RoleQuota = Quotas['admin']
-type QuotaRole = 'admin' | 'contrib' | 'user' | 'external' | 'anonymous' | 'untrusted'
+type QuotaRole = 'admin' | 'contrib' | 'user' | 'external' | 'anonymous' | 'untrusted' | 'autonomousAgent'
 
 const props = defineProps<{
   modelValue: Quotas | undefined
@@ -153,13 +160,35 @@ const emit = defineEmits<{ 'update:modelValue': [Quotas] }>()
 
 const { t, locale } = useI18n()
 
-// contributors and simple users only exist in an organization
+// contributors, simple users and autonomous agents only exist in an organization
 const roles = computed<QuotaRole[]>(() => props.accountType === 'organization'
-  ? ['admin', 'contrib', 'user', 'external', 'anonymous', 'untrusted']
+  ? ['admin', 'contrib', 'user', 'external', 'anonymous', 'untrusted', 'autonomousAgent']
   : ['admin', 'external', 'anonymous', 'untrusted'])
 
 const emptyQuota: RoleQuota = { unlimited: false, monthlyLimit: 0 }
-const quota = (role: QuotaRole): RoleQuota => (props.modelValue?.[role] as RoleQuota | undefined) ?? emptyQuota
+// Settings stored before the autonomous agent line get its default, as the server applies it (withQuotaDefaults).
+const agentDefault = settingsSchema.properties.quotas.properties.autonomousAgent.default as RoleQuota
+const stored = (role: QuotaRole): RoleQuota => (props.modelValue?.[role] as RoleQuota | undefined) ??
+  (role === 'autonomousAgent' ? agentDefault : emptyQuota)
+// The pool is the one line where the server reads 0 as "no cap" (a person's or an agent's 0 is "no
+// access"): it is shown as unlimited, so "0 = no access" holds for every row the table shows.
+const quota = (role: QuotaRole): RoleQuota => {
+  const q = stored(role)
+  return role === 'untrusted' && !q.monthlyLimit ? { ...q, unlimited: true } : q
+}
+// the cap a pool starts from when it is given one
+const poolStartingCap = 1000
+
+const setUnlimited = (role: QuotaRole, unlimited: boolean) => {
+  if (role === 'untrusted' && !unlimited && !stored(role).monthlyLimit) update(role, { unlimited, monthlyLimit: poolStartingCap })
+  else update(role, { unlimited })
+}
+
+const setMonthlyLimit = (role: QuotaRole, value: string) => {
+  // an emptied pool field waits for a value: emitting 0 would flip the row to unlimited mid-edit
+  if (role === 'untrusted' && value === '') return
+  update(role, { monthlyLimit: value === '' ? 0 : Number(value) })
+}
 
 // always emit a new object: the parent keeps the exact emitted value as its slice.
 // The roles hidden for a personal account are kept as they are.

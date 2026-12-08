@@ -39,6 +39,9 @@ test.describe('Audited conversations', () => {
     assert.deepEqual(list.data.results.map((r: any) => r.conversationId), [conversationId])
     const read = await orgAdmin.get(`/api/review/organization/test_agents_org1/${conversationId}`)
     assert.equal(read.data.conversation.id, conversationId)
+    // not enrolled: a title, no identity to draw an avatar for
+    assert.equal(list.data.results[0].agentTitle, 'Audited')
+    assert.equal('avatarOwner' in list.data.results[0], false)
     const where = await orgAdmin.get(`/api/review/conversation/${conversationId}`)
     assert.deepEqual(where.data.owner, { type: 'organization', id: 'test_agents_org1' })
   })
@@ -48,6 +51,10 @@ test.describe('Audited conversations', () => {
     const agent = await createEnrolledAgent({ title: 'Described', persona: 'x', mcpServers: [], enabled: true })
     const { conversationId } = await runTurn(orgAdmin, 'organization/test_agents_org1', 'hello', { agentId: agent.id })
     const read = (await orgAdmin.get(`/api/review/organization/test_agents_org1/${conversationId}`)).data
+    // enrolled: the review row and payload carry the owner its avatar is drawn for
+    const avatarOwner = { type: 'user', id: agent.nhi.clientId, name: 'Described' }
+    assert.deepEqual(read.avatarOwner, avatarOwner)
+    assert.deepEqual((await orgAdmin.get('/api/review/organization/test_agents_org1')).data.results[0].avatarOwner, avatarOwner)
     const run = read.runs[0]
     assert.equal(run.status, 'done', JSON.stringify(run))
     const ref = run.toolDefinitionsRef

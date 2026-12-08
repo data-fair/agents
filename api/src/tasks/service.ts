@@ -11,7 +11,7 @@ import { ownerLogFields } from '../log-fields.ts'
 import type { ConversationRun } from '#types'
 import type { AutonomousAgentTask } from '#types/autonomous-agent-task/index.ts'
 import type { PlannedTask as TaskWriteReq } from '#doc/autonomous-agents/task-write-req/index.ts'
-import { minGapSeconds, nextRunAfter, toCron, type Scheduling } from './operations.ts'
+import { minGapSeconds, nextRunAfter, toCron, OPEN_FOLLOW_UP, type Scheduling } from './operations.ts'
 import { DEFAULT_TIME_ZONE } from '@agents/shared/task-schedule'
 import { newWebhookKey } from './webhook-triggers.ts'
 
@@ -143,7 +143,7 @@ export const deleteTask = async (owner: AccountKeys, agentId: string, taskId: st
   log.info('planned task deleted', { code: 'agents.task.delete', taskId, agentId, ...ownerLogFields(owner) })
 }
 
-export interface RunFilters { kind?: 'task' | 'conversation', taskId?: string, status?: string, outcome?: string, since?: string }
+export interface RunFilters { kind?: 'task' | 'conversation', taskId?: string, status?: string, outcome?: string, since?: string, followUp?: string }
 
 /** Newest first, without content (parts, prompt, systemPrompt, calls). Throws 400 on an invalid kind or since. */
 export const listRuns = async (owner: AccountKeys, agentId: string, filters: RunFilters, page: { page: number, size: number }): Promise<{ results: ConversationRun[], count: number }> => {
@@ -158,6 +158,10 @@ export const listRuns = async (owner: AccountKeys, agentId: string, filters: Run
   if (filters.since !== undefined) {
     if (Number.isNaN(Date.parse(filters.since))) throw httpError(400, '"since" must be a date')
     filter.startedAt = { $gte: new Date(filters.since).toISOString() }
+  }
+  if (filters.followUp !== undefined) {
+    if (filters.followUp !== 'open') throw httpError(400, '"followUp" must be "open"')
+    Object.assign(filter, OPEN_FOLLOW_UP)
   }
   const size = Math.min(Math.max(page.size, 1), 100)
   const [results, count] = await Promise.all([
@@ -177,4 +181,23 @@ export const getRun = async (owner: AccountKeys, agentId: string, runId: string)
   const run = await mongo.runs.findOne({ id: runId, agentId, 'owner.type': owner.type, 'owner.id': owner.id }, { projection: { _id: 0 } })
   if (!run) throw httpError(404, 'unknown run')
   return run as ConversationRun
+}
+
+/** Closes an open follow-up. True when this call closed it, false when the run is not (or no longer) one: a second handler loses. */
+export const markRunHandled = async (runId: string, how: 'continued' | 'dismissed', by: { id: string, name: string }): Promise<boolean> => {
+  const result = await mongo.runs.updateOne(
+    { id: runId, ...OPEN_FOLLOW_UP },
+    { $set: { handled: { at: new Date().toISOString(), how, by } } }
+  )
+  return result.modifiedCount === 1
+}
+
+/** The open follow-ups of an account: the total, and the count of each agent holding some (most first). */
+export const countFollowUps = async (owner: AccountKeys): Promise<{ count: number, results: { agentId: string, count: number }[] }> => {
+  const rows = await mongo.runs.aggregate<{ _id: string, count: number }>([
+    { $match: { 'owner.type': owner.type, 'owner.id': owner.id, ...OPEN_FOLLOW_UP } },
+    { $group: { _id: '$agentId', count: { $sum: 1 } } },
+    { $sort: { count: -1, _id: 1 } }
+  ]).toArray()
+  return { count: rows.reduce((sum, row) => sum + row.count, 0), results: rows.map(row => ({ agentId: row._id, count: row.count })) }
 }

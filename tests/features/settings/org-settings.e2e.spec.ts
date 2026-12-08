@@ -38,7 +38,7 @@ test.describe('Org admin config UI', () => {
     await seedProviderAndModel()
 
     await goToWithAuth('/agents/organization/test_agents_org1', 'test_agents_org1_admin', { org: 'test_agents_org1' })
-    await expect(page.getByRole('tab', { name: 'Model per role' })).toBeVisible({ timeout: 15000 })
+    await expect(page.getByRole('tab', { name: 'Model per use' })).toBeVisible({ timeout: 15000 })
     await page.waitForTimeout(800)
 
     // A stored config must load clean, otherwise the Save clicked below could
@@ -48,11 +48,23 @@ test.describe('Org admin config UI', () => {
     // A per-profile credit quota, shown against the account-wide allowance
     // (unlimited in dev: DEFAULT_CREDITS=-1)
     await expect(page.getByText('Account global limit: unlimited.')).toBeVisible()
-    await page.getByRole('spinbutton', { name: 'Contributors - Monthly limit (AI credits)' }).fill('42')
+    await page.getByRole('spinbutton', { name: 'Each contributor - Per month' }).fill('42')
+    // Each autonomous agent's own line: limited by default even where the stored quotas predate it, and editable
+    const agentLimit = page.getByRole('spinbutton', { name: 'Each autonomous agent - Per month' })
+    await expect(agentLimit).toHaveValue('2500')
+    await agentLimit.fill('300')
+    // The pool's 0 is "no cap" on the server: shown as unlimited, so "0 = no access" holds for every row.
+    // Unchecking it gives a starting cap to edit.
+    const poolUnlimited = page.getByRole('checkbox', { name: 'All anonymous and external users together - Unlimited' })
+    await expect(poolUnlimited).toBeChecked()
+    await poolUnlimited.click()
+    const poolLimit = page.getByRole('spinbutton', { name: 'All anonymous and external users together - Per month' })
+    await expect(poolLimit).toHaveValue('1000')
+    await poolLimit.fill('800')
 
     // Model mapping comes last: the defaults are the recommended choice
-    await openTab(page, 'Model per role')
-    await expect(page.getByText('Leave the roles empty to use the default models')).toBeVisible()
+    await openTab(page, 'Model per use')
+    await expect(page.getByText('Leave the uses empty for the default models')).toBeVisible()
 
     // An unmapped role shows the model it falls back to, so leaving it empty
     // does not read as missing information
@@ -74,11 +86,13 @@ test.describe('Org admin config UI', () => {
 
     // Reload: everything round-trips and the form is clean again
     await page.reload()
-    await expect(page.getByRole('tab', { name: 'Model per role' })).toBeVisible({ timeout: 15000 })
+    await expect(page.getByRole('tab', { name: 'Model per use' })).toBeVisible({ timeout: 15000 })
     // The stored ref is matched against the freshly fetched catalog and shown as
     // the autocomplete's selection (a slot, not the input's value).
-    await expect(page.getByRole('spinbutton', { name: 'Contributors - Monthly limit (AI credits)' })).toHaveValue('42')
-    await openTab(page, 'Model per role')
+    await expect(page.getByRole('spinbutton', { name: 'Each contributor - Per month' })).toHaveValue('42')
+    await expect(page.getByRole('spinbutton', { name: 'Each autonomous agent - Per month' })).toHaveValue('300')
+    await expect(page.getByRole('spinbutton', { name: 'All anonymous and external users together - Per month' })).toHaveValue('800')
+    await openTab(page, 'Model per use')
     await expect(page.getByText('Mock Model (Mock Provider)')).toBeVisible()
     await openTab(page, 'Moderation and conversation review')
     await expect(page.getByRole('checkbox', { name: 'Review personal assistant conversations' })).toBeChecked()
@@ -94,7 +108,7 @@ test.describe('Org admin config UI', () => {
   // The same edit then checks that Cancel discards it after confirmation.
   test('Toggling review on an empty config raises no required error, and Cancel discards it', async ({ page, goToWithAuth }) => {
     await goToWithAuth('/agents/organization/test_agents_org1', 'test_agents_org1_admin', { org: 'test_agents_org1' })
-    await expect(page.getByRole('tab', { name: 'Model per role' })).toBeVisible({ timeout: 15000 })
+    await expect(page.getByRole('tab', { name: 'Model per use' })).toBeVisible({ timeout: 15000 })
 
     await openTab(page, 'Moderation and conversation review')
     await page.getByText('Review personal assistant conversations').click()
@@ -117,9 +131,9 @@ test.describe('Org admin config UI', () => {
   // from the body — the endpoint must still accept it.
   test('a personal account can save its own config', async ({ page, goToWithAuth }) => {
     await goToWithAuth('/agents/user/test_agents_standalone', 'test_agents_standalone')
-    await expect(page.getByRole('tab', { name: 'Model per role' })).toBeVisible({ timeout: 15000 })
-    await expect(page.getByRole('cell', { name: 'Admins', exact: true })).toBeVisible()
-    await expect(page.getByRole('cell', { name: 'Contributors', exact: true })).not.toBeVisible()
+    await expect(page.getByRole('tab', { name: 'Model per use' })).toBeVisible({ timeout: 15000 })
+    await expect(page.getByRole('cell', { name: 'Each admin', exact: true })).toBeVisible()
+    await expect(page.getByRole('cell', { name: 'Each contributor', exact: true })).not.toBeVisible()
 
     await openTab(page, 'Moderation and conversation review')
     await page.getByText('Review personal assistant conversations').click()
@@ -127,7 +141,7 @@ test.describe('Org admin config UI', () => {
     await expect(page.getByText('Changes have been saved')).toBeVisible()
 
     await page.reload()
-    await expect(page.getByRole('tab', { name: 'Model per role' })).toBeVisible({ timeout: 15000 })
+    await expect(page.getByRole('tab', { name: 'Model per use' })).toBeVisible({ timeout: 15000 })
     await openTab(page, 'Moderation and conversation review')
     await expect(page.getByRole('checkbox', { name: 'Review personal assistant conversations' })).toBeChecked()
     await page.waitForTimeout(800)
@@ -137,6 +151,6 @@ test.describe('Org admin config UI', () => {
   test('a non-admin member is pointed to the chat panel', async ({ page, goToWithAuth }) => {
     await goToWithAuth('/agents/organization/test_agents_org1', 'test_agents_org1_user', { org: 'test_agents_org1' })
     await expect(page.getByTestId('chat-panel-notice')).toBeVisible({ timeout: 15000 })
-    await expect(page.getByRole('tab', { name: 'Model per role' })).toHaveCount(0)
+    await expect(page.getByRole('tab', { name: 'Model per use' })).toHaveCount(0)
   })
 })

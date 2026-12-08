@@ -104,6 +104,13 @@ export function autonomousAgentMessageToChat (message: StoredConversationMessage
     const { visible, hidden } = splitHiddenContext(chat.content)
     chat.content = visible
     if (hidden !== undefined) chat.hiddenContext = hidden
+    // A task run's prompt (api/src/tasks/run-messages.ts): the model read it framed in English, a person reads
+    // the task's own prompt under its title, which the transcript names in the reader's language.
+    const taskPrompt = parts.find(p => (p as any).type === 'data-task-prompt') as any
+    if (taskPrompt && typeof taskPrompt.data?.prompt === 'string') {
+      chat.content = taskPrompt.data.prompt
+      if (typeof taskPrompt.data.title === 'string') chat.taskTitle = taskPrompt.data.title
+    }
   }
 
   // One part per tool call, carrying its own state — so a call that FAILED is readable directly, where

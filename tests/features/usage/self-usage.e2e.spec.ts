@@ -32,7 +32,7 @@ test.describe('Chat consumption tab', () => {
     await page.keyboard.press('Enter')
     await expect(page.getByText('world')).toBeVisible()
 
-    await page.getByRole('button', { name: /^Settings$/ }).click()
+    await page.getByRole('button', { name: /^Conversation info$/ }).click()
     await page.getByRole('tab', { name: 'Consumption' }).click()
 
     const conversation = page.getByTestId('consumption-conversation')
@@ -43,7 +43,7 @@ test.describe('Chat consumption tab', () => {
 
     await page.getByRole('button', { name: 'Close' }).click()
     await page.getByRole('button', { name: 'Reset conversation' }).click()
-    await page.getByRole('button', { name: /^Settings$/ }).click()
+    await page.getByRole('button', { name: /^Conversation info$/ }).click()
     await page.getByRole('tab', { name: 'Consumption' }).click()
     await expect(page.getByTestId('consumption-conversation')).toContainText('0 credits')
   })

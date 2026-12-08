@@ -255,6 +255,11 @@ export const createTestEnvRouter = () => {
     await mongo.runs.insertOne({ ...run })
     res.json(run)
   })
+  // A follow-up continued but not marked handled, as a crash between seeding the conversation and marking leaves it.
+  router.post('/unmark-run-handled', async (req, res) => {
+    await mongo.runs.updateOne({ id: req.body.runId }, { $unset: { handled: '' } })
+    res.status(204).send()
+  })
   // A stop as another API process records it: ONLY the field, never this process's controller, so a
   // test proves the turn's own poll is what stops it.
   router.post('/request-abort', async (req, res) => {

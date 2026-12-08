@@ -41,9 +41,38 @@
                 :to="`/${accountType}/${accountId}/agents/${agent.id}`"
               >
                 <template #prepend>
-                  <v-icon :icon="agent.enabled ? mdiRobotOutline : mdiRobotOffOutline" />
+                  <owner-avatar
+                    v-if="agent.avatarOwner"
+                    :owner="agent.avatarOwner"
+                    :size="32"
+                    :show-tooltip="false"
+                    :class="{ 'opacity-50': !agent.enabled }"
+                    class="mr-4"
+                  />
+                  <!-- no identity yet: a placeholder keeps the rows aligned -->
+                  <v-avatar
+                    v-else
+                    :size="32"
+                    :class="{ 'opacity-50': !agent.enabled }"
+                    class="mr-4"
+                    data-testid="agent-avatar-placeholder"
+                  >
+                    <v-icon
+                      :icon="mdiRobotOutline"
+                      class="text-secondary"
+                    />
+                  </v-avatar>
                 </template>
                 <template #append>
+                  <v-chip
+                    v-if="followUpCount(agent.id)"
+                    :text="t('followUps', { count: followUpCount(agent.id) })"
+                    color="warning"
+                    size="small"
+                    variant="tonal"
+                    class="mr-2"
+                    data-testid="autonomous-agent-follow-ups"
+                  />
                   <autonomous-agent-state-chips :agent="agent" />
                 </template>
               </v-list-item>
@@ -79,6 +108,7 @@ en:
   none: No autonomous agent yet.
   gated: Autonomous agents are still being rolled out. A superadmin in admin mode configures them for now.
   servers: "{count} MCP server(s)"
+  followUps: "{count} to follow up"
 fr:
   autonomousAgents: Agents autonomes
   list: Agents autonomes
@@ -86,18 +116,20 @@ fr:
   none: Aucun agent autonome pour le moment.
   gated: Les agents autonomes sont en cours de déploiement progressif. Pour l'instant, un superadministrateur en mode administration les configure.
   servers: "{count} serveur(s) MCP"
+  followUps: "{count} à traiter"
 </i18n>
 
 <script lang="ts" setup>
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { mdiRobotOffOutline, mdiRobotOutline } from '@mdi/js'
+import { mdiRobotOutline } from '@mdi/js'
 import DfSectionTabs from '@data-fair/lib-vuetify/section-tabs.vue'
 import { useFetch } from '@data-fair/lib-vue/fetch.js'
-import { useSession } from '@data-fair/lib-vue/session.js'
+import OwnerAvatar from '@data-fair/lib-vuetify/owner-avatar.vue'
 import AutonomousAgentCreateDialog from '~/components/AutonomousAgentCreateDialog.vue'
 import AutonomousAgentStateChips from '~/components/AutonomousAgentStateChips.vue'
-import { $apiPath, $uiConfig } from '~/context'
+import { useCanCreateAgents } from '~/composables/use-can-create-agents'
+import { $apiPath } from '~/context'
 
 const props = defineProps<{
   id: string
@@ -106,25 +138,22 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
-const session = useSession()
 
 const tab = ref('list')
 const tabs = computed(() => [{ key: 'list', title: t('list'), icon: mdiRobotOutline }])
 
-/**
- * Whether this session may CONFIGURE an autonomous agent.
- *
- * The write routes sit behind the progressive rollout gate, which requires superadmin admin mode
- * while it is on. Offering the form to an org admin would be offering a form whose every save the
- * API refuses, so the section explains the rollout instead of pretending.
- */
-const canConfigure = computed(() =>
-  !$uiConfig.autonomousAgentsRequireAdminMode || !!session.state.user?.adminMode
-)
+// The rollout gate and the admin role, one rule shared with the compact embed (see the composable).
+const canConfigure = useCanCreateAgents(() => ({ type: props.accountType, id: props.accountId }))
 
 const apiBase = computed(() => `${$apiPath}/autonomous-agents/${props.accountType}/${props.accountId}`)
 const agentsFetch = useFetch<{ results: any[] }>(apiBase)
 const agents = computed(() => agentsFetch.data.value?.results ?? [])
+
+// The open follow-ups of each agent, in one request: the admin list does not carry them.
+const followUpsFetch = useFetch<{ results: Array<{ agentId: string, count: number }> }>(
+  () => `${apiBase.value}/follow-ups?size=100`, { notifError: false }
+)
+const followUpCount = (agentId: string) => followUpsFetch.data.value?.results.find(row => row.agentId === agentId)?.count ?? 0
 
 const subtitle = (agent: any) => t('servers', { count: agent.mcpServers?.length ?? 0 })
 

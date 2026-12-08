@@ -14,6 +14,16 @@ const base: StoredConversationMessage = {
 }
 
 test.describe('autonomousAgentMessageToChat', () => {
+  test('a task run\'s prompt reads as the task\'s own, not as the model\'s English framing', async () => {
+    const { runAsMessages } = await import('../../../api/src/tasks/run-messages.ts')
+    const [prompt] = runAsMessages({ id: 'r1', taskTitle: 'Veille', prompt: 'Vérifie les jeux de données' })
+    // the model reads the framed text (data parts are not sent to it)
+    assert.match((prompt.parts[0] as any).text, /^Planned task "Veille"/)
+    const chat = autonomousAgentMessageToChat({ seq: 1, role: 'user', parts: prompt.parts as any })
+    assert.equal(chat.content, 'Vérifie les jeux de données')
+    assert.equal(chat.taskTitle, 'Veille')
+  })
+
   test('carries role and content through', () => {
     const chat = autonomousAgentMessageToChat({ ...base, parts: [{ type: 'text', text: 'hello' }] })
     assert.equal(chat.role, 'user')

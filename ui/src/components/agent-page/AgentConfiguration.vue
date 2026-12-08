@@ -1,8 +1,72 @@
 <template>
+  <!-- The agent's state, before what it is: whether it runs, who it acts as, and its removal. Each saves on its
+       own, apart from the form's draft. -->
+  <v-card
+    variant="outlined"
+    class="mb-4 pa-4"
+    data-testid="autonomous-agent-status"
+  >
+    <div class="d-flex flex-wrap align-center ga-4">
+      <!-- The agent's on/off state, not a field of the form: it saves at once, on its own. -->
+      <v-switch
+        :model-value="agent.enabled"
+        :label="t('enabled')"
+        :loading="toggling"
+        :disabled="toggling"
+        color="primary"
+        density="compact"
+        hide-details
+        inline
+        class="flex-grow-0"
+        data-testid="autonomous-agent-enabled"
+        @update:model-value="(value: boolean | null) => emit('toggleEnabled', !!value)"
+      />
+      <div
+        class="flex-grow-1 d-flex flex-wrap align-center ga-2 text-body-2"
+        data-testid="autonomous-agent-identity"
+      >
+        <template v-if="agent.nhi?.clientId">
+          <owner-avatar
+            v-if="agent.avatarOwner"
+            :owner="agent.avatarOwner"
+            :size="24"
+            :show-tooltip="false"
+          />
+          <span class="text-medium-emphasis">{{ t('identity', { name: agent.avatarOwner?.name ?? agent.title }) }}</span>
+        </template>
+        <!-- The identity is created in simple-directory from here, so the admin never leaves this UI.
+             Not while editing: enrolling re-reads the agent, which would drop the unsaved edits. The hint
+             is on a wrapper because a disabled button receives no hover. -->
+        <template v-else>
+          <span>{{ t('noIdentity') }}</span>
+          <span :title="hasDiff ? t('saveFirst') : undefined">
+            <v-btn
+              color="warning"
+              variant="flat"
+              data-testid="autonomous-agent-enrol"
+              :disabled="hasDiff"
+              :loading="enrolling"
+              :text="t('enrol')"
+              @click="createIdentity()"
+            />
+          </span>
+        </template>
+      </div>
+      <v-btn
+        color="error"
+        variant="text"
+        :prepend-icon="mdiDelete"
+        :text="t('delete')"
+        data-testid="autonomous-agent-delete"
+        @click="emit('delete')"
+      />
+    </div>
+  </v-card>
+
   <v-alert
     v-if="enrolError"
     type="warning"
-    variant="tonal"
+    variant="outlined"
     class="mb-2"
     data-testid="autonomous-agent-enrol-error"
     :title="t('enrolFailed')"
@@ -13,10 +77,17 @@
   <v-alert
     v-if="syncError"
     type="warning"
-    variant="tonal"
+    variant="outlined"
     class="mb-2"
     data-testid="autonomous-agent-identity-sync-error"
     :text="syncError"
+  />
+
+  <agent-avatar-field
+    v-if="agent.avatarOwner"
+    :agent="agent"
+    class="mb-2"
+    @changed="emit('changed')"
   />
 
   <df-section-tabs
@@ -26,23 +97,6 @@
   >
     <template #actions>
       <div class="d-flex flex-wrap align-center ga-2">
-        <!-- The identity is created in simple-directory from here, so the admin never leaves this UI.
-             Not while editing: enrolling re-reads the agent, which would drop the unsaved edits. The hint
-             is on a wrapper because a disabled button receives no hover. -->
-        <span
-          v-if="!agent.nhi?.clientId"
-          :title="hasDiff ? t('saveFirst') : undefined"
-        >
-          <v-btn
-            color="warning"
-            variant="tonal"
-            data-testid="autonomous-agent-enrol"
-            :disabled="hasDiff"
-            :loading="enrolling"
-            :text="t('enrol')"
-            @click="createIdentity()"
-          />
-        </span>
         <form-actions
           :has-diff="hasDiff"
           :valid="valid"
@@ -78,7 +132,7 @@
         value="mission"
         eager
       >
-        <v-form v-model="tabValid.mission">
+        <v-form v-model="partValid.mission">
           <vjsf-autonomous-agent-form-mission
             :model-value="parts.mission"
             :options="vjsfOptions"
@@ -91,7 +145,7 @@
         value="tools"
         eager
       >
-        <v-form v-model="tabValid.tools">
+        <v-form v-model="partValid.tools">
           <vjsf-autonomous-agent-form-tools
             :model-value="parts.tools"
             :options="vjsfOptions"
@@ -104,45 +158,96 @@
         value="security"
         eager
       >
-        <v-form v-model="tabValid.security">
-          <vjsf-autonomous-agent-form-security
-            :model-value="parts.security"
-            :options="vjsfOptions"
-            :locale="locale"
-            @update:model-value="(data: any) => onPartUpdate('security', data)"
-          />
-        </v-form>
-        <!-- Not part of the agent document: the identity's maximum scopes live on its NHI in simple-directory. -->
-        <template v-if="agent.nhi?.clientId">
+        <!-- In the order a reader needs it: what the agent may do, who may make it act (and so borrows that),
+             then what is checked before it changes anything. Each section titled from the schema. -->
+        <section data-testid="autonomous-agent-security-rights">
+          <h2 class="text-title-large mb-2">
+            {{ t('sections.rights') }}
+          </h2>
+          <v-form v-model="partValid.role">
+            <vjsf-autonomous-agent-form-role
+              :model-value="parts.role"
+              :options="vjsfOptions"
+              :locale="locale"
+              @update:model-value="(data: any) => onPartUpdate('role', data)"
+            />
+          </v-form>
+          <!-- Not part of the agent document: the identity's maximum scopes live on its NHI in simple-directory. -->
+          <template v-if="agent.nhi?.clientId">
+            <v-alert
+              v-if="scopesError"
+              type="error"
+              variant="outlined"
+              class="my-2"
+              data-testid="autonomous-agent-scopes-error"
+              :text="scopesError"
+            />
+            <nhi-scopes-field
+              v-model="scopes"
+              :items="scopeItems"
+              :readonly="scopesElsewhere"
+              class="mt-2"
+            />
+            <v-alert
+              v-if="unreachableHosts"
+              color="primary"
+              variant="outlined"
+              class="mt-4"
+              data-testid="autonomous-agent-unreachable-sites"
+              :text="t('unreachableSites', { sites: unreachableHosts })"
+            />
+          </template>
+        </section>
+        <section
+          class="mt-8"
+          data-testid="autonomous-agent-security-instructors"
+        >
+          <h2 class="text-title-large mb-2">
+            {{ schemaText('instructors', 'title') }}
+          </h2>
+          <!-- What adding someone here means, stated before the list rather than in a tooltip. -->
           <v-alert
-            v-if="scopesError"
-            type="error"
-            variant="tonal"
-            class="my-2"
-            data-testid="autonomous-agent-scopes-error"
-            :text="scopesError"
+            type="warning"
+            variant="outlined"
+            density="compact"
+            class="mb-2"
+            data-testid="autonomous-agent-instructors-warning"
+            :text="schemaText('instructors', 'description')"
           />
-          <nhi-scopes-field
-            v-model="scopes"
-            :items="scopeItems"
-            :readonly="scopesElsewhere"
-            class="mt-4"
-          />
-          <v-alert
-            v-if="unreachableHosts"
-            type="info"
-            variant="tonal"
-            class="mt-4"
-            data-testid="autonomous-agent-unreachable-sites"
-            :text="t('unreachableSites', { sites: unreachableHosts })"
-          />
-        </template>
+          <v-form v-model="partValid.instructors">
+            <vjsf-autonomous-agent-form-instructors
+              :model-value="parts.instructors"
+              :options="vjsfOptions"
+              :locale="locale"
+              @update:model-value="(data: any) => onPartUpdate('instructors', data)"
+            />
+          </v-form>
+        </section>
+        <section
+          class="mt-8"
+          data-testid="autonomous-agent-security-approval"
+        >
+          <h2 class="text-title-large mb-2">
+            {{ schemaText('approvalRoutes', 'title') }}
+          </h2>
+          <p class="text-body-2 text-medium-emphasis mb-2">
+            {{ schemaText('approvalRoutes', 'description') }}
+          </p>
+          <v-form v-model="partValid.approval">
+            <vjsf-autonomous-agent-form-approval
+              :model-value="parts.approval"
+              :options="{ ...vjsfOptions, density: 'compact' }"
+              :locale="locale"
+              @update:model-value="(data: any) => onPartUpdate('approval', data)"
+            />
+          </v-form>
+        </section>
       </v-tabs-window-item>
       <v-tabs-window-item
         value="memory"
         eager
       >
-        <v-form v-model="tabValid.memory">
+        <v-form v-model="partValid.memory">
           <vjsf-autonomous-agent-form-memory
             :model-value="parts.memory"
             :options="vjsfOptions"
@@ -168,13 +273,19 @@
 
 <i18n lang="yaml">
 en:
-  title: Configuration
+  title: What the agent is and does
+  enabled: Enabled
+  identity: "Acts as its own identity: {name}"
+  noIdentity: No identity yet, the agent cannot work.
+  delete: Delete
   saved: Changes have been saved
   tabs:
     mission: Mission
     tools: Tools
     security: Security
     memory: Memory
+  sections:
+    rights: What the agent may do
   enrol: Create the identity
   enrolFailed: The identity of this autonomous agent could not be created
   saveFirst: Save or cancel your changes before creating the identity.
@@ -186,13 +297,19 @@ en:
     both: name and role
   unreachableSites: "These sites of the organization use their own sign-in: the agent cannot act on them as itself, only anonymously: {sites}"
 fr:
-  title: Configuration
+  title: Ce qu'est l'agent et ce qu'il fait
+  enabled: Activé
+  identity: "Agit sous sa propre identité : {name}"
+  noIdentity: Pas encore d'identité, l'agent ne peut pas travailler.
+  delete: Supprimer
   saved: Les modifications ont été enregistrées
   tabs:
     mission: Mission
     tools: Outils
     security: Sécurité
     memory: Mémoire
+  sections:
+    rights: Ce que l'agent peut faire
   enrol: Créer l'identité
   enrolFailed: L'identité de cet agent autonome n'a pas pu être créée
   saveFirst: Enregistrez ou annulez vos modifications avant de créer l'identité.
@@ -209,20 +326,27 @@ fr:
 import { computed, ref, shallowRef, toRaw, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { mdiBrain, mdiCardAccountDetailsOutline, mdiShieldLockOutline, mdiToolboxOutline } from '@mdi/js'
+import { mdiBrain, mdiCardAccountDetailsOutline, mdiDelete, mdiShieldLockOutline, mdiToolboxOutline } from '@mdi/js'
 import DfSectionTabs from '@data-fair/lib-vuetify/section-tabs.vue'
+import OwnerAvatar from '@data-fair/lib-vuetify/owner-avatar.vue'
 import { useAsyncAction } from '@data-fair/lib-vue/async-action.js'
 import { useLeaveGuard } from '@data-fair/lib-vue/leave-guard.js'
-import { identityPatch } from '@agents/shared/autonomous-agent-identity'
+import { autonomousAgentNhiName, identityPatch } from '@agents/shared/autonomous-agent-identity'
 import missionSlice from '../../../../api/doc/autonomous-agents/autonomous-agent-form-mission/schema.js'
 import toolsSlice from '../../../../api/doc/autonomous-agents/autonomous-agent-form-tools/schema.js'
-import securitySlice from '../../../../api/doc/autonomous-agents/autonomous-agent-form-security/schema.js'
+import roleSlice from '../../../../api/doc/autonomous-agents/autonomous-agent-form-role/schema.js'
+import instructorsSlice from '../../../../api/doc/autonomous-agents/autonomous-agent-form-instructors/schema.js'
+import approvalSlice from '../../../../api/doc/autonomous-agents/autonomous-agent-form-approval/schema.js'
+import autonomousAgentSchema from '../../../../api/types/autonomous-agent/schema.js'
 import memorySlice from '../../../../api/doc/autonomous-agents/autonomous-agent-form-memory/schema.js'
 import VjsfAutonomousAgentFormMission from '~/components/vjsf/vjsf-autonomous-agent-form-mission.vue'
 import VjsfAutonomousAgentFormTools from '~/components/vjsf/vjsf-autonomous-agent-form-tools.vue'
-import VjsfAutonomousAgentFormSecurity from '~/components/vjsf/vjsf-autonomous-agent-form-security.vue'
+import VjsfAutonomousAgentFormRole from '~/components/vjsf/vjsf-autonomous-agent-form-role.vue'
+import VjsfAutonomousAgentFormInstructors from '~/components/vjsf/vjsf-autonomous-agent-form-instructors.vue'
+import VjsfAutonomousAgentFormApproval from '~/components/vjsf/vjsf-autonomous-agent-form-approval.vue'
 import VjsfAutonomousAgentFormMemory from '~/components/vjsf/vjsf-autonomous-agent-form-memory.vue'
 import AgentMemoryPanel from '~/components/AgentMemoryPanel.vue'
+import AgentAvatarField from '~/components/agent-page/AgentAvatarField.vue'
 import FormActions from '~/components/FormActions.vue'
 import NhiScopesField from '~/components/agent-page/NhiScopesField.vue'
 import { sameScopes, scopesPatchValue, type ScopeRow } from '~/utils/nhi-scopes'
@@ -237,27 +361,45 @@ const props = defineProps<{
   agent: any
   accountType: string
   accountId: string
+  /** The on/off switch is saving (the page saves it, from the stored agent). */
+  toggling?: boolean
 }>()
-// The page owns the agent (its header shows the same state), so a change here asks it to re-read.
-const emit = defineEmits<{ changed: [] }>()
+// The page owns the agent, its on/off state and its deletion: a change here asks it to re-read, or to act.
+const emit = defineEmits<{ changed: [], toggleEnabled: [enabled: boolean], delete: [] }>()
 
 const { t, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()
 
-// ---- one draft, edited through one vjsf form per tab ----
+// ---- one draft, edited through one vjsf form per slice ----
 
-// Each tab edits a slice of the agent schema (api/doc/autonomous-agents/autonomous-agent-form-part.js): the
-// fields of a tab are read from its slice, so they cannot drift.
-type TabKey = 'mission' | 'tools' | 'security' | 'memory'
-const TAB_FIELDS: Record<TabKey, string[]> = {
+// Each slice is a part of the agent schema (api/doc/autonomous-agents/autonomous-agent-form-part.js): the
+// fields of a form are read from its slice, so they cannot drift. A tab shows one slice, or several in sections.
+type PartKey = 'mission' | 'tools' | 'role' | 'instructors' | 'approval' | 'memory'
+const PART_FIELDS: Record<PartKey, string[]> = {
   mission: Object.keys(missionSlice.properties),
   tools: Object.keys(toolsSlice.properties),
-  security: Object.keys(securitySlice.properties),
+  role: Object.keys(roleSlice.properties),
+  instructors: Object.keys(instructorsSlice.properties),
+  approval: Object.keys(approvalSlice.properties),
   memory: Object.keys(memorySlice.properties)
 }
-const tabKeys = Object.keys(TAB_FIELDS) as TabKey[]
-const slicedFields = tabKeys.flatMap(key => TAB_FIELDS[key])
+const partKeys = Object.keys(PART_FIELDS) as PartKey[]
+const slicedFields = partKeys.flatMap(key => PART_FIELDS[key])
+type TabKey = 'mission' | 'tools' | 'security' | 'memory'
+const TAB_PARTS: Record<TabKey, PartKey[]> = {
+  mission: ['mission'],
+  tools: ['tools'],
+  security: ['role', 'instructors', 'approval'],
+  memory: ['memory']
+}
+const tabKeys = Object.keys(TAB_PARTS) as TabKey[]
+
+/** A section's title or introduction, from the agent schema in the page's language: its slice leaves them out. */
+const schemaText = (key: 'instructors' | 'approvalRoutes', annotation: 'title' | 'description'): string => {
+  const property = (autonomousAgentSchema.properties as Record<string, any>)[key]
+  return property[`x-i18n-${annotation}`]?.[locale.value] ?? property[annotation]
+}
 
 // The projection lives in a tested function, not inline: the write route treats its body as the whole
 // writable document, so a property forgotten here would be silently wiped — and for nhi that un-enrols the
@@ -280,7 +422,7 @@ const reset = () => {
 
 const hasDiff = computed(() => scopesChanged.value || JSON.stringify(canonical(draft.value)) !== JSON.stringify(canonical(saved.value)))
 
-// The agent is re-read after a change made outside this form — the header's enabled switch saves on its
+// The agent is re-read after a change made outside this form — the status block's enabled switch saves on its
 // own. Unsaved edits survive it: the stored agent becomes the new baseline, and only `enabled` (on no tab)
 // is taken into the draft, so a later Save does not revert the switch.
 watch(() => props.agent, (agent) => {
@@ -303,27 +445,28 @@ const pick = (source: Record<string, any>, keys: string[]) =>
   Object.fromEntries(keys.filter(key => source[key] !== undefined).map(key => [key, source[key]]))
 const sameContent = (a: any, b: any) => JSON.stringify(canonical(a)) === JSON.stringify(canonical(b))
 
-const parts = shallowRef<Record<TabKey, Record<string, any>>>({ mission: {}, tools: {}, security: {}, memory: {} })
+const parts = shallowRef<Record<PartKey, Record<string, any>>>({ mission: {}, tools: {}, role: {}, instructors: {}, approval: {}, memory: {} })
 let composed: Record<string, any> | null = null
 watch(draft, (value) => {
   if (toRaw(value) === composed) return
-  parts.value = Object.fromEntries(tabKeys.map(key => {
-    const part = pick(value, TAB_FIELDS[key])
+  parts.value = Object.fromEntries(partKeys.map(key => {
+    const part = pick(value, PART_FIELDS[key])
     return [key, sameContent(part, parts.value[key]) ? parts.value[key] : part]
-  })) as Record<TabKey, Record<string, any>>
+  })) as Record<PartKey, Record<string, any>>
 }, { immediate: true })
 
-const onPartUpdate = (tab: TabKey, data: Record<string, any>) => {
-  parts.value = { ...parts.value, [tab]: data }
+const onPartUpdate = (part: PartKey, data: Record<string, any>) => {
+  parts.value = { ...parts.value, [part]: data }
   // what no tab shows (nhi, enabled) travels unchanged
   const unsliced = Object.fromEntries(Object.entries(draft.value).filter(([key]) => !slicedFields.includes(key)))
-  composed = Object.assign(unsliced, ...tabKeys.map(key => parts.value[key]))
+  composed = Object.assign(unsliced, ...partKeys.map(key => parts.value[key]))
   draft.value = composed!
 }
 
 // v-form reports null until validated: only an explicit false blocks the save
-const tabValid = ref<Record<TabKey, boolean | null>>({ mission: null, tools: null, security: null, memory: null })
-const valid = computed(() => tabKeys.every(key => tabValid.value[key] !== false))
+const partValid = ref<Record<PartKey, boolean | null>>({ mission: null, tools: null, role: null, instructors: null, approval: null, memory: null })
+const valid = computed(() => partKeys.every(key => partValid.value[key] !== false))
+const tabInvalid = (tab: TabKey) => TAB_PARTS[tab].some(key => partValid.value[key] === false)
 
 // The tab lives in the query, apart from the page's own `tab`, so a reload or a shared link keeps it.
 const tab = computed({
@@ -340,7 +483,7 @@ const tabs = computed(() => tabKeys.map(key => ({
   key,
   icon: TAB_ICONS[key],
   title: t(`tabs.${key}`),
-  color: tabValid.value[key] === false ? 'error' : undefined
+  color: tabInvalid(key) ? 'error' : undefined
 })))
 
 // ---- vjsf ----
@@ -382,13 +525,31 @@ const vjsfOptions = computed(() => ({
 
 // ---- identity (federated with simple-directory, client-side) ----
 
-const { enrolling, error: enrolError, enrol, syncIdentity, readScopes, readIdentityScopes } = useAutonomousAgentEnrolment(props.accountType, props.accountId)
+const { enrolling, error: enrolError, enrol, syncIdentity, readScopes, readIdentity } = useAutonomousAgentEnrolment(props.accountType, props.accountId)
+
+const syncError = ref<string | null>(null)
+
+/**
+ * The identity's name is the agent's title (its avatar's initials come from it). The name is written when the
+ * identity is created and when the title changes; an identity named otherwise (an earlier naming rule, an edit
+ * in the directory) is renamed here, once its configuration is opened by who may configure it.
+ */
+const resyncName = async (clientId: string, directoryName: string | undefined) => {
+  const expected = autonomousAgentNhiName(props.agent.title)
+  if (directoryName === undefined || directoryName === expected) return
+  try {
+    await syncIdentity(clientId, { name: expected })
+  } catch (err) {
+    syncError.value = t('syncFailed', { field: t('fields.name'), message: enrolmentErrorMessage(err) })
+  }
+}
 
 const loadScopes = async (clientId: string | undefined) => {
   if (!clientId) return
   readScopes().then(rows => { scopeItems.value = rows }).catch(() => { scopeItems.value = [] })
   try {
-    const identity = await readIdentityScopes(clientId)
+    const identity = await readIdentity(clientId)
+    if (!identity.managedElsewhere) await resyncName(clientId, identity.name)
     savedScopes.value = identity.scopes
     scopesElsewhere.value = identity.managedElsewhere
   } catch {
@@ -430,8 +591,6 @@ const createIdentity = async () => {
     // enrolError carries simple-directory's own message, shown above the block.
   }
 }
-
-const syncError = ref<string | null>(null)
 
 const save = useAsyncAction(async () => {
   const body = draft.value

@@ -30,6 +30,23 @@ export default {
         summary: { type: 'string' }
       }
     },
+    // A needs-attention task run is an open follow-up until it is handled: continued in a conversation, or
+    // dismissed by an admin.
+    handled: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['at', 'how'],
+      properties: {
+        at: { type: 'string', format: 'date-time' },
+        how: { type: 'string', enum: ['continued', 'dismissed'] },
+        by: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['id', 'name'],
+          properties: { id: { type: 'string' }, name: { type: 'string' } }
+        }
+      }
+    },
     // A task run: the slot it was due for.
     scheduledFor: { type: 'string', format: 'date-time' },
     owner: {

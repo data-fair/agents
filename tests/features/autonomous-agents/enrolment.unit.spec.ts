@@ -36,10 +36,9 @@ test.describe('autonomousAgentNhiBody', () => {
     assert.equal(autonomousAgentNhiBody({ agentId: 'a', title: 't', issuer, role: 'admin' }).role, 'admin')
   })
 
-  test('names the identity so it is recognisable in simple-directory own list', () => {
+  test('names the identity as the agent, as simple-directory lists it and draws its initials', () => {
     const body = autonomousAgentNhiBody({ agentId: 'abc123', title: 'Support triage', issuer })
-    assert.match(body.name, /Support triage/)
-    assert.match(body.name, /autonomous agent/i)
+    assert.equal(body.name, 'Support triage')
   })
 
   test('carries no inline jwks, so key rotation needs no re-enrolment', () => {
@@ -128,7 +127,7 @@ test.describe('identityPatch', () => {
   })
 
   test('a title change renames the identity', () => {
-    assert.deepEqual(identityPatch({ title: 'A', role: 'user' }, { title: 'B', role: 'user' }), { name: 'B (autonomous agent)' })
+    assert.deepEqual(identityPatch({ title: 'A', role: 'user' }, { title: 'B', role: 'user' }), { name: 'B' })
   })
 
   test('a role change carries the role only', () => {
@@ -142,6 +141,12 @@ test.describe('identityPatch', () => {
   test('the registration body and the rename use the same name', () => {
     const body = autonomousAgentNhiBody({ agentId: 'a', title: 'Support', issuer, role: undefined })
     assert.equal(body.name, autonomousAgentNhiName('Support'))
+  })
+
+  test('the identity is named as the agent, so its avatar draws the agent\'s initials', () => {
+    // simple-directory's initials library takes a parenthesized part as the initials: a suffix drew "Aut"
+    assert.equal(autonomousAgentNhiName('Veille des données'), 'Veille des données')
+    assert.doesNotMatch(autonomousAgentNhiName('Support'), /\(/)
   })
 })
 

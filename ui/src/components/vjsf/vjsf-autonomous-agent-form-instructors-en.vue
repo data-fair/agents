@@ -12,8 +12,6 @@ import '@koumoul/vjsf/styles/vjsf.css'
 
 import sectionNode from '@koumoul/vjsf/components/nodes/section.vue'
 
-import radiogroupNode from '@koumoul/vjsf/components/nodes/radio-group.vue'
-
 import listNode from '@koumoul/vjsf/components/nodes/list.vue'
 
 import oneofselectNode from '@koumoul/vjsf/components/nodes/one-of-select.vue'
@@ -28,7 +26,7 @@ import equal from "ajv/dist/runtime/equal.js";
 
 const export0 = validate22;
 const schema26 = {"$id":"export0","$ref":"https://github.com/data-fair/lib/access-ref#/oneOf/0"};
-const schema28 = {"title":"An organization member","layout":{"if":"context.owner.type === 'organization'"},"required":["mode","type","id"],"additionalProperties":false,"properties":{"mode":{"type":"string","const":"member","__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/0/properties/mode","errorMessage":{}},"type":{"type":"string","const":"user","__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/0/properties/type","errorMessage":{}},"id":{"type":"string","title":"Member","layout":{"getItems":{"url":{"type":"js-tpl","expr":"/simple-directory/api/organizations/${context.owner.id}/members","pure":true,"dataAlias":"value","ref":4},"itemsResults":{"type":"js-eval","expr":"data.results","pure":true,"dataAlias":"body","ref":8},"itemTitle":{"type":"js-eval","expr":"item.name","pure":true,"dataAlias":"item","ref":5},"itemValue":{"type":"js-eval","expr":"item.id","pure":true,"dataAlias":"item","ref":6},"itemIcon":{"type":"js-eval","expr":"`/simple-directory/api/avatars/user/${item.id}/avatar.png`","pure":true,"dataAlias":"item","ref":7}}},"__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/0/properties/id","errorMessage":{}}},"type":"object","__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/0","errorMessage":{"required":{"mode":"required information","type":"required information","id":"required information"}}};
+const schema28 = {"title":"An organization member","layout":{"if":"context.owner.type === 'organization'"},"required":["mode","type","id"],"additionalProperties":false,"properties":{"mode":{"type":"string","const":"member","__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/0/properties/mode","errorMessage":{}},"type":{"type":"string","const":"user","__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/0/properties/type","errorMessage":{}},"id":{"type":"string","title":"Member","layout":{"getItems":{"url":{"type":"js-tpl","expr":"/simple-directory/api/organizations/${context.owner.id}/members","pure":true,"dataAlias":"value","ref":3},"itemsResults":{"type":"js-eval","expr":"data.results","pure":true,"dataAlias":"body","ref":7},"itemTitle":{"type":"js-eval","expr":"item.name","pure":true,"dataAlias":"item","ref":4},"itemValue":{"type":"js-eval","expr":"item.id","pure":true,"dataAlias":"item","ref":5},"itemIcon":{"type":"js-eval","expr":"`/simple-directory/api/avatars/user/${item.id}/avatar.png`","pure":true,"dataAlias":"item","ref":6}}},"__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/0/properties/id","errorMessage":{}}},"type":"object","__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/0","errorMessage":{"required":{"mode":"required information","type":"required information","id":"required information"}}};
 const obj0 = {"required":"missingProperty","dependencies":"property","dependentRequired":"property"};
 
 function validate22(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
@@ -488,7 +486,7 @@ validate25.evaluated = {"dynamicProps":false,"dynamicItems":false};
 
 const export3 = validate26;
 const schema33 = {"$id":"export3","$ref":"https://github.com/data-fair/lib/access-ref#/oneOf/2"};
-const schema34 = {"title":"A partner organization","layout":{"if":"context.owner.type === 'organization'"},"required":["mode","type","id"],"additionalProperties":false,"properties":{"mode":{"type":"string","const":"member","__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/2/properties/mode","errorMessage":{}},"type":{"type":"string","const":"organization","__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/2/properties/type","errorMessage":{}},"department":{"type":"string","const":"*","__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/2/properties/department","errorMessage":{}},"roles":{"type":"array","const":[],"items":{"type":"string","__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/2/properties/roles/items","errorMessage":{}},"__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/2/properties/roles","errorMessage":{}},"id":{"type":"string","title":"Partner","layout":{"getItems":{"url":{"type":"js-tpl","expr":"/simple-directory/api/organizations/${context.owner.id}","pure":true,"dataAlias":"value","ref":9},"itemsResults":{"type":"js-eval","expr":"data.partners","pure":true,"dataAlias":"body","ref":11},"itemTitle":{"type":"js-eval","expr":"item.name","pure":true,"dataAlias":"item","ref":5},"itemValue":{"type":"js-eval","expr":"item.id","pure":true,"dataAlias":"item","ref":6},"itemIcon":{"type":"js-eval","expr":"`/simple-directory/api/avatars/organization/${item.id}/avatar.png`","pure":true,"dataAlias":"item","ref":10}}},"__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/2/properties/id","errorMessage":{}}},"type":"object","__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/2","errorMessage":{"required":{"mode":"required information","type":"required information","id":"required information"}}};
+const schema34 = {"title":"A partner organization","layout":{"if":"context.owner.type === 'organization'"},"required":["mode","type","id"],"additionalProperties":false,"properties":{"mode":{"type":"string","const":"member","__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/2/properties/mode","errorMessage":{}},"type":{"type":"string","const":"organization","__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/2/properties/type","errorMessage":{}},"department":{"type":"string","const":"*","__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/2/properties/department","errorMessage":{}},"roles":{"type":"array","const":[],"items":{"type":"string","__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/2/properties/roles/items","errorMessage":{}},"__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/2/properties/roles","errorMessage":{}},"id":{"type":"string","title":"Partner","layout":{"getItems":{"url":{"type":"js-tpl","expr":"/simple-directory/api/organizations/${context.owner.id}","pure":true,"dataAlias":"value","ref":8},"itemsResults":{"type":"js-eval","expr":"data.partners","pure":true,"dataAlias":"body","ref":10},"itemTitle":{"type":"js-eval","expr":"item.name","pure":true,"dataAlias":"item","ref":4},"itemValue":{"type":"js-eval","expr":"item.id","pure":true,"dataAlias":"item","ref":5},"itemIcon":{"type":"js-eval","expr":"`/simple-directory/api/avatars/organization/${item.id}/avatar.png`","pure":true,"dataAlias":"item","ref":9}}},"__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/2/properties/id","errorMessage":{}}},"type":"object","__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/2","errorMessage":{"required":{"mode":"required information","type":"required information","id":"required information"}}};
 const func0 = equal;
 
 function validate26(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
@@ -824,7 +822,7 @@ validate27.evaluated = {"dynamicProps":false,"dynamicItems":false};
 
 const export5 = validate28;
 const schema37 = {"$id":"export5","$ref":"https://github.com/data-fair/lib/access-ref#/oneOf/3"};
-const schema38 = {"title":"A role or department of my organization","layout":{"if":"context.owner.type === 'organization'"},"required":["mode","type","id"],"additionalProperties":false,"properties":{"mode":{"type":"string","const":"internal","__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/3/properties/mode","errorMessage":{}},"type":{"type":"string","const":"organization","__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/3/properties/type","errorMessage":{}},"id":{"type":"string","layout":{"comp":"none","getConstData":"context.owner.id"},"__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/3/properties/id","errorMessage":{}},"department":{"type":"string","title":"Department","layout":{"getItems":{"url":{"type":"js-tpl","expr":"/simple-directory/api/organizations/${context.owner.id}","pure":true,"dataAlias":"value","ref":9},"itemsResults":{"type":"js-eval","expr":"[...(data.departments || []), {id: \"*\", name: \"Tous les départements\"}, {id: \"-\", name: \"Racine de l'organisation uniquement\"}]","pure":true,"dataAlias":"body","ref":12},"itemTitle":{"type":"js-eval","expr":"item.name","pure":true,"dataAlias":"item","ref":5},"itemValue":{"type":"js-eval","expr":"item.id","pure":true,"dataAlias":"item","ref":6}}},"__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/3/properties/department","errorMessage":{}},"roles":{"type":"array","title":"Roles","items":{"type":"string","__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/3/properties/roles/items","errorMessage":{}},"layout":{"getItems":{"url":{"type":"js-tpl","expr":"/simple-directory/api/organizations/${context.owner.id}","pure":true,"dataAlias":"value","ref":9},"itemsResults":{"type":"js-eval","expr":"data.roles","pure":true,"dataAlias":"body","ref":13}}},"__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/3/properties/roles","errorMessage":{}}},"type":"object","__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/3","errorMessage":{"required":{"mode":"required information","type":"required information","id":"required information"}}};
+const schema38 = {"title":"A role or department of my organization","layout":{"if":"context.owner.type === 'organization'"},"required":["mode","type","id"],"additionalProperties":false,"properties":{"mode":{"type":"string","const":"internal","__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/3/properties/mode","errorMessage":{}},"type":{"type":"string","const":"organization","__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/3/properties/type","errorMessage":{}},"id":{"type":"string","layout":{"comp":"none","getConstData":"context.owner.id"},"__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/3/properties/id","errorMessage":{}},"department":{"type":"string","title":"Department","layout":{"getItems":{"url":{"type":"js-tpl","expr":"/simple-directory/api/organizations/${context.owner.id}","pure":true,"dataAlias":"value","ref":8},"itemsResults":{"type":"js-eval","expr":"[...(data.departments || []), {id: \"*\", name: \"Tous les départements\"}, {id: \"-\", name: \"Racine de l'organisation uniquement\"}]","pure":true,"dataAlias":"body","ref":11},"itemTitle":{"type":"js-eval","expr":"item.name","pure":true,"dataAlias":"item","ref":4},"itemValue":{"type":"js-eval","expr":"item.id","pure":true,"dataAlias":"item","ref":5}}},"__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/3/properties/department","errorMessage":{}},"roles":{"type":"array","title":"Roles","items":{"type":"string","__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/3/properties/roles/items","errorMessage":{}},"layout":{"getItems":{"url":{"type":"js-tpl","expr":"/simple-directory/api/organizations/${context.owner.id}","pure":true,"dataAlias":"value","ref":8},"itemsResults":{"type":"js-eval","expr":"data.roles","pure":true,"dataAlias":"body","ref":12}}},"__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/3/properties/roles","errorMessage":{}}},"type":"object","__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/3","errorMessage":{"required":{"mode":"required information","type":"required information","id":"required information"}}};
 
 function validate28(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 /*# sourceURL="export5" */;
@@ -1099,7 +1097,7 @@ validate28.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 const export6 = validate29;
 const schema39 = {"$id":"export6","$ref":"https://github.com/data-fair/lib/access-ref#"};
-const schema27 = {"$id":"https://github.com/data-fair/lib/access-ref","x-exports":["types","validate"],"title":"Access Ref","type":"object","discriminator":{"propertyName":"mode"},"oneOfLayout":{"emptyData":true},"oneOf":[{"title":"An organization member","layout":{"if":"context.owner.type === 'organization'"},"required":["mode","type","id"],"additionalProperties":false,"properties":{"mode":{"type":"string","const":"member","__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/0/properties/mode","errorMessage":{}},"type":{"type":"string","const":"user","__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/0/properties/type","errorMessage":{}},"id":{"type":"string","title":"Member","layout":{"getItems":{"url":{"type":"js-tpl","expr":"/simple-directory/api/organizations/${context.owner.id}/members","pure":true,"dataAlias":"value","ref":4},"itemsResults":{"type":"js-eval","expr":"data.results","pure":true,"dataAlias":"body","ref":8},"itemTitle":{"type":"js-eval","expr":"item.name","pure":true,"dataAlias":"item","ref":5},"itemValue":{"type":"js-eval","expr":"item.id","pure":true,"dataAlias":"item","ref":6},"itemIcon":{"type":"js-eval","expr":"`/simple-directory/api/avatars/user/${item.id}/avatar.png`","pure":true,"dataAlias":"item","ref":7}}},"__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/0/properties/id","errorMessage":{}}},"type":"object","__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/0","errorMessage":{"required":{"mode":"required information","type":"required information","id":"required information"}}},{"title":"An email","required":["mode","type","email"],"additionalProperties":false,"properties":{"mode":{"type":"string","const":"member","__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/1/properties/mode","errorMessage":{}},"type":{"type":"string","const":"user","__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/1/properties/type","errorMessage":{}},"email":{"type":"string","format":"email","title":"Email address","__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/1/properties/email","errorMessage":{}}},"type":"object","__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/1","errorMessage":{"required":{"mode":"required information","type":"required information","email":"required information"}}},{"title":"A partner organization","layout":{"if":"context.owner.type === 'organization'"},"required":["mode","type","id"],"additionalProperties":false,"properties":{"mode":{"type":"string","const":"member","__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/2/properties/mode","errorMessage":{}},"type":{"type":"string","const":"organization","__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/2/properties/type","errorMessage":{}},"department":{"type":"string","const":"*","__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/2/properties/department","errorMessage":{}},"roles":{"type":"array","const":[],"items":{"type":"string","__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/2/properties/roles/items","errorMessage":{}},"__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/2/properties/roles","errorMessage":{}},"id":{"type":"string","title":"Partner","layout":{"getItems":{"url":{"type":"js-tpl","expr":"/simple-directory/api/organizations/${context.owner.id}","pure":true,"dataAlias":"value","ref":9},"itemsResults":{"type":"js-eval","expr":"data.partners","pure":true,"dataAlias":"body","ref":11},"itemTitle":{"type":"js-eval","expr":"item.name","pure":true,"dataAlias":"item","ref":5},"itemValue":{"type":"js-eval","expr":"item.id","pure":true,"dataAlias":"item","ref":6},"itemIcon":{"type":"js-eval","expr":"`/simple-directory/api/avatars/organization/${item.id}/avatar.png`","pure":true,"dataAlias":"item","ref":10}}},"__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/2/properties/id","errorMessage":{}}},"type":"object","__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/2","errorMessage":{"required":{"mode":"required information","type":"required information","id":"required information"}}},{"title":"A role or department of my organization","layout":{"if":"context.owner.type === 'organization'"},"required":["mode","type","id"],"additionalProperties":false,"properties":{"mode":{"type":"string","const":"internal","__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/3/properties/mode","errorMessage":{}},"type":{"type":"string","const":"organization","__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/3/properties/type","errorMessage":{}},"id":{"type":"string","layout":{"comp":"none","getConstData":"context.owner.id"},"__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/3/properties/id","errorMessage":{}},"department":{"type":"string","title":"Department","layout":{"getItems":{"url":{"type":"js-tpl","expr":"/simple-directory/api/organizations/${context.owner.id}","pure":true,"dataAlias":"value","ref":9},"itemsResults":{"type":"js-eval","expr":"[...(data.departments || []), {id: \"*\", name: \"Tous les départements\"}, {id: \"-\", name: \"Racine de l'organisation uniquement\"}]","pure":true,"dataAlias":"body","ref":12},"itemTitle":{"type":"js-eval","expr":"item.name","pure":true,"dataAlias":"item","ref":5},"itemValue":{"type":"js-eval","expr":"item.id","pure":true,"dataAlias":"item","ref":6}}},"__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/3/properties/department","errorMessage":{}},"roles":{"type":"array","title":"Roles","items":{"type":"string","__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/3/properties/roles/items","errorMessage":{}},"layout":{"getItems":{"url":{"type":"js-tpl","expr":"/simple-directory/api/organizations/${context.owner.id}","pure":true,"dataAlias":"value","ref":9},"itemsResults":{"type":"js-eval","expr":"data.roles","pure":true,"dataAlias":"body","ref":13}}},"__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/3/properties/roles","errorMessage":{}}},"type":"object","__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/3","errorMessage":{"required":{"mode":"required information","type":"required information","id":"required information"}}}],"__pointer":"https://github.com/data-fair/lib/access-ref","errorMessage":{"oneOf":"chose one"}};
+const schema27 = {"$id":"https://github.com/data-fair/lib/access-ref","x-exports":["types","validate"],"title":"Access Ref","type":"object","discriminator":{"propertyName":"mode"},"oneOfLayout":{"emptyData":true},"oneOf":[{"title":"An organization member","layout":{"if":"context.owner.type === 'organization'"},"required":["mode","type","id"],"additionalProperties":false,"properties":{"mode":{"type":"string","const":"member","__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/0/properties/mode","errorMessage":{}},"type":{"type":"string","const":"user","__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/0/properties/type","errorMessage":{}},"id":{"type":"string","title":"Member","layout":{"getItems":{"url":{"type":"js-tpl","expr":"/simple-directory/api/organizations/${context.owner.id}/members","pure":true,"dataAlias":"value","ref":3},"itemsResults":{"type":"js-eval","expr":"data.results","pure":true,"dataAlias":"body","ref":7},"itemTitle":{"type":"js-eval","expr":"item.name","pure":true,"dataAlias":"item","ref":4},"itemValue":{"type":"js-eval","expr":"item.id","pure":true,"dataAlias":"item","ref":5},"itemIcon":{"type":"js-eval","expr":"`/simple-directory/api/avatars/user/${item.id}/avatar.png`","pure":true,"dataAlias":"item","ref":6}}},"__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/0/properties/id","errorMessage":{}}},"type":"object","__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/0","errorMessage":{"required":{"mode":"required information","type":"required information","id":"required information"}}},{"title":"An email","required":["mode","type","email"],"additionalProperties":false,"properties":{"mode":{"type":"string","const":"member","__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/1/properties/mode","errorMessage":{}},"type":{"type":"string","const":"user","__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/1/properties/type","errorMessage":{}},"email":{"type":"string","format":"email","title":"Email address","__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/1/properties/email","errorMessage":{}}},"type":"object","__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/1","errorMessage":{"required":{"mode":"required information","type":"required information","email":"required information"}}},{"title":"A partner organization","layout":{"if":"context.owner.type === 'organization'"},"required":["mode","type","id"],"additionalProperties":false,"properties":{"mode":{"type":"string","const":"member","__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/2/properties/mode","errorMessage":{}},"type":{"type":"string","const":"organization","__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/2/properties/type","errorMessage":{}},"department":{"type":"string","const":"*","__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/2/properties/department","errorMessage":{}},"roles":{"type":"array","const":[],"items":{"type":"string","__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/2/properties/roles/items","errorMessage":{}},"__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/2/properties/roles","errorMessage":{}},"id":{"type":"string","title":"Partner","layout":{"getItems":{"url":{"type":"js-tpl","expr":"/simple-directory/api/organizations/${context.owner.id}","pure":true,"dataAlias":"value","ref":8},"itemsResults":{"type":"js-eval","expr":"data.partners","pure":true,"dataAlias":"body","ref":10},"itemTitle":{"type":"js-eval","expr":"item.name","pure":true,"dataAlias":"item","ref":4},"itemValue":{"type":"js-eval","expr":"item.id","pure":true,"dataAlias":"item","ref":5},"itemIcon":{"type":"js-eval","expr":"`/simple-directory/api/avatars/organization/${item.id}/avatar.png`","pure":true,"dataAlias":"item","ref":9}}},"__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/2/properties/id","errorMessage":{}}},"type":"object","__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/2","errorMessage":{"required":{"mode":"required information","type":"required information","id":"required information"}}},{"title":"A role or department of my organization","layout":{"if":"context.owner.type === 'organization'"},"required":["mode","type","id"],"additionalProperties":false,"properties":{"mode":{"type":"string","const":"internal","__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/3/properties/mode","errorMessage":{}},"type":{"type":"string","const":"organization","__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/3/properties/type","errorMessage":{}},"id":{"type":"string","layout":{"comp":"none","getConstData":"context.owner.id"},"__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/3/properties/id","errorMessage":{}},"department":{"type":"string","title":"Department","layout":{"getItems":{"url":{"type":"js-tpl","expr":"/simple-directory/api/organizations/${context.owner.id}","pure":true,"dataAlias":"value","ref":8},"itemsResults":{"type":"js-eval","expr":"[...(data.departments || []), {id: \"*\", name: \"Tous les départements\"}, {id: \"-\", name: \"Racine de l'organisation uniquement\"}]","pure":true,"dataAlias":"body","ref":11},"itemTitle":{"type":"js-eval","expr":"item.name","pure":true,"dataAlias":"item","ref":4},"itemValue":{"type":"js-eval","expr":"item.id","pure":true,"dataAlias":"item","ref":5}}},"__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/3/properties/department","errorMessage":{}},"roles":{"type":"array","title":"Roles","items":{"type":"string","__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/3/properties/roles/items","errorMessage":{}},"layout":{"getItems":{"url":{"type":"js-tpl","expr":"/simple-directory/api/organizations/${context.owner.id}","pure":true,"dataAlias":"value","ref":8},"itemsResults":{"type":"js-eval","expr":"data.roles","pure":true,"dataAlias":"body","ref":12}}},"__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/3/properties/roles","errorMessage":{}}},"type":"object","__pointer":"https://github.com/data-fair/lib/access-ref#/oneOf/3","errorMessage":{"required":{"mode":"required information","type":"required information","id":"required information"}}}],"__pointer":"https://github.com/data-fair/lib/access-ref","errorMessage":{"oneOf":"chose one"}};
 
 function validate29(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 /*# sourceURL="export6" */;
@@ -2143,11 +2141,11 @@ return errors === 0;
 validate29.evaluated = {"dynamicProps":true,"dynamicItems":false};
 
 const export7 = validate30;
-const schema41 = {"$id":"export7","$ref":"https://github.com/data-fair/agents/autonomous-agent/form-security#"};
-const schema42 = {"$id":"https://github.com/data-fair/agents/autonomous-agent/form-security","x-exports":["vjsf"],"x-vjsf":{"xI18n":true,"pluginsImports":["@koumoul/vjsf-markdown"]},"x-vjsf-locales":["en","fr"],"type":"object","additionalProperties":false,"required":[],"layout":{"title":null},"properties":{"approvalRoutes":{"type":"object","additionalProperties":false,"title":"Approval","description":"Every operation that makes changes is reviewed automatically before it runs, against what the people instructing the agent asked. Planned tasks and scripts can use only the operations reviewed automatically: nobody is there to confirm.","properties":{"write":{"type":"string","default":"reviewer","layout":"radio-group","title":"Changes","oneOf":[{"const":"reviewer","title":"Reviewed automatically"},{"const":"reviewer+person","title":"Reviewed, then confirmed by a person"}],"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-security#/properties/approvalRoutes/properties/write","errorMessage":{"oneOf":"chose one"}},"destructive":{"type":"string","default":"reviewer+person","layout":"radio-group","title":"Destructive operations","oneOf":[{"const":"reviewer","title":"Reviewed automatically"},{"const":"reviewer+person","title":"Reviewed, then confirmed by a person"}],"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-security#/properties/approvalRoutes/properties/destructive","errorMessage":{"oneOf":"chose one"}}},"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-security#/properties/approvalRoutes","errorMessage":{}},"instructors":{"type":"array","default":[],"title":"Who may instruct","description":"Admins of the owning organization are always allowed. Anyone matched here borrows this autonomous agent's permissions.","items":{"$ref":"https://github.com/data-fair/lib/access-ref","__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-security#/properties/instructors/items","errorMessage":{"oneOf":"chose one"}},"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-security#/properties/instructors","errorMessage":{}},"role":{"type":"string","default":"user","title":"Role in the organization","description":"What the agent can do in the platform's services, like a member with this role.","layout":{"getItems":{"url":{"type":"js-tpl","expr":"/simple-directory/api/organizations/${context.owner.id}/roles","pure":true,"dataAlias":"value","ref":14}}},"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-security#/properties/role","errorMessage":{}}},"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-security#","errorMessage":{}};
+const schema41 = {"$id":"export7","$ref":"https://github.com/data-fair/agents/autonomous-agent/form-instructors#"};
+const schema42 = {"$id":"https://github.com/data-fair/agents/autonomous-agent/form-instructors","x-exports":["vjsf"],"x-vjsf":{"xI18n":true,"pluginsImports":["@koumoul/vjsf-markdown"]},"x-vjsf-locales":["en","fr"],"type":"object","additionalProperties":false,"required":[],"layout":{"title":null},"properties":{"instructors":{"type":"array","default":[],"items":{"$ref":"https://github.com/data-fair/lib/access-ref","__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-instructors#/properties/instructors/items","errorMessage":{"oneOf":"chose one"}},"layout":{"title":""},"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-instructors#/properties/instructors","errorMessage":{}}},"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-instructors#","errorMessage":{}};
 
 function validate31(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
-/*# sourceURL="https://github.com/data-fair/agents/autonomous-agent/form-security" */;
+/*# sourceURL="https://github.com/data-fair/agents/autonomous-agent/form-instructors" */;
 let vErrors = null;
 let errors = 0;
 const evaluated0 = validate31.evaluated;
@@ -2159,7 +2157,7 @@ evaluated0.items = undefined;
 }
 if(data && typeof data == "object" && !Array.isArray(data)){
 for(const key0 in data){
-if(!(((key0 === "approvalRoutes") || (key0 === "instructors")) || (key0 === "role"))){
+if(!(key0 === "instructors")){
 const err0 = {instancePath,schemaPath:"#/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key0},message:"must NOT have additional properties",schema:false,parentSchema:schema42,data};
 if(vErrors === null){
 vErrors = [err0];
@@ -2170,12 +2168,14 @@ vErrors.push(err0);
 errors++;
 }
 }
-if(data.approvalRoutes !== undefined){
-let data0 = data.approvalRoutes;
-if(data0 && typeof data0 == "object" && !Array.isArray(data0)){
-for(const key1 in data0){
-if(!((key1 === "write") || (key1 === "destructive"))){
-const err1 = {instancePath:instancePath+"/approvalRoutes",schemaPath:"#/properties/approvalRoutes/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key1},message:"must NOT have additional properties",schema:false,parentSchema:schema42.properties.approvalRoutes,data:data0};
+if(data.instructors !== undefined){
+let data0 = data.instructors;
+if(Array.isArray(data0)){
+const len0 = data0.length;
+for(let i0=0; i0<len0; i0++){
+let data1 = data0[i0];
+if(!(data1 && typeof data1 == "object" && !Array.isArray(data1))){
+const err1 = {instancePath:instancePath+"/instructors/" + i0,schemaPath:"https://github.com/data-fair/lib/access-ref/type",keyword:"type",params:{type: "object"},message:"must be object",schema:schema27.type,parentSchema:schema27,data:data1};
 if(vErrors === null){
 vErrors = [err1];
 }
@@ -2184,11 +2184,13 @@ vErrors.push(err1);
 }
 errors++;
 }
-}
-if(data0.write !== undefined){
-let data1 = data0.write;
-if(typeof data1 !== "string"){
-const err2 = {instancePath:instancePath+"/approvalRoutes/write",schemaPath:"#/properties/approvalRoutes/properties/write/type",keyword:"type",params:{type: "string"},message:"must be string",schema:schema42.properties.approvalRoutes.properties.write.type,parentSchema:schema42.properties.approvalRoutes.properties.write,data:data1};
+const _errs7 = errors;
+let valid4 = false;
+let passing0 = null;
+const _errs8 = errors;
+if(data1 && typeof data1 == "object" && !Array.isArray(data1)){
+if(data1.mode === undefined){
+const err2 = {instancePath:instancePath+"/instructors/" + i0,schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/0/required",keyword:"required",params:{missingProperty: "mode"},message:"must have required property '"+"mode"+"'",schema:schema27.oneOf[0].required,parentSchema:schema27.oneOf[0],data:data1};
 if(vErrors === null){
 vErrors = [err2];
 }
@@ -2197,12 +2199,8 @@ vErrors.push(err2);
 }
 errors++;
 }
-const _errs7 = errors;
-let valid2 = false;
-let passing0 = null;
-const _errs8 = errors;
-if("reviewer" !== data1){
-const err3 = {instancePath:instancePath+"/approvalRoutes/write",schemaPath:"#/properties/approvalRoutes/properties/write/oneOf/0/const",keyword:"const",params:{allowedValue: "reviewer"},message:"must be equal to constant",schema:"reviewer",parentSchema:schema42.properties.approvalRoutes.properties.write.oneOf[0],data:data1};
+if(data1.type === undefined){
+const err3 = {instancePath:instancePath+"/instructors/" + i0,schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/0/required",keyword:"required",params:{missingProperty: "type"},message:"must have required property '"+"type"+"'",schema:schema27.oneOf[0].required,parentSchema:schema27.oneOf[0],data:data1};
 if(vErrors === null){
 vErrors = [err3];
 }
@@ -2211,14 +2209,8 @@ vErrors.push(err3);
 }
 errors++;
 }
-var _valid0 = _errs8 === errors;
-if(_valid0){
-valid2 = true;
-passing0 = 0;
-}
-const _errs9 = errors;
-if("reviewer+person" !== data1){
-const err4 = {instancePath:instancePath+"/approvalRoutes/write",schemaPath:"#/properties/approvalRoutes/properties/write/oneOf/1/const",keyword:"const",params:{allowedValue: "reviewer+person"},message:"must be equal to constant",schema:"reviewer+person",parentSchema:schema42.properties.approvalRoutes.properties.write.oneOf[1],data:data1};
+if(data1.id === undefined){
+const err4 = {instancePath:instancePath+"/instructors/" + i0,schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/0/required",keyword:"required",params:{missingProperty: "id"},message:"must have required property '"+"id"+"'",schema:schema27.oneOf[0].required,parentSchema:schema27.oneOf[0],data:data1};
 if(vErrors === null){
 vErrors = [err4];
 }
@@ -2227,24 +2219,941 @@ vErrors.push(err4);
 }
 errors++;
 }
-var _valid0 = _errs9 === errors;
-if(_valid0 && valid2){
-valid2 = false;
-passing0 = [passing0, 1];
-}
-else {
-if(_valid0){
-valid2 = true;
-passing0 = 1;
-}
-}
-if(!valid2){
-const err5 = {instancePath:instancePath+"/approvalRoutes/write",schemaPath:"#/properties/approvalRoutes/properties/write/oneOf",keyword:"oneOf",params:{passingSchemas: passing0},message:"must match exactly one schema in oneOf",schema:schema42.properties.approvalRoutes.properties.write.oneOf,parentSchema:schema42.properties.approvalRoutes.properties.write,data:data1};
+for(const key1 in data1){
+if(!(((key1 === "mode") || (key1 === "type")) || (key1 === "id"))){
+const err5 = {instancePath:instancePath+"/instructors/" + i0,schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/0/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key1},message:"must NOT have additional properties",schema:false,parentSchema:schema27.oneOf[0],data:data1};
 if(vErrors === null){
 vErrors = [err5];
 }
 else {
 vErrors.push(err5);
+}
+errors++;
+}
+}
+if(data1.mode !== undefined){
+let data2 = data1.mode;
+if(typeof data2 !== "string"){
+const err6 = {instancePath:instancePath+"/instructors/" + i0+"/mode",schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/0/properties/mode/type",keyword:"type",params:{type: "string"},message:"must be string",schema:schema27.oneOf[0].properties.mode.type,parentSchema:schema27.oneOf[0].properties.mode,data:data2};
+if(vErrors === null){
+vErrors = [err6];
+}
+else {
+vErrors.push(err6);
+}
+errors++;
+}
+if("member" !== data2){
+const err7 = {instancePath:instancePath+"/instructors/" + i0+"/mode",schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/0/properties/mode/const",keyword:"const",params:{allowedValue: "member"},message:"must be equal to constant",schema:"member",parentSchema:schema27.oneOf[0].properties.mode,data:data2};
+if(vErrors === null){
+vErrors = [err7];
+}
+else {
+vErrors.push(err7);
+}
+errors++;
+}
+if(errors > 0){
+const emErrs0 = [];
+for(const err8 of vErrors){
+if(!err8.emUsed){
+emErrs0.push(err8);
+}
+}
+vErrors = emErrs0;
+errors = emErrs0.length;
+}
+}
+if(data1.type !== undefined){
+let data3 = data1.type;
+if(typeof data3 !== "string"){
+const err9 = {instancePath:instancePath+"/instructors/" + i0+"/type",schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/0/properties/type/type",keyword:"type",params:{type: "string"},message:"must be string",schema:schema27.oneOf[0].properties.type.type,parentSchema:schema27.oneOf[0].properties.type,data:data3};
+if(vErrors === null){
+vErrors = [err9];
+}
+else {
+vErrors.push(err9);
+}
+errors++;
+}
+if("user" !== data3){
+const err10 = {instancePath:instancePath+"/instructors/" + i0+"/type",schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/0/properties/type/const",keyword:"const",params:{allowedValue: "user"},message:"must be equal to constant",schema:"user",parentSchema:schema27.oneOf[0].properties.type,data:data3};
+if(vErrors === null){
+vErrors = [err10];
+}
+else {
+vErrors.push(err10);
+}
+errors++;
+}
+if(errors > 0){
+const emErrs1 = [];
+for(const err11 of vErrors){
+if(!err11.emUsed){
+emErrs1.push(err11);
+}
+}
+vErrors = emErrs1;
+errors = emErrs1.length;
+}
+}
+if(data1.id !== undefined){
+let data4 = data1.id;
+if(typeof data4 !== "string"){
+const err12 = {instancePath:instancePath+"/instructors/" + i0+"/id",schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/0/properties/id/type",keyword:"type",params:{type: "string"},message:"must be string",schema:schema27.oneOf[0].properties.id.type,parentSchema:schema27.oneOf[0].properties.id,data:data4};
+if(vErrors === null){
+vErrors = [err12];
+}
+else {
+vErrors.push(err12);
+}
+errors++;
+}
+if(errors > 0){
+const emErrs2 = [];
+for(const err13 of vErrors){
+if(!err13.emUsed){
+emErrs2.push(err13);
+}
+}
+vErrors = emErrs2;
+errors = emErrs2.length;
+}
+}
+}
+else {
+const err14 = {instancePath:instancePath+"/instructors/" + i0,schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/0/type",keyword:"type",params:{type: "object"},message:"must be object",schema:schema27.oneOf[0].type,parentSchema:schema27.oneOf[0],data:data1};
+if(vErrors === null){
+vErrors = [err14];
+}
+else {
+vErrors.push(err14);
+}
+errors++;
+}
+if(errors > 0){
+const emErrors0 = {"required":{"mode":[],"type":[],"id":[]}};
+const templates0 = {required:{}};
+let emPropParams0;
+let emParamsErrors0;
+for(const err15 of vErrors){
+if((((((err15.keyword !== "errorMessage") && (!err15.emUsed)) && (err15.instancePath === instancePath+"/instructors/" + i0)) && (err15.keyword in emErrors0)) && (err15.schemaPath.indexOf("https://github.com/data-fair/lib/access-ref/oneOf/0") === 0)) && (/^\/[^\/]*$/.test(err15.schemaPath.slice(51)))){
+emPropParams0 = obj0[err15.keyword];
+emParamsErrors0 = emErrors0[err15.keyword][err15.params[emPropParams0]];
+if(emParamsErrors0){
+emParamsErrors0.push(err15);
+err15.emUsed = true;
+}
+}
+}
+for(const key2 in emErrors0){
+for(const keyProp0 in emErrors0[key2]){
+emParamsErrors0 = emErrors0[key2][keyProp0];
+if(emParamsErrors0.length){
+const tmpl0 = templates0[key2] && templates0[key2][keyProp0];
+const err16 = {instancePath:instancePath+"/instructors/" + i0,schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/0/errorMessage",keyword:"errorMessage",params:{errors: emParamsErrors0},message:tmpl0 ? tmpl0() : schema27.oneOf[0].errorMessage[key2][keyProp0],schema:schema27.oneOf[0].errorMessage,parentSchema:schema27.oneOf[0],data:data1};
+if(vErrors === null){
+vErrors = [err16];
+}
+else {
+vErrors.push(err16);
+}
+errors++;
+}
+}
+}
+const emErrs3 = [];
+for(const err17 of vErrors){
+if(!err17.emUsed){
+emErrs3.push(err17);
+}
+}
+vErrors = emErrs3;
+errors = emErrs3.length;
+}
+var _valid0 = _errs8 === errors;
+if(_valid0){
+valid4 = true;
+passing0 = 0;
+var props0 = true;
+}
+const _errs17 = errors;
+if(data1 && typeof data1 == "object" && !Array.isArray(data1)){
+if(data1.mode === undefined){
+const err18 = {instancePath:instancePath+"/instructors/" + i0,schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/1/required",keyword:"required",params:{missingProperty: "mode"},message:"must have required property '"+"mode"+"'",schema:schema27.oneOf[1].required,parentSchema:schema27.oneOf[1],data:data1};
+if(vErrors === null){
+vErrors = [err18];
+}
+else {
+vErrors.push(err18);
+}
+errors++;
+}
+if(data1.type === undefined){
+const err19 = {instancePath:instancePath+"/instructors/" + i0,schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/1/required",keyword:"required",params:{missingProperty: "type"},message:"must have required property '"+"type"+"'",schema:schema27.oneOf[1].required,parentSchema:schema27.oneOf[1],data:data1};
+if(vErrors === null){
+vErrors = [err19];
+}
+else {
+vErrors.push(err19);
+}
+errors++;
+}
+if(data1.email === undefined){
+const err20 = {instancePath:instancePath+"/instructors/" + i0,schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/1/required",keyword:"required",params:{missingProperty: "email"},message:"must have required property '"+"email"+"'",schema:schema27.oneOf[1].required,parentSchema:schema27.oneOf[1],data:data1};
+if(vErrors === null){
+vErrors = [err20];
+}
+else {
+vErrors.push(err20);
+}
+errors++;
+}
+for(const key3 in data1){
+if(!(((key3 === "mode") || (key3 === "type")) || (key3 === "email"))){
+const err21 = {instancePath:instancePath+"/instructors/" + i0,schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/1/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key3},message:"must NOT have additional properties",schema:false,parentSchema:schema27.oneOf[1],data:data1};
+if(vErrors === null){
+vErrors = [err21];
+}
+else {
+vErrors.push(err21);
+}
+errors++;
+}
+}
+if(data1.mode !== undefined){
+let data5 = data1.mode;
+if(typeof data5 !== "string"){
+const err22 = {instancePath:instancePath+"/instructors/" + i0+"/mode",schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/1/properties/mode/type",keyword:"type",params:{type: "string"},message:"must be string",schema:schema27.oneOf[1].properties.mode.type,parentSchema:schema27.oneOf[1].properties.mode,data:data5};
+if(vErrors === null){
+vErrors = [err22];
+}
+else {
+vErrors.push(err22);
+}
+errors++;
+}
+if("member" !== data5){
+const err23 = {instancePath:instancePath+"/instructors/" + i0+"/mode",schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/1/properties/mode/const",keyword:"const",params:{allowedValue: "member"},message:"must be equal to constant",schema:"member",parentSchema:schema27.oneOf[1].properties.mode,data:data5};
+if(vErrors === null){
+vErrors = [err23];
+}
+else {
+vErrors.push(err23);
+}
+errors++;
+}
+if(errors > 0){
+const emErrs4 = [];
+for(const err24 of vErrors){
+if(!err24.emUsed){
+emErrs4.push(err24);
+}
+}
+vErrors = emErrs4;
+errors = emErrs4.length;
+}
+}
+if(data1.type !== undefined){
+let data6 = data1.type;
+if(typeof data6 !== "string"){
+const err25 = {instancePath:instancePath+"/instructors/" + i0+"/type",schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/1/properties/type/type",keyword:"type",params:{type: "string"},message:"must be string",schema:schema27.oneOf[1].properties.type.type,parentSchema:schema27.oneOf[1].properties.type,data:data6};
+if(vErrors === null){
+vErrors = [err25];
+}
+else {
+vErrors.push(err25);
+}
+errors++;
+}
+if("user" !== data6){
+const err26 = {instancePath:instancePath+"/instructors/" + i0+"/type",schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/1/properties/type/const",keyword:"const",params:{allowedValue: "user"},message:"must be equal to constant",schema:"user",parentSchema:schema27.oneOf[1].properties.type,data:data6};
+if(vErrors === null){
+vErrors = [err26];
+}
+else {
+vErrors.push(err26);
+}
+errors++;
+}
+if(errors > 0){
+const emErrs5 = [];
+for(const err27 of vErrors){
+if(!err27.emUsed){
+emErrs5.push(err27);
+}
+}
+vErrors = emErrs5;
+errors = emErrs5.length;
+}
+}
+if(data1.email !== undefined){
+let data7 = data1.email;
+if(typeof data7 === "string"){
+if(!(formats0.test(data7))){
+const err28 = {instancePath:instancePath+"/instructors/" + i0+"/email",schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/1/properties/email/format",keyword:"format",params:{format: "email"},message:"must match format \""+"email"+"\"",schema:"email",parentSchema:schema27.oneOf[1].properties.email,data:data7};
+if(vErrors === null){
+vErrors = [err28];
+}
+else {
+vErrors.push(err28);
+}
+errors++;
+}
+}
+else {
+const err29 = {instancePath:instancePath+"/instructors/" + i0+"/email",schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/1/properties/email/type",keyword:"type",params:{type: "string"},message:"must be string",schema:schema27.oneOf[1].properties.email.type,parentSchema:schema27.oneOf[1].properties.email,data:data7};
+if(vErrors === null){
+vErrors = [err29];
+}
+else {
+vErrors.push(err29);
+}
+errors++;
+}
+if(errors > 0){
+const emErrs6 = [];
+for(const err30 of vErrors){
+if(!err30.emUsed){
+emErrs6.push(err30);
+}
+}
+vErrors = emErrs6;
+errors = emErrs6.length;
+}
+}
+}
+else {
+const err31 = {instancePath:instancePath+"/instructors/" + i0,schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/1/type",keyword:"type",params:{type: "object"},message:"must be object",schema:schema27.oneOf[1].type,parentSchema:schema27.oneOf[1],data:data1};
+if(vErrors === null){
+vErrors = [err31];
+}
+else {
+vErrors.push(err31);
+}
+errors++;
+}
+if(errors > 0){
+const emErrors1 = {"required":{"mode":[],"type":[],"email":[]}};
+const templates1 = {required:{}};
+let emPropParams1;
+let emParamsErrors1;
+for(const err32 of vErrors){
+if((((((err32.keyword !== "errorMessage") && (!err32.emUsed)) && (err32.instancePath === instancePath+"/instructors/" + i0)) && (err32.keyword in emErrors1)) && (err32.schemaPath.indexOf("https://github.com/data-fair/lib/access-ref/oneOf/1") === 0)) && (/^\/[^\/]*$/.test(err32.schemaPath.slice(51)))){
+emPropParams1 = obj0[err32.keyword];
+emParamsErrors1 = emErrors1[err32.keyword][err32.params[emPropParams1]];
+if(emParamsErrors1){
+emParamsErrors1.push(err32);
+err32.emUsed = true;
+}
+}
+}
+for(const key4 in emErrors1){
+for(const keyProp1 in emErrors1[key4]){
+emParamsErrors1 = emErrors1[key4][keyProp1];
+if(emParamsErrors1.length){
+const tmpl1 = templates1[key4] && templates1[key4][keyProp1];
+const err33 = {instancePath:instancePath+"/instructors/" + i0,schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/1/errorMessage",keyword:"errorMessage",params:{errors: emParamsErrors1},message:tmpl1 ? tmpl1() : schema27.oneOf[1].errorMessage[key4][keyProp1],schema:schema27.oneOf[1].errorMessage,parentSchema:schema27.oneOf[1],data:data1};
+if(vErrors === null){
+vErrors = [err33];
+}
+else {
+vErrors.push(err33);
+}
+errors++;
+}
+}
+}
+const emErrs7 = [];
+for(const err34 of vErrors){
+if(!err34.emUsed){
+emErrs7.push(err34);
+}
+}
+vErrors = emErrs7;
+errors = emErrs7.length;
+}
+var _valid0 = _errs17 === errors;
+if(_valid0 && valid4){
+valid4 = false;
+passing0 = [passing0, 1];
+}
+else {
+if(_valid0){
+valid4 = true;
+passing0 = 1;
+if(props0 !== true){
+props0 = true;
+}
+}
+const _errs26 = errors;
+if(data1 && typeof data1 == "object" && !Array.isArray(data1)){
+if(data1.mode === undefined){
+const err35 = {instancePath:instancePath+"/instructors/" + i0,schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/2/required",keyword:"required",params:{missingProperty: "mode"},message:"must have required property '"+"mode"+"'",schema:schema27.oneOf[2].required,parentSchema:schema27.oneOf[2],data:data1};
+if(vErrors === null){
+vErrors = [err35];
+}
+else {
+vErrors.push(err35);
+}
+errors++;
+}
+if(data1.type === undefined){
+const err36 = {instancePath:instancePath+"/instructors/" + i0,schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/2/required",keyword:"required",params:{missingProperty: "type"},message:"must have required property '"+"type"+"'",schema:schema27.oneOf[2].required,parentSchema:schema27.oneOf[2],data:data1};
+if(vErrors === null){
+vErrors = [err36];
+}
+else {
+vErrors.push(err36);
+}
+errors++;
+}
+if(data1.id === undefined){
+const err37 = {instancePath:instancePath+"/instructors/" + i0,schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/2/required",keyword:"required",params:{missingProperty: "id"},message:"must have required property '"+"id"+"'",schema:schema27.oneOf[2].required,parentSchema:schema27.oneOf[2],data:data1};
+if(vErrors === null){
+vErrors = [err37];
+}
+else {
+vErrors.push(err37);
+}
+errors++;
+}
+for(const key5 in data1){
+if(!(((((key5 === "mode") || (key5 === "type")) || (key5 === "department")) || (key5 === "roles")) || (key5 === "id"))){
+const err38 = {instancePath:instancePath+"/instructors/" + i0,schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/2/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key5},message:"must NOT have additional properties",schema:false,parentSchema:schema27.oneOf[2],data:data1};
+if(vErrors === null){
+vErrors = [err38];
+}
+else {
+vErrors.push(err38);
+}
+errors++;
+}
+}
+if(data1.mode !== undefined){
+let data8 = data1.mode;
+if(typeof data8 !== "string"){
+const err39 = {instancePath:instancePath+"/instructors/" + i0+"/mode",schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/2/properties/mode/type",keyword:"type",params:{type: "string"},message:"must be string",schema:schema27.oneOf[2].properties.mode.type,parentSchema:schema27.oneOf[2].properties.mode,data:data8};
+if(vErrors === null){
+vErrors = [err39];
+}
+else {
+vErrors.push(err39);
+}
+errors++;
+}
+if("member" !== data8){
+const err40 = {instancePath:instancePath+"/instructors/" + i0+"/mode",schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/2/properties/mode/const",keyword:"const",params:{allowedValue: "member"},message:"must be equal to constant",schema:"member",parentSchema:schema27.oneOf[2].properties.mode,data:data8};
+if(vErrors === null){
+vErrors = [err40];
+}
+else {
+vErrors.push(err40);
+}
+errors++;
+}
+if(errors > 0){
+const emErrs8 = [];
+for(const err41 of vErrors){
+if(!err41.emUsed){
+emErrs8.push(err41);
+}
+}
+vErrors = emErrs8;
+errors = emErrs8.length;
+}
+}
+if(data1.type !== undefined){
+let data9 = data1.type;
+if(typeof data9 !== "string"){
+const err42 = {instancePath:instancePath+"/instructors/" + i0+"/type",schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/2/properties/type/type",keyword:"type",params:{type: "string"},message:"must be string",schema:schema27.oneOf[2].properties.type.type,parentSchema:schema27.oneOf[2].properties.type,data:data9};
+if(vErrors === null){
+vErrors = [err42];
+}
+else {
+vErrors.push(err42);
+}
+errors++;
+}
+if("organization" !== data9){
+const err43 = {instancePath:instancePath+"/instructors/" + i0+"/type",schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/2/properties/type/const",keyword:"const",params:{allowedValue: "organization"},message:"must be equal to constant",schema:"organization",parentSchema:schema27.oneOf[2].properties.type,data:data9};
+if(vErrors === null){
+vErrors = [err43];
+}
+else {
+vErrors.push(err43);
+}
+errors++;
+}
+if(errors > 0){
+const emErrs9 = [];
+for(const err44 of vErrors){
+if(!err44.emUsed){
+emErrs9.push(err44);
+}
+}
+vErrors = emErrs9;
+errors = emErrs9.length;
+}
+}
+if(data1.department !== undefined){
+let data10 = data1.department;
+if(typeof data10 !== "string"){
+const err45 = {instancePath:instancePath+"/instructors/" + i0+"/department",schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/2/properties/department/type",keyword:"type",params:{type: "string"},message:"must be string",schema:schema27.oneOf[2].properties.department.type,parentSchema:schema27.oneOf[2].properties.department,data:data10};
+if(vErrors === null){
+vErrors = [err45];
+}
+else {
+vErrors.push(err45);
+}
+errors++;
+}
+if("*" !== data10){
+const err46 = {instancePath:instancePath+"/instructors/" + i0+"/department",schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/2/properties/department/const",keyword:"const",params:{allowedValue: "*"},message:"must be equal to constant",schema:"*",parentSchema:schema27.oneOf[2].properties.department,data:data10};
+if(vErrors === null){
+vErrors = [err46];
+}
+else {
+vErrors.push(err46);
+}
+errors++;
+}
+if(errors > 0){
+const emErrs10 = [];
+for(const err47 of vErrors){
+if(!err47.emUsed){
+emErrs10.push(err47);
+}
+}
+vErrors = emErrs10;
+errors = emErrs10.length;
+}
+}
+if(data1.roles !== undefined){
+let data11 = data1.roles;
+if(!func0(data11, schema27.oneOf[2].properties.roles.const)){
+const err48 = {instancePath:instancePath+"/instructors/" + i0+"/roles",schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/2/properties/roles/const",keyword:"const",params:{allowedValue: schema27.oneOf[2].properties.roles.const},message:"must be equal to constant",schema:schema27.oneOf[2].properties.roles.const,parentSchema:schema27.oneOf[2].properties.roles,data:data11};
+if(vErrors === null){
+vErrors = [err48];
+}
+else {
+vErrors.push(err48);
+}
+errors++;
+}
+if(Array.isArray(data11)){
+const len1 = data11.length;
+for(let i1=0; i1<len1; i1++){
+let data12 = data11[i1];
+if(typeof data12 !== "string"){
+const err49 = {instancePath:instancePath+"/instructors/" + i0+"/roles/" + i1,schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/2/properties/roles/items/type",keyword:"type",params:{type: "string"},message:"must be string",schema:schema27.oneOf[2].properties.roles.items.type,parentSchema:schema27.oneOf[2].properties.roles.items,data:data12};
+if(vErrors === null){
+vErrors = [err49];
+}
+else {
+vErrors.push(err49);
+}
+errors++;
+}
+if(errors > 0){
+const emErrs11 = [];
+for(const err50 of vErrors){
+if(!err50.emUsed){
+emErrs11.push(err50);
+}
+}
+vErrors = emErrs11;
+errors = emErrs11.length;
+}
+}
+}
+else {
+const err51 = {instancePath:instancePath+"/instructors/" + i0+"/roles",schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/2/properties/roles/type",keyword:"type",params:{type: "array"},message:"must be array",schema:schema27.oneOf[2].properties.roles.type,parentSchema:schema27.oneOf[2].properties.roles,data:data11};
+if(vErrors === null){
+vErrors = [err51];
+}
+else {
+vErrors.push(err51);
+}
+errors++;
+}
+if(errors > 0){
+const emErrs12 = [];
+for(const err52 of vErrors){
+if(!err52.emUsed){
+emErrs12.push(err52);
+}
+}
+vErrors = emErrs12;
+errors = emErrs12.length;
+}
+}
+if(data1.id !== undefined){
+let data13 = data1.id;
+if(typeof data13 !== "string"){
+const err53 = {instancePath:instancePath+"/instructors/" + i0+"/id",schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/2/properties/id/type",keyword:"type",params:{type: "string"},message:"must be string",schema:schema27.oneOf[2].properties.id.type,parentSchema:schema27.oneOf[2].properties.id,data:data13};
+if(vErrors === null){
+vErrors = [err53];
+}
+else {
+vErrors.push(err53);
+}
+errors++;
+}
+if(errors > 0){
+const emErrs13 = [];
+for(const err54 of vErrors){
+if(!err54.emUsed){
+emErrs13.push(err54);
+}
+}
+vErrors = emErrs13;
+errors = emErrs13.length;
+}
+}
+}
+else {
+const err55 = {instancePath:instancePath+"/instructors/" + i0,schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/2/type",keyword:"type",params:{type: "object"},message:"must be object",schema:schema27.oneOf[2].type,parentSchema:schema27.oneOf[2],data:data1};
+if(vErrors === null){
+vErrors = [err55];
+}
+else {
+vErrors.push(err55);
+}
+errors++;
+}
+if(errors > 0){
+const emErrors2 = {"required":{"mode":[],"type":[],"id":[]}};
+const templates2 = {required:{}};
+let emPropParams2;
+let emParamsErrors2;
+for(const err56 of vErrors){
+if((((((err56.keyword !== "errorMessage") && (!err56.emUsed)) && (err56.instancePath === instancePath+"/instructors/" + i0)) && (err56.keyword in emErrors2)) && (err56.schemaPath.indexOf("https://github.com/data-fair/lib/access-ref/oneOf/2") === 0)) && (/^\/[^\/]*$/.test(err56.schemaPath.slice(51)))){
+emPropParams2 = obj0[err56.keyword];
+emParamsErrors2 = emErrors2[err56.keyword][err56.params[emPropParams2]];
+if(emParamsErrors2){
+emParamsErrors2.push(err56);
+err56.emUsed = true;
+}
+}
+}
+for(const key6 in emErrors2){
+for(const keyProp2 in emErrors2[key6]){
+emParamsErrors2 = emErrors2[key6][keyProp2];
+if(emParamsErrors2.length){
+const tmpl2 = templates2[key6] && templates2[key6][keyProp2];
+const err57 = {instancePath:instancePath+"/instructors/" + i0,schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/2/errorMessage",keyword:"errorMessage",params:{errors: emParamsErrors2},message:tmpl2 ? tmpl2() : schema27.oneOf[2].errorMessage[key6][keyProp2],schema:schema27.oneOf[2].errorMessage,parentSchema:schema27.oneOf[2],data:data1};
+if(vErrors === null){
+vErrors = [err57];
+}
+else {
+vErrors.push(err57);
+}
+errors++;
+}
+}
+}
+const emErrs14 = [];
+for(const err58 of vErrors){
+if(!err58.emUsed){
+emErrs14.push(err58);
+}
+}
+vErrors = emErrs14;
+errors = emErrs14.length;
+}
+var _valid0 = _errs26 === errors;
+if(_valid0 && valid4){
+valid4 = false;
+passing0 = [passing0, 2];
+}
+else {
+if(_valid0){
+valid4 = true;
+passing0 = 2;
+if(props0 !== true){
+props0 = true;
+}
+}
+const _errs41 = errors;
+if(data1 && typeof data1 == "object" && !Array.isArray(data1)){
+if(data1.mode === undefined){
+const err59 = {instancePath:instancePath+"/instructors/" + i0,schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/3/required",keyword:"required",params:{missingProperty: "mode"},message:"must have required property '"+"mode"+"'",schema:schema27.oneOf[3].required,parentSchema:schema27.oneOf[3],data:data1};
+if(vErrors === null){
+vErrors = [err59];
+}
+else {
+vErrors.push(err59);
+}
+errors++;
+}
+if(data1.type === undefined){
+const err60 = {instancePath:instancePath+"/instructors/" + i0,schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/3/required",keyword:"required",params:{missingProperty: "type"},message:"must have required property '"+"type"+"'",schema:schema27.oneOf[3].required,parentSchema:schema27.oneOf[3],data:data1};
+if(vErrors === null){
+vErrors = [err60];
+}
+else {
+vErrors.push(err60);
+}
+errors++;
+}
+if(data1.id === undefined){
+const err61 = {instancePath:instancePath+"/instructors/" + i0,schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/3/required",keyword:"required",params:{missingProperty: "id"},message:"must have required property '"+"id"+"'",schema:schema27.oneOf[3].required,parentSchema:schema27.oneOf[3],data:data1};
+if(vErrors === null){
+vErrors = [err61];
+}
+else {
+vErrors.push(err61);
+}
+errors++;
+}
+for(const key7 in data1){
+if(!(((((key7 === "mode") || (key7 === "type")) || (key7 === "id")) || (key7 === "department")) || (key7 === "roles"))){
+const err62 = {instancePath:instancePath+"/instructors/" + i0,schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/3/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key7},message:"must NOT have additional properties",schema:false,parentSchema:schema27.oneOf[3],data:data1};
+if(vErrors === null){
+vErrors = [err62];
+}
+else {
+vErrors.push(err62);
+}
+errors++;
+}
+}
+if(data1.mode !== undefined){
+let data14 = data1.mode;
+if(typeof data14 !== "string"){
+const err63 = {instancePath:instancePath+"/instructors/" + i0+"/mode",schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/3/properties/mode/type",keyword:"type",params:{type: "string"},message:"must be string",schema:schema27.oneOf[3].properties.mode.type,parentSchema:schema27.oneOf[3].properties.mode,data:data14};
+if(vErrors === null){
+vErrors = [err63];
+}
+else {
+vErrors.push(err63);
+}
+errors++;
+}
+if("internal" !== data14){
+const err64 = {instancePath:instancePath+"/instructors/" + i0+"/mode",schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/3/properties/mode/const",keyword:"const",params:{allowedValue: "internal"},message:"must be equal to constant",schema:"internal",parentSchema:schema27.oneOf[3].properties.mode,data:data14};
+if(vErrors === null){
+vErrors = [err64];
+}
+else {
+vErrors.push(err64);
+}
+errors++;
+}
+if(errors > 0){
+const emErrs15 = [];
+for(const err65 of vErrors){
+if(!err65.emUsed){
+emErrs15.push(err65);
+}
+}
+vErrors = emErrs15;
+errors = emErrs15.length;
+}
+}
+if(data1.type !== undefined){
+let data15 = data1.type;
+if(typeof data15 !== "string"){
+const err66 = {instancePath:instancePath+"/instructors/" + i0+"/type",schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/3/properties/type/type",keyword:"type",params:{type: "string"},message:"must be string",schema:schema27.oneOf[3].properties.type.type,parentSchema:schema27.oneOf[3].properties.type,data:data15};
+if(vErrors === null){
+vErrors = [err66];
+}
+else {
+vErrors.push(err66);
+}
+errors++;
+}
+if("organization" !== data15){
+const err67 = {instancePath:instancePath+"/instructors/" + i0+"/type",schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/3/properties/type/const",keyword:"const",params:{allowedValue: "organization"},message:"must be equal to constant",schema:"organization",parentSchema:schema27.oneOf[3].properties.type,data:data15};
+if(vErrors === null){
+vErrors = [err67];
+}
+else {
+vErrors.push(err67);
+}
+errors++;
+}
+if(errors > 0){
+const emErrs16 = [];
+for(const err68 of vErrors){
+if(!err68.emUsed){
+emErrs16.push(err68);
+}
+}
+vErrors = emErrs16;
+errors = emErrs16.length;
+}
+}
+if(data1.id !== undefined){
+let data16 = data1.id;
+if(typeof data16 !== "string"){
+const err69 = {instancePath:instancePath+"/instructors/" + i0+"/id",schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/3/properties/id/type",keyword:"type",params:{type: "string"},message:"must be string",schema:schema27.oneOf[3].properties.id.type,parentSchema:schema27.oneOf[3].properties.id,data:data16};
+if(vErrors === null){
+vErrors = [err69];
+}
+else {
+vErrors.push(err69);
+}
+errors++;
+}
+if(errors > 0){
+const emErrs17 = [];
+for(const err70 of vErrors){
+if(!err70.emUsed){
+emErrs17.push(err70);
+}
+}
+vErrors = emErrs17;
+errors = emErrs17.length;
+}
+}
+if(data1.department !== undefined){
+let data17 = data1.department;
+if(typeof data17 !== "string"){
+const err71 = {instancePath:instancePath+"/instructors/" + i0+"/department",schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/3/properties/department/type",keyword:"type",params:{type: "string"},message:"must be string",schema:schema27.oneOf[3].properties.department.type,parentSchema:schema27.oneOf[3].properties.department,data:data17};
+if(vErrors === null){
+vErrors = [err71];
+}
+else {
+vErrors.push(err71);
+}
+errors++;
+}
+if(errors > 0){
+const emErrs18 = [];
+for(const err72 of vErrors){
+if(!err72.emUsed){
+emErrs18.push(err72);
+}
+}
+vErrors = emErrs18;
+errors = emErrs18.length;
+}
+}
+if(data1.roles !== undefined){
+let data18 = data1.roles;
+if(Array.isArray(data18)){
+const len2 = data18.length;
+for(let i2=0; i2<len2; i2++){
+let data19 = data18[i2];
+if(typeof data19 !== "string"){
+const err73 = {instancePath:instancePath+"/instructors/" + i0+"/roles/" + i2,schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/3/properties/roles/items/type",keyword:"type",params:{type: "string"},message:"must be string",schema:schema27.oneOf[3].properties.roles.items.type,parentSchema:schema27.oneOf[3].properties.roles.items,data:data19};
+if(vErrors === null){
+vErrors = [err73];
+}
+else {
+vErrors.push(err73);
+}
+errors++;
+}
+if(errors > 0){
+const emErrs19 = [];
+for(const err74 of vErrors){
+if(!err74.emUsed){
+emErrs19.push(err74);
+}
+}
+vErrors = emErrs19;
+errors = emErrs19.length;
+}
+}
+}
+else {
+const err75 = {instancePath:instancePath+"/instructors/" + i0+"/roles",schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/3/properties/roles/type",keyword:"type",params:{type: "array"},message:"must be array",schema:schema27.oneOf[3].properties.roles.type,parentSchema:schema27.oneOf[3].properties.roles,data:data18};
+if(vErrors === null){
+vErrors = [err75];
+}
+else {
+vErrors.push(err75);
+}
+errors++;
+}
+if(errors > 0){
+const emErrs20 = [];
+for(const err76 of vErrors){
+if(!err76.emUsed){
+emErrs20.push(err76);
+}
+}
+vErrors = emErrs20;
+errors = emErrs20.length;
+}
+}
+}
+else {
+const err77 = {instancePath:instancePath+"/instructors/" + i0,schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/3/type",keyword:"type",params:{type: "object"},message:"must be object",schema:schema27.oneOf[3].type,parentSchema:schema27.oneOf[3],data:data1};
+if(vErrors === null){
+vErrors = [err77];
+}
+else {
+vErrors.push(err77);
+}
+errors++;
+}
+if(errors > 0){
+const emErrors3 = {"required":{"mode":[],"type":[],"id":[]}};
+const templates3 = {required:{}};
+let emPropParams3;
+let emParamsErrors3;
+for(const err78 of vErrors){
+if((((((err78.keyword !== "errorMessage") && (!err78.emUsed)) && (err78.instancePath === instancePath+"/instructors/" + i0)) && (err78.keyword in emErrors3)) && (err78.schemaPath.indexOf("https://github.com/data-fair/lib/access-ref/oneOf/3") === 0)) && (/^\/[^\/]*$/.test(err78.schemaPath.slice(51)))){
+emPropParams3 = obj0[err78.keyword];
+emParamsErrors3 = emErrors3[err78.keyword][err78.params[emPropParams3]];
+if(emParamsErrors3){
+emParamsErrors3.push(err78);
+err78.emUsed = true;
+}
+}
+}
+for(const key8 in emErrors3){
+for(const keyProp3 in emErrors3[key8]){
+emParamsErrors3 = emErrors3[key8][keyProp3];
+if(emParamsErrors3.length){
+const tmpl3 = templates3[key8] && templates3[key8][keyProp3];
+const err79 = {instancePath:instancePath+"/instructors/" + i0,schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/3/errorMessage",keyword:"errorMessage",params:{errors: emParamsErrors3},message:tmpl3 ? tmpl3() : schema27.oneOf[3].errorMessage[key8][keyProp3],schema:schema27.oneOf[3].errorMessage,parentSchema:schema27.oneOf[3],data:data1};
+if(vErrors === null){
+vErrors = [err79];
+}
+else {
+vErrors.push(err79);
+}
+errors++;
+}
+}
+}
+const emErrs21 = [];
+for(const err80 of vErrors){
+if(!err80.emUsed){
+emErrs21.push(err80);
+}
+}
+vErrors = emErrs21;
+errors = emErrs21.length;
+}
+var _valid0 = _errs41 === errors;
+if(_valid0 && valid4){
+valid4 = false;
+passing0 = [passing0, 3];
+}
+else {
+if(_valid0){
+valid4 = true;
+passing0 = 3;
+if(props0 !== true){
+props0 = true;
+}
+}
+}
+}
+}
+if(!valid4){
+const err81 = {instancePath:instancePath+"/instructors/" + i0,schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf",keyword:"oneOf",params:{passingSchemas: passing0},message:"must match exactly one schema in oneOf",schema:schema27.oneOf,parentSchema:schema27,data:data1};
+if(vErrors === null){
+vErrors = [err81];
+}
+else {
+vErrors.push(err81);
 }
 errors++;
 }
@@ -2260,951 +3169,17 @@ vErrors = null;
 }
 }
 if(errors > 0){
-const emErrors0 = {"oneOf":[]};
-const templates0 = {};
-for(const err6 of vErrors){
-if((((((err6.keyword !== "errorMessage") && (!err6.emUsed)) && (err6.instancePath === instancePath+"/approvalRoutes/write")) && (err6.keyword in emErrors0)) && (err6.schemaPath.indexOf("#/properties/approvalRoutes/properties/write") === 0)) && (/^\/[^\/]*$/.test(err6.schemaPath.slice(44)))){
-emErrors0[err6.keyword].push(err6);
-err6.emUsed = true;
-}
-}
-for(const key2 in emErrors0){
-if(emErrors0[key2].length){
-const err7 = {instancePath:instancePath+"/approvalRoutes/write",schemaPath:"#/properties/approvalRoutes/properties/write/errorMessage",keyword:"errorMessage",params:{errors: emErrors0[key2]},message:key2 in templates0 ? templates0[key2]() : schema42.properties.approvalRoutes.properties.write.errorMessage[key2],schema:schema42.properties.approvalRoutes.properties.write.errorMessage,parentSchema:schema42.properties.approvalRoutes.properties.write,data:data1};
-if(vErrors === null){
-vErrors = [err7];
-}
-else {
-vErrors.push(err7);
-}
-errors++;
-}
-}
-const emErrs0 = [];
-for(const err8 of vErrors){
-if(!err8.emUsed){
-emErrs0.push(err8);
-}
-}
-vErrors = emErrs0;
-errors = emErrs0.length;
-}
-}
-if(data0.destructive !== undefined){
-let data2 = data0.destructive;
-if(typeof data2 !== "string"){
-const err9 = {instancePath:instancePath+"/approvalRoutes/destructive",schemaPath:"#/properties/approvalRoutes/properties/destructive/type",keyword:"type",params:{type: "string"},message:"must be string",schema:schema42.properties.approvalRoutes.properties.destructive.type,parentSchema:schema42.properties.approvalRoutes.properties.destructive,data:data2};
-if(vErrors === null){
-vErrors = [err9];
-}
-else {
-vErrors.push(err9);
-}
-errors++;
-}
-const _errs12 = errors;
-let valid3 = false;
-let passing1 = null;
-const _errs13 = errors;
-if("reviewer" !== data2){
-const err10 = {instancePath:instancePath+"/approvalRoutes/destructive",schemaPath:"#/properties/approvalRoutes/properties/destructive/oneOf/0/const",keyword:"const",params:{allowedValue: "reviewer"},message:"must be equal to constant",schema:"reviewer",parentSchema:schema42.properties.approvalRoutes.properties.destructive.oneOf[0],data:data2};
-if(vErrors === null){
-vErrors = [err10];
-}
-else {
-vErrors.push(err10);
-}
-errors++;
-}
-var _valid1 = _errs13 === errors;
-if(_valid1){
-valid3 = true;
-passing1 = 0;
-}
-const _errs14 = errors;
-if("reviewer+person" !== data2){
-const err11 = {instancePath:instancePath+"/approvalRoutes/destructive",schemaPath:"#/properties/approvalRoutes/properties/destructive/oneOf/1/const",keyword:"const",params:{allowedValue: "reviewer+person"},message:"must be equal to constant",schema:"reviewer+person",parentSchema:schema42.properties.approvalRoutes.properties.destructive.oneOf[1],data:data2};
-if(vErrors === null){
-vErrors = [err11];
-}
-else {
-vErrors.push(err11);
-}
-errors++;
-}
-var _valid1 = _errs14 === errors;
-if(_valid1 && valid3){
-valid3 = false;
-passing1 = [passing1, 1];
-}
-else {
-if(_valid1){
-valid3 = true;
-passing1 = 1;
-}
-}
-if(!valid3){
-const err12 = {instancePath:instancePath+"/approvalRoutes/destructive",schemaPath:"#/properties/approvalRoutes/properties/destructive/oneOf",keyword:"oneOf",params:{passingSchemas: passing1},message:"must match exactly one schema in oneOf",schema:schema42.properties.approvalRoutes.properties.destructive.oneOf,parentSchema:schema42.properties.approvalRoutes.properties.destructive,data:data2};
-if(vErrors === null){
-vErrors = [err12];
-}
-else {
-vErrors.push(err12);
-}
-errors++;
-}
-else {
-errors = _errs12;
-if(vErrors !== null){
-if(_errs12){
-vErrors.length = _errs12;
-}
-else {
-vErrors = null;
-}
-}
-}
-if(errors > 0){
-const emErrors1 = {"oneOf":[]};
-const templates1 = {};
-for(const err13 of vErrors){
-if((((((err13.keyword !== "errorMessage") && (!err13.emUsed)) && (err13.instancePath === instancePath+"/approvalRoutes/destructive")) && (err13.keyword in emErrors1)) && (err13.schemaPath.indexOf("#/properties/approvalRoutes/properties/destructive") === 0)) && (/^\/[^\/]*$/.test(err13.schemaPath.slice(50)))){
-emErrors1[err13.keyword].push(err13);
-err13.emUsed = true;
-}
-}
-for(const key3 in emErrors1){
-if(emErrors1[key3].length){
-const err14 = {instancePath:instancePath+"/approvalRoutes/destructive",schemaPath:"#/properties/approvalRoutes/properties/destructive/errorMessage",keyword:"errorMessage",params:{errors: emErrors1[key3]},message:key3 in templates1 ? templates1[key3]() : schema42.properties.approvalRoutes.properties.destructive.errorMessage[key3],schema:schema42.properties.approvalRoutes.properties.destructive.errorMessage,parentSchema:schema42.properties.approvalRoutes.properties.destructive,data:data2};
-if(vErrors === null){
-vErrors = [err14];
-}
-else {
-vErrors.push(err14);
-}
-errors++;
-}
-}
-const emErrs1 = [];
-for(const err15 of vErrors){
-if(!err15.emUsed){
-emErrs1.push(err15);
-}
-}
-vErrors = emErrs1;
-errors = emErrs1.length;
-}
-}
-}
-else {
-const err16 = {instancePath:instancePath+"/approvalRoutes",schemaPath:"#/properties/approvalRoutes/type",keyword:"type",params:{type: "object"},message:"must be object",schema:schema42.properties.approvalRoutes.type,parentSchema:schema42.properties.approvalRoutes,data:data0};
-if(vErrors === null){
-vErrors = [err16];
-}
-else {
-vErrors.push(err16);
-}
-errors++;
-}
-if(errors > 0){
-const emErrs2 = [];
-for(const err17 of vErrors){
-if(!err17.emUsed){
-emErrs2.push(err17);
-}
-}
-vErrors = emErrs2;
-errors = emErrs2.length;
-}
-}
-if(data.instructors !== undefined){
-let data3 = data.instructors;
-if(Array.isArray(data3)){
-const len0 = data3.length;
-for(let i0=0; i0<len0; i0++){
-let data4 = data3[i0];
-if(!(data4 && typeof data4 == "object" && !Array.isArray(data4))){
-const err18 = {instancePath:instancePath+"/instructors/" + i0,schemaPath:"https://github.com/data-fair/lib/access-ref/type",keyword:"type",params:{type: "object"},message:"must be object",schema:schema27.type,parentSchema:schema27,data:data4};
-if(vErrors === null){
-vErrors = [err18];
-}
-else {
-vErrors.push(err18);
-}
-errors++;
-}
-const _errs20 = errors;
-let valid7 = false;
-let passing2 = null;
-const _errs21 = errors;
-if(data4 && typeof data4 == "object" && !Array.isArray(data4)){
-if(data4.mode === undefined){
-const err19 = {instancePath:instancePath+"/instructors/" + i0,schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/0/required",keyword:"required",params:{missingProperty: "mode"},message:"must have required property '"+"mode"+"'",schema:schema27.oneOf[0].required,parentSchema:schema27.oneOf[0],data:data4};
-if(vErrors === null){
-vErrors = [err19];
-}
-else {
-vErrors.push(err19);
-}
-errors++;
-}
-if(data4.type === undefined){
-const err20 = {instancePath:instancePath+"/instructors/" + i0,schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/0/required",keyword:"required",params:{missingProperty: "type"},message:"must have required property '"+"type"+"'",schema:schema27.oneOf[0].required,parentSchema:schema27.oneOf[0],data:data4};
-if(vErrors === null){
-vErrors = [err20];
-}
-else {
-vErrors.push(err20);
-}
-errors++;
-}
-if(data4.id === undefined){
-const err21 = {instancePath:instancePath+"/instructors/" + i0,schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/0/required",keyword:"required",params:{missingProperty: "id"},message:"must have required property '"+"id"+"'",schema:schema27.oneOf[0].required,parentSchema:schema27.oneOf[0],data:data4};
-if(vErrors === null){
-vErrors = [err21];
-}
-else {
-vErrors.push(err21);
-}
-errors++;
-}
-for(const key4 in data4){
-if(!(((key4 === "mode") || (key4 === "type")) || (key4 === "id"))){
-const err22 = {instancePath:instancePath+"/instructors/" + i0,schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/0/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key4},message:"must NOT have additional properties",schema:false,parentSchema:schema27.oneOf[0],data:data4};
-if(vErrors === null){
-vErrors = [err22];
-}
-else {
-vErrors.push(err22);
-}
-errors++;
-}
-}
-if(data4.mode !== undefined){
-let data5 = data4.mode;
-if(typeof data5 !== "string"){
-const err23 = {instancePath:instancePath+"/instructors/" + i0+"/mode",schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/0/properties/mode/type",keyword:"type",params:{type: "string"},message:"must be string",schema:schema27.oneOf[0].properties.mode.type,parentSchema:schema27.oneOf[0].properties.mode,data:data5};
-if(vErrors === null){
-vErrors = [err23];
-}
-else {
-vErrors.push(err23);
-}
-errors++;
-}
-if("member" !== data5){
-const err24 = {instancePath:instancePath+"/instructors/" + i0+"/mode",schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/0/properties/mode/const",keyword:"const",params:{allowedValue: "member"},message:"must be equal to constant",schema:"member",parentSchema:schema27.oneOf[0].properties.mode,data:data5};
-if(vErrors === null){
-vErrors = [err24];
-}
-else {
-vErrors.push(err24);
-}
-errors++;
-}
-if(errors > 0){
-const emErrs3 = [];
-for(const err25 of vErrors){
-if(!err25.emUsed){
-emErrs3.push(err25);
-}
-}
-vErrors = emErrs3;
-errors = emErrs3.length;
-}
-}
-if(data4.type !== undefined){
-let data6 = data4.type;
-if(typeof data6 !== "string"){
-const err26 = {instancePath:instancePath+"/instructors/" + i0+"/type",schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/0/properties/type/type",keyword:"type",params:{type: "string"},message:"must be string",schema:schema27.oneOf[0].properties.type.type,parentSchema:schema27.oneOf[0].properties.type,data:data6};
-if(vErrors === null){
-vErrors = [err26];
-}
-else {
-vErrors.push(err26);
-}
-errors++;
-}
-if("user" !== data6){
-const err27 = {instancePath:instancePath+"/instructors/" + i0+"/type",schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/0/properties/type/const",keyword:"const",params:{allowedValue: "user"},message:"must be equal to constant",schema:"user",parentSchema:schema27.oneOf[0].properties.type,data:data6};
-if(vErrors === null){
-vErrors = [err27];
-}
-else {
-vErrors.push(err27);
-}
-errors++;
-}
-if(errors > 0){
-const emErrs4 = [];
-for(const err28 of vErrors){
-if(!err28.emUsed){
-emErrs4.push(err28);
-}
-}
-vErrors = emErrs4;
-errors = emErrs4.length;
-}
-}
-if(data4.id !== undefined){
-let data7 = data4.id;
-if(typeof data7 !== "string"){
-const err29 = {instancePath:instancePath+"/instructors/" + i0+"/id",schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/0/properties/id/type",keyword:"type",params:{type: "string"},message:"must be string",schema:schema27.oneOf[0].properties.id.type,parentSchema:schema27.oneOf[0].properties.id,data:data7};
-if(vErrors === null){
-vErrors = [err29];
-}
-else {
-vErrors.push(err29);
-}
-errors++;
-}
-if(errors > 0){
-const emErrs5 = [];
-for(const err30 of vErrors){
-if(!err30.emUsed){
-emErrs5.push(err30);
-}
-}
-vErrors = emErrs5;
-errors = emErrs5.length;
-}
-}
-}
-else {
-const err31 = {instancePath:instancePath+"/instructors/" + i0,schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/0/type",keyword:"type",params:{type: "object"},message:"must be object",schema:schema27.oneOf[0].type,parentSchema:schema27.oneOf[0],data:data4};
-if(vErrors === null){
-vErrors = [err31];
-}
-else {
-vErrors.push(err31);
-}
-errors++;
-}
-if(errors > 0){
-const emErrors2 = {"required":{"mode":[],"type":[],"id":[]}};
-const templates2 = {required:{}};
-let emPropParams0;
-let emParamsErrors0;
-for(const err32 of vErrors){
-if((((((err32.keyword !== "errorMessage") && (!err32.emUsed)) && (err32.instancePath === instancePath+"/instructors/" + i0)) && (err32.keyword in emErrors2)) && (err32.schemaPath.indexOf("https://github.com/data-fair/lib/access-ref/oneOf/0") === 0)) && (/^\/[^\/]*$/.test(err32.schemaPath.slice(51)))){
-emPropParams0 = obj0[err32.keyword];
-emParamsErrors0 = emErrors2[err32.keyword][err32.params[emPropParams0]];
-if(emParamsErrors0){
-emParamsErrors0.push(err32);
-err32.emUsed = true;
-}
-}
-}
-for(const key5 in emErrors2){
-for(const keyProp0 in emErrors2[key5]){
-emParamsErrors0 = emErrors2[key5][keyProp0];
-if(emParamsErrors0.length){
-const tmpl0 = templates2[key5] && templates2[key5][keyProp0];
-const err33 = {instancePath:instancePath+"/instructors/" + i0,schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/0/errorMessage",keyword:"errorMessage",params:{errors: emParamsErrors0},message:tmpl0 ? tmpl0() : schema27.oneOf[0].errorMessage[key5][keyProp0],schema:schema27.oneOf[0].errorMessage,parentSchema:schema27.oneOf[0],data:data4};
-if(vErrors === null){
-vErrors = [err33];
-}
-else {
-vErrors.push(err33);
-}
-errors++;
-}
-}
-}
-const emErrs6 = [];
-for(const err34 of vErrors){
-if(!err34.emUsed){
-emErrs6.push(err34);
-}
-}
-vErrors = emErrs6;
-errors = emErrs6.length;
-}
-var _valid2 = _errs21 === errors;
-if(_valid2){
-valid7 = true;
-passing2 = 0;
-var props0 = true;
-}
-const _errs30 = errors;
-if(data4 && typeof data4 == "object" && !Array.isArray(data4)){
-if(data4.mode === undefined){
-const err35 = {instancePath:instancePath+"/instructors/" + i0,schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/1/required",keyword:"required",params:{missingProperty: "mode"},message:"must have required property '"+"mode"+"'",schema:schema27.oneOf[1].required,parentSchema:schema27.oneOf[1],data:data4};
-if(vErrors === null){
-vErrors = [err35];
-}
-else {
-vErrors.push(err35);
-}
-errors++;
-}
-if(data4.type === undefined){
-const err36 = {instancePath:instancePath+"/instructors/" + i0,schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/1/required",keyword:"required",params:{missingProperty: "type"},message:"must have required property '"+"type"+"'",schema:schema27.oneOf[1].required,parentSchema:schema27.oneOf[1],data:data4};
-if(vErrors === null){
-vErrors = [err36];
-}
-else {
-vErrors.push(err36);
-}
-errors++;
-}
-if(data4.email === undefined){
-const err37 = {instancePath:instancePath+"/instructors/" + i0,schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/1/required",keyword:"required",params:{missingProperty: "email"},message:"must have required property '"+"email"+"'",schema:schema27.oneOf[1].required,parentSchema:schema27.oneOf[1],data:data4};
-if(vErrors === null){
-vErrors = [err37];
-}
-else {
-vErrors.push(err37);
-}
-errors++;
-}
-for(const key6 in data4){
-if(!(((key6 === "mode") || (key6 === "type")) || (key6 === "email"))){
-const err38 = {instancePath:instancePath+"/instructors/" + i0,schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/1/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key6},message:"must NOT have additional properties",schema:false,parentSchema:schema27.oneOf[1],data:data4};
-if(vErrors === null){
-vErrors = [err38];
-}
-else {
-vErrors.push(err38);
-}
-errors++;
-}
-}
-if(data4.mode !== undefined){
-let data8 = data4.mode;
-if(typeof data8 !== "string"){
-const err39 = {instancePath:instancePath+"/instructors/" + i0+"/mode",schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/1/properties/mode/type",keyword:"type",params:{type: "string"},message:"must be string",schema:schema27.oneOf[1].properties.mode.type,parentSchema:schema27.oneOf[1].properties.mode,data:data8};
-if(vErrors === null){
-vErrors = [err39];
-}
-else {
-vErrors.push(err39);
-}
-errors++;
-}
-if("member" !== data8){
-const err40 = {instancePath:instancePath+"/instructors/" + i0+"/mode",schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/1/properties/mode/const",keyword:"const",params:{allowedValue: "member"},message:"must be equal to constant",schema:"member",parentSchema:schema27.oneOf[1].properties.mode,data:data8};
-if(vErrors === null){
-vErrors = [err40];
-}
-else {
-vErrors.push(err40);
-}
-errors++;
-}
-if(errors > 0){
-const emErrs7 = [];
-for(const err41 of vErrors){
-if(!err41.emUsed){
-emErrs7.push(err41);
-}
-}
-vErrors = emErrs7;
-errors = emErrs7.length;
-}
-}
-if(data4.type !== undefined){
-let data9 = data4.type;
-if(typeof data9 !== "string"){
-const err42 = {instancePath:instancePath+"/instructors/" + i0+"/type",schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/1/properties/type/type",keyword:"type",params:{type: "string"},message:"must be string",schema:schema27.oneOf[1].properties.type.type,parentSchema:schema27.oneOf[1].properties.type,data:data9};
-if(vErrors === null){
-vErrors = [err42];
-}
-else {
-vErrors.push(err42);
-}
-errors++;
-}
-if("user" !== data9){
-const err43 = {instancePath:instancePath+"/instructors/" + i0+"/type",schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/1/properties/type/const",keyword:"const",params:{allowedValue: "user"},message:"must be equal to constant",schema:"user",parentSchema:schema27.oneOf[1].properties.type,data:data9};
-if(vErrors === null){
-vErrors = [err43];
-}
-else {
-vErrors.push(err43);
-}
-errors++;
-}
-if(errors > 0){
-const emErrs8 = [];
-for(const err44 of vErrors){
-if(!err44.emUsed){
-emErrs8.push(err44);
-}
-}
-vErrors = emErrs8;
-errors = emErrs8.length;
-}
-}
-if(data4.email !== undefined){
-let data10 = data4.email;
-if(typeof data10 === "string"){
-if(!(formats0.test(data10))){
-const err45 = {instancePath:instancePath+"/instructors/" + i0+"/email",schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/1/properties/email/format",keyword:"format",params:{format: "email"},message:"must match format \""+"email"+"\"",schema:"email",parentSchema:schema27.oneOf[1].properties.email,data:data10};
-if(vErrors === null){
-vErrors = [err45];
-}
-else {
-vErrors.push(err45);
-}
-errors++;
-}
-}
-else {
-const err46 = {instancePath:instancePath+"/instructors/" + i0+"/email",schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/1/properties/email/type",keyword:"type",params:{type: "string"},message:"must be string",schema:schema27.oneOf[1].properties.email.type,parentSchema:schema27.oneOf[1].properties.email,data:data10};
-if(vErrors === null){
-vErrors = [err46];
-}
-else {
-vErrors.push(err46);
-}
-errors++;
-}
-if(errors > 0){
-const emErrs9 = [];
-for(const err47 of vErrors){
-if(!err47.emUsed){
-emErrs9.push(err47);
-}
-}
-vErrors = emErrs9;
-errors = emErrs9.length;
-}
-}
-}
-else {
-const err48 = {instancePath:instancePath+"/instructors/" + i0,schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/1/type",keyword:"type",params:{type: "object"},message:"must be object",schema:schema27.oneOf[1].type,parentSchema:schema27.oneOf[1],data:data4};
-if(vErrors === null){
-vErrors = [err48];
-}
-else {
-vErrors.push(err48);
-}
-errors++;
-}
-if(errors > 0){
-const emErrors3 = {"required":{"mode":[],"type":[],"email":[]}};
-const templates3 = {required:{}};
-let emPropParams1;
-let emParamsErrors1;
-for(const err49 of vErrors){
-if((((((err49.keyword !== "errorMessage") && (!err49.emUsed)) && (err49.instancePath === instancePath+"/instructors/" + i0)) && (err49.keyword in emErrors3)) && (err49.schemaPath.indexOf("https://github.com/data-fair/lib/access-ref/oneOf/1") === 0)) && (/^\/[^\/]*$/.test(err49.schemaPath.slice(51)))){
-emPropParams1 = obj0[err49.keyword];
-emParamsErrors1 = emErrors3[err49.keyword][err49.params[emPropParams1]];
-if(emParamsErrors1){
-emParamsErrors1.push(err49);
-err49.emUsed = true;
-}
-}
-}
-for(const key7 in emErrors3){
-for(const keyProp1 in emErrors3[key7]){
-emParamsErrors1 = emErrors3[key7][keyProp1];
-if(emParamsErrors1.length){
-const tmpl1 = templates3[key7] && templates3[key7][keyProp1];
-const err50 = {instancePath:instancePath+"/instructors/" + i0,schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/1/errorMessage",keyword:"errorMessage",params:{errors: emParamsErrors1},message:tmpl1 ? tmpl1() : schema27.oneOf[1].errorMessage[key7][keyProp1],schema:schema27.oneOf[1].errorMessage,parentSchema:schema27.oneOf[1],data:data4};
-if(vErrors === null){
-vErrors = [err50];
-}
-else {
-vErrors.push(err50);
-}
-errors++;
-}
-}
-}
-const emErrs10 = [];
-for(const err51 of vErrors){
-if(!err51.emUsed){
-emErrs10.push(err51);
-}
-}
-vErrors = emErrs10;
-errors = emErrs10.length;
-}
-var _valid2 = _errs30 === errors;
-if(_valid2 && valid7){
-valid7 = false;
-passing2 = [passing2, 1];
-}
-else {
-if(_valid2){
-valid7 = true;
-passing2 = 1;
-if(props0 !== true){
-props0 = true;
-}
-}
-const _errs39 = errors;
-if(data4 && typeof data4 == "object" && !Array.isArray(data4)){
-if(data4.mode === undefined){
-const err52 = {instancePath:instancePath+"/instructors/" + i0,schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/2/required",keyword:"required",params:{missingProperty: "mode"},message:"must have required property '"+"mode"+"'",schema:schema27.oneOf[2].required,parentSchema:schema27.oneOf[2],data:data4};
-if(vErrors === null){
-vErrors = [err52];
-}
-else {
-vErrors.push(err52);
-}
-errors++;
-}
-if(data4.type === undefined){
-const err53 = {instancePath:instancePath+"/instructors/" + i0,schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/2/required",keyword:"required",params:{missingProperty: "type"},message:"must have required property '"+"type"+"'",schema:schema27.oneOf[2].required,parentSchema:schema27.oneOf[2],data:data4};
-if(vErrors === null){
-vErrors = [err53];
-}
-else {
-vErrors.push(err53);
-}
-errors++;
-}
-if(data4.id === undefined){
-const err54 = {instancePath:instancePath+"/instructors/" + i0,schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/2/required",keyword:"required",params:{missingProperty: "id"},message:"must have required property '"+"id"+"'",schema:schema27.oneOf[2].required,parentSchema:schema27.oneOf[2],data:data4};
-if(vErrors === null){
-vErrors = [err54];
-}
-else {
-vErrors.push(err54);
-}
-errors++;
-}
-for(const key8 in data4){
-if(!(((((key8 === "mode") || (key8 === "type")) || (key8 === "department")) || (key8 === "roles")) || (key8 === "id"))){
-const err55 = {instancePath:instancePath+"/instructors/" + i0,schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/2/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key8},message:"must NOT have additional properties",schema:false,parentSchema:schema27.oneOf[2],data:data4};
-if(vErrors === null){
-vErrors = [err55];
-}
-else {
-vErrors.push(err55);
-}
-errors++;
-}
-}
-if(data4.mode !== undefined){
-let data11 = data4.mode;
-if(typeof data11 !== "string"){
-const err56 = {instancePath:instancePath+"/instructors/" + i0+"/mode",schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/2/properties/mode/type",keyword:"type",params:{type: "string"},message:"must be string",schema:schema27.oneOf[2].properties.mode.type,parentSchema:schema27.oneOf[2].properties.mode,data:data11};
-if(vErrors === null){
-vErrors = [err56];
-}
-else {
-vErrors.push(err56);
-}
-errors++;
-}
-if("member" !== data11){
-const err57 = {instancePath:instancePath+"/instructors/" + i0+"/mode",schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/2/properties/mode/const",keyword:"const",params:{allowedValue: "member"},message:"must be equal to constant",schema:"member",parentSchema:schema27.oneOf[2].properties.mode,data:data11};
-if(vErrors === null){
-vErrors = [err57];
-}
-else {
-vErrors.push(err57);
-}
-errors++;
-}
-if(errors > 0){
-const emErrs11 = [];
-for(const err58 of vErrors){
-if(!err58.emUsed){
-emErrs11.push(err58);
-}
-}
-vErrors = emErrs11;
-errors = emErrs11.length;
-}
-}
-if(data4.type !== undefined){
-let data12 = data4.type;
-if(typeof data12 !== "string"){
-const err59 = {instancePath:instancePath+"/instructors/" + i0+"/type",schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/2/properties/type/type",keyword:"type",params:{type: "string"},message:"must be string",schema:schema27.oneOf[2].properties.type.type,parentSchema:schema27.oneOf[2].properties.type,data:data12};
-if(vErrors === null){
-vErrors = [err59];
-}
-else {
-vErrors.push(err59);
-}
-errors++;
-}
-if("organization" !== data12){
-const err60 = {instancePath:instancePath+"/instructors/" + i0+"/type",schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/2/properties/type/const",keyword:"const",params:{allowedValue: "organization"},message:"must be equal to constant",schema:"organization",parentSchema:schema27.oneOf[2].properties.type,data:data12};
-if(vErrors === null){
-vErrors = [err60];
-}
-else {
-vErrors.push(err60);
-}
-errors++;
-}
-if(errors > 0){
-const emErrs12 = [];
-for(const err61 of vErrors){
-if(!err61.emUsed){
-emErrs12.push(err61);
-}
-}
-vErrors = emErrs12;
-errors = emErrs12.length;
-}
-}
-if(data4.department !== undefined){
-let data13 = data4.department;
-if(typeof data13 !== "string"){
-const err62 = {instancePath:instancePath+"/instructors/" + i0+"/department",schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/2/properties/department/type",keyword:"type",params:{type: "string"},message:"must be string",schema:schema27.oneOf[2].properties.department.type,parentSchema:schema27.oneOf[2].properties.department,data:data13};
-if(vErrors === null){
-vErrors = [err62];
-}
-else {
-vErrors.push(err62);
-}
-errors++;
-}
-if("*" !== data13){
-const err63 = {instancePath:instancePath+"/instructors/" + i0+"/department",schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/2/properties/department/const",keyword:"const",params:{allowedValue: "*"},message:"must be equal to constant",schema:"*",parentSchema:schema27.oneOf[2].properties.department,data:data13};
-if(vErrors === null){
-vErrors = [err63];
-}
-else {
-vErrors.push(err63);
-}
-errors++;
-}
-if(errors > 0){
-const emErrs13 = [];
-for(const err64 of vErrors){
-if(!err64.emUsed){
-emErrs13.push(err64);
-}
-}
-vErrors = emErrs13;
-errors = emErrs13.length;
-}
-}
-if(data4.roles !== undefined){
-let data14 = data4.roles;
-if(!func0(data14, schema27.oneOf[2].properties.roles.const)){
-const err65 = {instancePath:instancePath+"/instructors/" + i0+"/roles",schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/2/properties/roles/const",keyword:"const",params:{allowedValue: schema27.oneOf[2].properties.roles.const},message:"must be equal to constant",schema:schema27.oneOf[2].properties.roles.const,parentSchema:schema27.oneOf[2].properties.roles,data:data14};
-if(vErrors === null){
-vErrors = [err65];
-}
-else {
-vErrors.push(err65);
-}
-errors++;
-}
-if(Array.isArray(data14)){
-const len1 = data14.length;
-for(let i1=0; i1<len1; i1++){
-let data15 = data14[i1];
-if(typeof data15 !== "string"){
-const err66 = {instancePath:instancePath+"/instructors/" + i0+"/roles/" + i1,schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/2/properties/roles/items/type",keyword:"type",params:{type: "string"},message:"must be string",schema:schema27.oneOf[2].properties.roles.items.type,parentSchema:schema27.oneOf[2].properties.roles.items,data:data15};
-if(vErrors === null){
-vErrors = [err66];
-}
-else {
-vErrors.push(err66);
-}
-errors++;
-}
-if(errors > 0){
-const emErrs14 = [];
-for(const err67 of vErrors){
-if(!err67.emUsed){
-emErrs14.push(err67);
-}
-}
-vErrors = emErrs14;
-errors = emErrs14.length;
-}
-}
-}
-else {
-const err68 = {instancePath:instancePath+"/instructors/" + i0+"/roles",schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/2/properties/roles/type",keyword:"type",params:{type: "array"},message:"must be array",schema:schema27.oneOf[2].properties.roles.type,parentSchema:schema27.oneOf[2].properties.roles,data:data14};
-if(vErrors === null){
-vErrors = [err68];
-}
-else {
-vErrors.push(err68);
-}
-errors++;
-}
-if(errors > 0){
-const emErrs15 = [];
-for(const err69 of vErrors){
-if(!err69.emUsed){
-emErrs15.push(err69);
-}
-}
-vErrors = emErrs15;
-errors = emErrs15.length;
-}
-}
-if(data4.id !== undefined){
-let data16 = data4.id;
-if(typeof data16 !== "string"){
-const err70 = {instancePath:instancePath+"/instructors/" + i0+"/id",schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/2/properties/id/type",keyword:"type",params:{type: "string"},message:"must be string",schema:schema27.oneOf[2].properties.id.type,parentSchema:schema27.oneOf[2].properties.id,data:data16};
-if(vErrors === null){
-vErrors = [err70];
-}
-else {
-vErrors.push(err70);
-}
-errors++;
-}
-if(errors > 0){
-const emErrs16 = [];
-for(const err71 of vErrors){
-if(!err71.emUsed){
-emErrs16.push(err71);
-}
-}
-vErrors = emErrs16;
-errors = emErrs16.length;
-}
-}
-}
-else {
-const err72 = {instancePath:instancePath+"/instructors/" + i0,schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/2/type",keyword:"type",params:{type: "object"},message:"must be object",schema:schema27.oneOf[2].type,parentSchema:schema27.oneOf[2],data:data4};
-if(vErrors === null){
-vErrors = [err72];
-}
-else {
-vErrors.push(err72);
-}
-errors++;
-}
-if(errors > 0){
-const emErrors4 = {"required":{"mode":[],"type":[],"id":[]}};
-const templates4 = {required:{}};
-let emPropParams2;
-let emParamsErrors2;
-for(const err73 of vErrors){
-if((((((err73.keyword !== "errorMessage") && (!err73.emUsed)) && (err73.instancePath === instancePath+"/instructors/" + i0)) && (err73.keyword in emErrors4)) && (err73.schemaPath.indexOf("https://github.com/data-fair/lib/access-ref/oneOf/2") === 0)) && (/^\/[^\/]*$/.test(err73.schemaPath.slice(51)))){
-emPropParams2 = obj0[err73.keyword];
-emParamsErrors2 = emErrors4[err73.keyword][err73.params[emPropParams2]];
-if(emParamsErrors2){
-emParamsErrors2.push(err73);
-err73.emUsed = true;
-}
+const emErrors4 = {"oneOf":[]};
+const templates4 = {};
+for(const err82 of vErrors){
+if((((((err82.keyword !== "errorMessage") && (!err82.emUsed)) && (err82.instancePath === instancePath+"/instructors/" + i0)) && (err82.keyword in emErrors4)) && (err82.schemaPath.indexOf("https://github.com/data-fair/lib/access-ref") === 0)) && (/^\/[^\/]*$/.test(err82.schemaPath.slice(43)))){
+emErrors4[err82.keyword].push(err82);
+err82.emUsed = true;
 }
 }
 for(const key9 in emErrors4){
-for(const keyProp2 in emErrors4[key9]){
-emParamsErrors2 = emErrors4[key9][keyProp2];
-if(emParamsErrors2.length){
-const tmpl2 = templates4[key9] && templates4[key9][keyProp2];
-const err74 = {instancePath:instancePath+"/instructors/" + i0,schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/2/errorMessage",keyword:"errorMessage",params:{errors: emParamsErrors2},message:tmpl2 ? tmpl2() : schema27.oneOf[2].errorMessage[key9][keyProp2],schema:schema27.oneOf[2].errorMessage,parentSchema:schema27.oneOf[2],data:data4};
-if(vErrors === null){
-vErrors = [err74];
-}
-else {
-vErrors.push(err74);
-}
-errors++;
-}
-}
-}
-const emErrs17 = [];
-for(const err75 of vErrors){
-if(!err75.emUsed){
-emErrs17.push(err75);
-}
-}
-vErrors = emErrs17;
-errors = emErrs17.length;
-}
-var _valid2 = _errs39 === errors;
-if(_valid2 && valid7){
-valid7 = false;
-passing2 = [passing2, 2];
-}
-else {
-if(_valid2){
-valid7 = true;
-passing2 = 2;
-if(props0 !== true){
-props0 = true;
-}
-}
-const _errs54 = errors;
-if(data4 && typeof data4 == "object" && !Array.isArray(data4)){
-if(data4.mode === undefined){
-const err76 = {instancePath:instancePath+"/instructors/" + i0,schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/3/required",keyword:"required",params:{missingProperty: "mode"},message:"must have required property '"+"mode"+"'",schema:schema27.oneOf[3].required,parentSchema:schema27.oneOf[3],data:data4};
-if(vErrors === null){
-vErrors = [err76];
-}
-else {
-vErrors.push(err76);
-}
-errors++;
-}
-if(data4.type === undefined){
-const err77 = {instancePath:instancePath+"/instructors/" + i0,schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/3/required",keyword:"required",params:{missingProperty: "type"},message:"must have required property '"+"type"+"'",schema:schema27.oneOf[3].required,parentSchema:schema27.oneOf[3],data:data4};
-if(vErrors === null){
-vErrors = [err77];
-}
-else {
-vErrors.push(err77);
-}
-errors++;
-}
-if(data4.id === undefined){
-const err78 = {instancePath:instancePath+"/instructors/" + i0,schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/3/required",keyword:"required",params:{missingProperty: "id"},message:"must have required property '"+"id"+"'",schema:schema27.oneOf[3].required,parentSchema:schema27.oneOf[3],data:data4};
-if(vErrors === null){
-vErrors = [err78];
-}
-else {
-vErrors.push(err78);
-}
-errors++;
-}
-for(const key10 in data4){
-if(!(((((key10 === "mode") || (key10 === "type")) || (key10 === "id")) || (key10 === "department")) || (key10 === "roles"))){
-const err79 = {instancePath:instancePath+"/instructors/" + i0,schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/3/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key10},message:"must NOT have additional properties",schema:false,parentSchema:schema27.oneOf[3],data:data4};
-if(vErrors === null){
-vErrors = [err79];
-}
-else {
-vErrors.push(err79);
-}
-errors++;
-}
-}
-if(data4.mode !== undefined){
-let data17 = data4.mode;
-if(typeof data17 !== "string"){
-const err80 = {instancePath:instancePath+"/instructors/" + i0+"/mode",schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/3/properties/mode/type",keyword:"type",params:{type: "string"},message:"must be string",schema:schema27.oneOf[3].properties.mode.type,parentSchema:schema27.oneOf[3].properties.mode,data:data17};
-if(vErrors === null){
-vErrors = [err80];
-}
-else {
-vErrors.push(err80);
-}
-errors++;
-}
-if("internal" !== data17){
-const err81 = {instancePath:instancePath+"/instructors/" + i0+"/mode",schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/3/properties/mode/const",keyword:"const",params:{allowedValue: "internal"},message:"must be equal to constant",schema:"internal",parentSchema:schema27.oneOf[3].properties.mode,data:data17};
-if(vErrors === null){
-vErrors = [err81];
-}
-else {
-vErrors.push(err81);
-}
-errors++;
-}
-if(errors > 0){
-const emErrs18 = [];
-for(const err82 of vErrors){
-if(!err82.emUsed){
-emErrs18.push(err82);
-}
-}
-vErrors = emErrs18;
-errors = emErrs18.length;
-}
-}
-if(data4.type !== undefined){
-let data18 = data4.type;
-if(typeof data18 !== "string"){
-const err83 = {instancePath:instancePath+"/instructors/" + i0+"/type",schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/3/properties/type/type",keyword:"type",params:{type: "string"},message:"must be string",schema:schema27.oneOf[3].properties.type.type,parentSchema:schema27.oneOf[3].properties.type,data:data18};
+if(emErrors4[key9].length){
+const err83 = {instancePath:instancePath+"/instructors/" + i0,schemaPath:"https://github.com/data-fair/lib/access-ref/errorMessage",keyword:"errorMessage",params:{errors: emErrors4[key9]},message:key9 in templates4 ? templates4[key9]() : schema27.errorMessage[key9],schema:schema27.errorMessage,parentSchema:schema27,data:data1};
 if(vErrors === null){
 vErrors = [err83];
 }
@@ -3213,31 +3188,28 @@ vErrors.push(err83);
 }
 errors++;
 }
-if("organization" !== data18){
-const err84 = {instancePath:instancePath+"/instructors/" + i0+"/type",schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/3/properties/type/const",keyword:"const",params:{allowedValue: "organization"},message:"must be equal to constant",schema:"organization",parentSchema:schema27.oneOf[3].properties.type,data:data18};
-if(vErrors === null){
-vErrors = [err84];
 }
-else {
-vErrors.push(err84);
+const emErrs22 = [];
+for(const err84 of vErrors){
+if(!err84.emUsed){
+emErrs22.push(err84);
 }
-errors++;
+}
+vErrors = emErrs22;
+errors = emErrs22.length;
 }
 if(errors > 0){
-const emErrs19 = [];
+const emErrors5 = {"oneOf":[]};
+const templates5 = {};
 for(const err85 of vErrors){
-if(!err85.emUsed){
-emErrs19.push(err85);
+if((((((err85.keyword !== "errorMessage") && (!err85.emUsed)) && (err85.instancePath === instancePath+"/instructors/" + i0)) && (err85.keyword in emErrors5)) && (err85.schemaPath.indexOf("#/properties/instructors/items") === 0)) && (/^\/[^\/]*$/.test(err85.schemaPath.slice(30)))){
+emErrors5[err85.keyword].push(err85);
+err85.emUsed = true;
 }
 }
-vErrors = emErrs19;
-errors = emErrs19.length;
-}
-}
-if(data4.id !== undefined){
-let data19 = data4.id;
-if(typeof data19 !== "string"){
-const err86 = {instancePath:instancePath+"/instructors/" + i0+"/id",schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/3/properties/id/type",keyword:"type",params:{type: "string"},message:"must be string",schema:schema27.oneOf[3].properties.id.type,parentSchema:schema27.oneOf[3].properties.id,data:data19};
+for(const key10 in emErrors5){
+if(emErrors5[key10].length){
+const err86 = {instancePath:instancePath+"/instructors/" + i0,schemaPath:"#/properties/instructors/items/errorMessage",keyword:"errorMessage",params:{errors: emErrors5[key10]},message:key10 in templates5 ? templates5[key10]() : schema42.properties.instructors.items.errorMessage[key10],schema:schema42.properties.instructors.items.errorMessage,parentSchema:schema42.properties.instructors.items,data:data1};
 if(vErrors === null){
 vErrors = [err86];
 }
@@ -3246,21 +3218,20 @@ vErrors.push(err86);
 }
 errors++;
 }
-if(errors > 0){
-const emErrs20 = [];
+}
+const emErrs23 = [];
 for(const err87 of vErrors){
 if(!err87.emUsed){
-emErrs20.push(err87);
+emErrs23.push(err87);
 }
 }
-vErrors = emErrs20;
-errors = emErrs20.length;
+vErrors = emErrs23;
+errors = emErrs23.length;
 }
 }
-if(data4.department !== undefined){
-let data20 = data4.department;
-if(typeof data20 !== "string"){
-const err88 = {instancePath:instancePath+"/instructors/" + i0+"/department",schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/3/properties/department/type",keyword:"type",params:{type: "string"},message:"must be string",schema:schema27.oneOf[3].properties.department.type,parentSchema:schema27.oneOf[3].properties.department,data:data20};
+}
+else {
+const err88 = {instancePath:instancePath+"/instructors",schemaPath:"#/properties/instructors/type",keyword:"type",params:{type: "array"},message:"must be array",schema:schema42.properties.instructors.type,parentSchema:schema42.properties.instructors,data:data0};
 if(vErrors === null){
 vErrors = [err88];
 }
@@ -3270,24 +3241,19 @@ vErrors.push(err88);
 errors++;
 }
 if(errors > 0){
-const emErrs21 = [];
+const emErrs24 = [];
 for(const err89 of vErrors){
 if(!err89.emUsed){
-emErrs21.push(err89);
+emErrs24.push(err89);
 }
 }
-vErrors = emErrs21;
-errors = emErrs21.length;
+vErrors = emErrs24;
+errors = emErrs24.length;
 }
 }
-if(data4.roles !== undefined){
-let data21 = data4.roles;
-if(Array.isArray(data21)){
-const len2 = data21.length;
-for(let i2=0; i2<len2; i2++){
-let data22 = data21[i2];
-if(typeof data22 !== "string"){
-const err90 = {instancePath:instancePath+"/instructors/" + i0+"/roles/" + i2,schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/3/properties/roles/items/type",keyword:"type",params:{type: "string"},message:"must be string",schema:schema27.oneOf[3].properties.roles.items.type,parentSchema:schema27.oneOf[3].properties.roles.items,data:data22};
+}
+else {
+const err90 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object",schema:schema42.type,parentSchema:schema42,data};
 if(vErrors === null){
 vErrors = [err90];
 }
@@ -3297,252 +3263,14 @@ vErrors.push(err90);
 errors++;
 }
 if(errors > 0){
-const emErrs22 = [];
+const emErrs25 = [];
 for(const err91 of vErrors){
 if(!err91.emUsed){
-emErrs22.push(err91);
-}
-}
-vErrors = emErrs22;
-errors = emErrs22.length;
-}
-}
-}
-else {
-const err92 = {instancePath:instancePath+"/instructors/" + i0+"/roles",schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/3/properties/roles/type",keyword:"type",params:{type: "array"},message:"must be array",schema:schema27.oneOf[3].properties.roles.type,parentSchema:schema27.oneOf[3].properties.roles,data:data21};
-if(vErrors === null){
-vErrors = [err92];
-}
-else {
-vErrors.push(err92);
-}
-errors++;
-}
-if(errors > 0){
-const emErrs23 = [];
-for(const err93 of vErrors){
-if(!err93.emUsed){
-emErrs23.push(err93);
-}
-}
-vErrors = emErrs23;
-errors = emErrs23.length;
-}
-}
-}
-else {
-const err94 = {instancePath:instancePath+"/instructors/" + i0,schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/3/type",keyword:"type",params:{type: "object"},message:"must be object",schema:schema27.oneOf[3].type,parentSchema:schema27.oneOf[3],data:data4};
-if(vErrors === null){
-vErrors = [err94];
-}
-else {
-vErrors.push(err94);
-}
-errors++;
-}
-if(errors > 0){
-const emErrors5 = {"required":{"mode":[],"type":[],"id":[]}};
-const templates5 = {required:{}};
-let emPropParams3;
-let emParamsErrors3;
-for(const err95 of vErrors){
-if((((((err95.keyword !== "errorMessage") && (!err95.emUsed)) && (err95.instancePath === instancePath+"/instructors/" + i0)) && (err95.keyword in emErrors5)) && (err95.schemaPath.indexOf("https://github.com/data-fair/lib/access-ref/oneOf/3") === 0)) && (/^\/[^\/]*$/.test(err95.schemaPath.slice(51)))){
-emPropParams3 = obj0[err95.keyword];
-emParamsErrors3 = emErrors5[err95.keyword][err95.params[emPropParams3]];
-if(emParamsErrors3){
-emParamsErrors3.push(err95);
-err95.emUsed = true;
-}
-}
-}
-for(const key11 in emErrors5){
-for(const keyProp3 in emErrors5[key11]){
-emParamsErrors3 = emErrors5[key11][keyProp3];
-if(emParamsErrors3.length){
-const tmpl3 = templates5[key11] && templates5[key11][keyProp3];
-const err96 = {instancePath:instancePath+"/instructors/" + i0,schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf/3/errorMessage",keyword:"errorMessage",params:{errors: emParamsErrors3},message:tmpl3 ? tmpl3() : schema27.oneOf[3].errorMessage[key11][keyProp3],schema:schema27.oneOf[3].errorMessage,parentSchema:schema27.oneOf[3],data:data4};
-if(vErrors === null){
-vErrors = [err96];
-}
-else {
-vErrors.push(err96);
-}
-errors++;
-}
-}
-}
-const emErrs24 = [];
-for(const err97 of vErrors){
-if(!err97.emUsed){
-emErrs24.push(err97);
-}
-}
-vErrors = emErrs24;
-errors = emErrs24.length;
-}
-var _valid2 = _errs54 === errors;
-if(_valid2 && valid7){
-valid7 = false;
-passing2 = [passing2, 3];
-}
-else {
-if(_valid2){
-valid7 = true;
-passing2 = 3;
-if(props0 !== true){
-props0 = true;
-}
-}
-}
-}
-}
-if(!valid7){
-const err98 = {instancePath:instancePath+"/instructors/" + i0,schemaPath:"https://github.com/data-fair/lib/access-ref/oneOf",keyword:"oneOf",params:{passingSchemas: passing2},message:"must match exactly one schema in oneOf",schema:schema27.oneOf,parentSchema:schema27,data:data4};
-if(vErrors === null){
-vErrors = [err98];
-}
-else {
-vErrors.push(err98);
-}
-errors++;
-}
-else {
-errors = _errs20;
-if(vErrors !== null){
-if(_errs20){
-vErrors.length = _errs20;
-}
-else {
-vErrors = null;
-}
-}
-}
-if(errors > 0){
-const emErrors6 = {"oneOf":[]};
-const templates6 = {};
-for(const err99 of vErrors){
-if((((((err99.keyword !== "errorMessage") && (!err99.emUsed)) && (err99.instancePath === instancePath+"/instructors/" + i0)) && (err99.keyword in emErrors6)) && (err99.schemaPath.indexOf("https://github.com/data-fair/lib/access-ref") === 0)) && (/^\/[^\/]*$/.test(err99.schemaPath.slice(43)))){
-emErrors6[err99.keyword].push(err99);
-err99.emUsed = true;
-}
-}
-for(const key12 in emErrors6){
-if(emErrors6[key12].length){
-const err100 = {instancePath:instancePath+"/instructors/" + i0,schemaPath:"https://github.com/data-fair/lib/access-ref/errorMessage",keyword:"errorMessage",params:{errors: emErrors6[key12]},message:key12 in templates6 ? templates6[key12]() : schema27.errorMessage[key12],schema:schema27.errorMessage,parentSchema:schema27,data:data4};
-if(vErrors === null){
-vErrors = [err100];
-}
-else {
-vErrors.push(err100);
-}
-errors++;
-}
-}
-const emErrs25 = [];
-for(const err101 of vErrors){
-if(!err101.emUsed){
-emErrs25.push(err101);
+emErrs25.push(err91);
 }
 }
 vErrors = emErrs25;
 errors = emErrs25.length;
-}
-if(errors > 0){
-const emErrors7 = {"oneOf":[]};
-const templates7 = {};
-for(const err102 of vErrors){
-if((((((err102.keyword !== "errorMessage") && (!err102.emUsed)) && (err102.instancePath === instancePath+"/instructors/" + i0)) && (err102.keyword in emErrors7)) && (err102.schemaPath.indexOf("#/properties/instructors/items") === 0)) && (/^\/[^\/]*$/.test(err102.schemaPath.slice(30)))){
-emErrors7[err102.keyword].push(err102);
-err102.emUsed = true;
-}
-}
-for(const key13 in emErrors7){
-if(emErrors7[key13].length){
-const err103 = {instancePath:instancePath+"/instructors/" + i0,schemaPath:"#/properties/instructors/items/errorMessage",keyword:"errorMessage",params:{errors: emErrors7[key13]},message:key13 in templates7 ? templates7[key13]() : schema42.properties.instructors.items.errorMessage[key13],schema:schema42.properties.instructors.items.errorMessage,parentSchema:schema42.properties.instructors.items,data:data4};
-if(vErrors === null){
-vErrors = [err103];
-}
-else {
-vErrors.push(err103);
-}
-errors++;
-}
-}
-const emErrs26 = [];
-for(const err104 of vErrors){
-if(!err104.emUsed){
-emErrs26.push(err104);
-}
-}
-vErrors = emErrs26;
-errors = emErrs26.length;
-}
-}
-}
-else {
-const err105 = {instancePath:instancePath+"/instructors",schemaPath:"#/properties/instructors/type",keyword:"type",params:{type: "array"},message:"must be array",schema:schema42.properties.instructors.type,parentSchema:schema42.properties.instructors,data:data3};
-if(vErrors === null){
-vErrors = [err105];
-}
-else {
-vErrors.push(err105);
-}
-errors++;
-}
-if(errors > 0){
-const emErrs27 = [];
-for(const err106 of vErrors){
-if(!err106.emUsed){
-emErrs27.push(err106);
-}
-}
-vErrors = emErrs27;
-errors = emErrs27.length;
-}
-}
-if(data.role !== undefined){
-let data23 = data.role;
-if(typeof data23 !== "string"){
-const err107 = {instancePath:instancePath+"/role",schemaPath:"#/properties/role/type",keyword:"type",params:{type: "string"},message:"must be string",schema:schema42.properties.role.type,parentSchema:schema42.properties.role,data:data23};
-if(vErrors === null){
-vErrors = [err107];
-}
-else {
-vErrors.push(err107);
-}
-errors++;
-}
-if(errors > 0){
-const emErrs28 = [];
-for(const err108 of vErrors){
-if(!err108.emUsed){
-emErrs28.push(err108);
-}
-}
-vErrors = emErrs28;
-errors = emErrs28.length;
-}
-}
-}
-else {
-const err109 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object",schema:schema42.type,parentSchema:schema42,data};
-if(vErrors === null){
-vErrors = [err109];
-}
-else {
-vErrors.push(err109);
-}
-errors++;
-}
-if(errors > 0){
-const emErrs29 = [];
-for(const err110 of vErrors){
-if(!err110.emUsed){
-emErrs29.push(err110);
-}
-}
-vErrors = emErrs29;
-errors = emErrs29.length;
 }
 validate31.errors = vErrors;
 return errors === 0;
@@ -3574,62 +3302,56 @@ function expression0(data,value,options,context,display,layout,readOnly,summary,
 return (layout.defaultData)
 }function expression1(data,value,options,context,display,layout,readOnly,summary,validates
 ) {
-return ([{"const":"reviewer","title":"Reviewed automatically","key":"reviewer","value":"reviewer"},{"const":"reviewer+person","title":"Reviewed, then confirmed by a person","key":"reviewer+person","value":"reviewer+person"}])
+return (context.owner.type === 'organization')
 }function expression2(data,value,options,context,display,layout,readOnly,summary,validates
 ) {
-return (context.owner.type === 'organization')
+return (layout.constData)
 }function expression3(data,value,options,context,display,layout,readOnly,summary,validates
 ) {
-return (layout.constData)
-}function expression4(data,value,options,context,display,layout,readOnly,summary,validates
-) {
 return `/simple-directory/api/organizations/${context.owner.id}/members`
-}function expression5(data,item,options,context,display,layout,readOnly,summary,validates
+}function expression4(data,item,options,context,display,layout,readOnly,summary,validates
 ) {
 return (item.name)
-}function expression6(data,item,options,context,display,layout,readOnly,summary,validates
+}function expression5(data,item,options,context,display,layout,readOnly,summary,validates
 ) {
 return (item.id)
-}function expression7(data,item,options,context,display,layout,readOnly,summary,validates
+}function expression6(data,item,options,context,display,layout,readOnly,summary,validates
 ) {
 return (`/simple-directory/api/avatars/user/${item.id}/avatar.png`)
-}function expression8(data,body,options,context,display,layout,readOnly,summary,validates
+}function expression7(data,body,options,context,display,layout,readOnly,summary,validates
 ) {
 return (data.results)
-}function expression9(data,value,options,context,display,layout,readOnly,summary,validates
+}function expression8(data,value,options,context,display,layout,readOnly,summary,validates
 ) {
 return `/simple-directory/api/organizations/${context.owner.id}`
-}function expression10(data,item,options,context,display,layout,readOnly,summary,validates
+}function expression9(data,item,options,context,display,layout,readOnly,summary,validates
 ) {
 return (`/simple-directory/api/avatars/organization/${item.id}/avatar.png`)
-}function expression11(data,body,options,context,display,layout,readOnly,summary,validates
+}function expression10(data,body,options,context,display,layout,readOnly,summary,validates
 ) {
 return (data.partners)
-}function expression12(data,body,options,context,display,layout,readOnly,summary,validates
+}function expression11(data,body,options,context,display,layout,readOnly,summary,validates
 ) {
 return ([...(data.departments || []), {id: "*", name: "Tous les départements"}, {id: "-", name: "Racine de l'organisation uniquement"}])
-}function expression13(data,body,options,context,display,layout,readOnly,summary,validates
+}function expression12(data,body,options,context,display,layout,readOnly,summary,validates
 ) {
 return (data.roles)
-}function expression14(data,value,options,context,display,layout,readOnly,summary,validates
-) {
-return `/simple-directory/api/organizations/${context.owner.id}/roles`
 }
 const compiledLayout = {
-  mainTree: "https://github.com/data-fair/agents/autonomous-agent/form-security#",
+  mainTree: "https://github.com/data-fair/agents/autonomous-agent/form-instructors#",
   agentGuide: undefined,
 
   skeletonTrees: {
-    "https://github.com/data-fair/agents/autonomous-agent/form-security#": {
+    "https://github.com/data-fair/agents/autonomous-agent/form-instructors#": {
       title: "main",
-      root: "https://github.com/data-fair/agents/autonomous-agent/form-security#",
-      refPointer: "https://github.com/data-fair/agents/autonomous-agent/form-security#",
+      root: "https://github.com/data-fair/agents/autonomous-agent/form-instructors#",
+      refPointer: "https://github.com/data-fair/agents/autonomous-agent/form-instructors#",
       discriminatorValue: undefined
     },
 
-    "https://github.com/data-fair/agents/autonomous-agent/form-security#/properties/instructors/items": {
+    "https://github.com/data-fair/agents/autonomous-agent/form-instructors#/properties/instructors/items": {
       title: "Access Ref",
-      root: "https://github.com/data-fair/agents/autonomous-agent/form-security#/properties/instructors/items",
+      root: "https://github.com/data-fair/agents/autonomous-agent/form-instructors#/properties/instructors/items",
       refPointer: "https://github.com/data-fair/lib/access-ref#",
       discriminatorValue: undefined
     },
@@ -3678,76 +3400,27 @@ const compiledLayout = {
   },
 
   skeletonNodes: {
-    "https://github.com/data-fair/agents/autonomous-agent/form-security#": {
+    "https://github.com/data-fair/agents/autonomous-agent/form-instructors#": {
       title: undefined,
       key: "",
-      pointer: "https://github.com/data-fair/agents/autonomous-agent/form-security#",
-      refPointer: "https://github.com/data-fair/agents/autonomous-agent/form-security#",
+      pointer: "https://github.com/data-fair/agents/autonomous-agent/form-instructors#",
+      refPointer: "https://github.com/data-fair/agents/autonomous-agent/form-instructors#",
       pure: true,
-
-      propertyKeys: [
-        "approvalRoutes",
-        "instructors",
-        "role"
-      ],
-
+      propertyKeys: ["instructors"],
       roPropertyKeys: [],
       nullable: false,
       required: true,
 
       children: [
-        "https://github.com/data-fair/agents/autonomous-agent/form-security#/properties/approvalRoutes",
-        "https://github.com/data-fair/agents/autonomous-agent/form-security#/properties/instructors",
-        "https://github.com/data-fair/agents/autonomous-agent/form-security#/properties/role"
+        "https://github.com/data-fair/agents/autonomous-agent/form-instructors#/properties/instructors"
       ]
     },
 
-    "https://github.com/data-fair/agents/autonomous-agent/form-security#/properties/approvalRoutes": {
-      title: "Approval",
-      key: "approvalRoutes",
-      pointer: "https://github.com/data-fair/agents/autonomous-agent/form-security#/properties/approvalRoutes",
-      refPointer: "https://github.com/data-fair/agents/autonomous-agent/form-security#/properties/approvalRoutes",
-      pure: true,
-      propertyKeys: ["write", "destructive"],
-      roPropertyKeys: [],
-      nullable: false,
-      required: false,
-
-      children: [
-        "https://github.com/data-fair/agents/autonomous-agent/form-security#/properties/approvalRoutes/properties/write",
-        "https://github.com/data-fair/agents/autonomous-agent/form-security#/properties/approvalRoutes/properties/destructive"
-      ]
-    },
-
-    "https://github.com/data-fair/agents/autonomous-agent/form-security#/properties/approvalRoutes/properties/write": {
-      title: "Changes",
-      key: "write",
-      pointer: "https://github.com/data-fair/agents/autonomous-agent/form-security#/properties/approvalRoutes/properties/write",
-      refPointer: "https://github.com/data-fair/agents/autonomous-agent/form-security#/properties/approvalRoutes/properties/write",
-      pure: true,
-      propertyKeys: [],
-      roPropertyKeys: [],
-      nullable: false,
-      required: undefined
-    },
-
-    "https://github.com/data-fair/agents/autonomous-agent/form-security#/properties/approvalRoutes/properties/destructive": {
-      title: "Destructive operations",
-      key: "destructive",
-      pointer: "https://github.com/data-fair/agents/autonomous-agent/form-security#/properties/approvalRoutes/properties/destructive",
-      refPointer: "https://github.com/data-fair/agents/autonomous-agent/form-security#/properties/approvalRoutes/properties/destructive",
-      pure: true,
-      propertyKeys: [],
-      roPropertyKeys: [],
-      nullable: false,
-      required: undefined
-    },
-
-    "https://github.com/data-fair/agents/autonomous-agent/form-security#/properties/instructors": {
-      title: "Who may instruct",
+    "https://github.com/data-fair/agents/autonomous-agent/form-instructors#/properties/instructors": {
+      title: undefined,
       key: "instructors",
-      pointer: "https://github.com/data-fair/agents/autonomous-agent/form-security#/properties/instructors",
-      refPointer: "https://github.com/data-fair/agents/autonomous-agent/form-security#/properties/instructors",
+      pointer: "https://github.com/data-fair/agents/autonomous-agent/form-instructors#/properties/instructors",
+      refPointer: "https://github.com/data-fair/agents/autonomous-agent/form-instructors#/properties/instructors",
       pure: true,
       propertyKeys: [],
       roPropertyKeys: [],
@@ -3755,14 +3428,14 @@ const compiledLayout = {
       required: false,
 
       childrenTrees: [
-        "https://github.com/data-fair/agents/autonomous-agent/form-security#/properties/instructors/items"
+        "https://github.com/data-fair/agents/autonomous-agent/form-instructors#/properties/instructors/items"
       ]
     },
 
-    "https://github.com/data-fair/agents/autonomous-agent/form-security#/properties/instructors/items": {
+    "https://github.com/data-fair/agents/autonomous-agent/form-instructors#/properties/instructors/items": {
       title: "Access Ref",
       key: "",
-      pointer: "https://github.com/data-fair/agents/autonomous-agent/form-security#/properties/instructors/items",
+      pointer: "https://github.com/data-fair/agents/autonomous-agent/form-instructors#/properties/instructors/items",
       refPointer: "https://github.com/data-fair/lib/access-ref#",
       pure: true,
 
@@ -4125,32 +3798,16 @@ const compiledLayout = {
       ],
 
       roPropertyKeys: []
-    },
-
-    "https://github.com/data-fair/agents/autonomous-agent/form-security#/properties/role": {
-      title: "Role in the organization",
-      key: "role",
-      pointer: "https://github.com/data-fair/agents/autonomous-agent/form-security#/properties/role",
-      refPointer: "https://github.com/data-fair/agents/autonomous-agent/form-security#/properties/role",
-      pure: true,
-      propertyKeys: [],
-      roPropertyKeys: [],
-      nullable: false,
-      required: false
     }
   },
 
   normalizedLayouts: {
-    "https://github.com/data-fair/agents/autonomous-agent/form-security#": {
+    "https://github.com/data-fair/agents/autonomous-agent/form-instructors#": {
       title: null,
       comp: "section",
 
       children: [{
-        key: "approvalRoutes"
-      }, {
         key: "instructors"
-      }, {
-        key: "role"
       }],
 
       defaultData: {},
@@ -4164,70 +3821,9 @@ const compiledLayout = {
       }
     },
 
-    "https://github.com/data-fair/agents/autonomous-agent/form-security#/properties/approvalRoutes": {
-      comp: "section",
-
-      children: [{
-        key: "write"
-      }, {
-        key: "destructive"
-      }],
-
-      title: "Approval",
-      subtitle: "<p>Every operation that makes changes is reviewed automatically before it runs, against what the people instructing the agent asked. Planned tasks and scripts can use only the operations reviewed automatically: nobody is there to confirm.</p>"
-    },
-
-    "https://github.com/data-fair/agents/autonomous-agent/form-security#/properties/approvalRoutes/properties/write": {
-      comp: "radio-group",
-
-      getItems: {
-        pure: true,
-        type: "js-eval",
-        dataAlias: "value",
-        expr: "[{\"const\":\"reviewer\",\"title\":\"Reviewed automatically\",\"key\":\"reviewer\",\"value\":\"reviewer\"},{\"const\":\"reviewer+person\",\"title\":\"Reviewed, then confirmed by a person\",\"key\":\"reviewer+person\",\"value\":\"reviewer+person\"}]",
-        immutable: true,
-        ref: 1
-      },
-
-      label: "Changes",
-      defaultData: "reviewer",
-
-      getDefaultData: {
-        type: "js-eval",
-        expr: "layout.defaultData",
-        pure: true,
-        dataAlias: "value",
-        ref: 0
-      }
-    },
-
-    "https://github.com/data-fair/agents/autonomous-agent/form-security#/properties/approvalRoutes/properties/destructive": {
-      comp: "radio-group",
-
-      getItems: {
-        pure: true,
-        type: "js-eval",
-        dataAlias: "value",
-        expr: "[{\"const\":\"reviewer\",\"title\":\"Reviewed automatically\",\"key\":\"reviewer\",\"value\":\"reviewer\"},{\"const\":\"reviewer+person\",\"title\":\"Reviewed, then confirmed by a person\",\"key\":\"reviewer+person\",\"value\":\"reviewer+person\"}]",
-        immutable: true,
-        ref: 1
-      },
-
-      label: "Destructive operations",
-      defaultData: "reviewer+person",
-
-      getDefaultData: {
-        type: "js-eval",
-        expr: "layout.defaultData",
-        pure: true,
-        dataAlias: "value",
-        ref: 0
-      }
-    },
-
-    "https://github.com/data-fair/agents/autonomous-agent/form-security#/properties/instructors": {
+    "https://github.com/data-fair/agents/autonomous-agent/form-instructors#/properties/instructors": {
+      title: "",
       comp: "list",
-      title: "Who may instruct",
       listEditMode: "inline-single",
 
       listActions: [
@@ -4238,7 +3834,6 @@ const compiledLayout = {
         "duplicate"
       ],
 
-      help: "<p>Admins of the owning organization are always allowed. Anyone matched here borrows this autonomous agent&#39;s permissions.</p>",
       defaultData: [],
 
       getDefaultData: {
@@ -4250,7 +3845,7 @@ const compiledLayout = {
       }
     },
 
-    "https://github.com/data-fair/agents/autonomous-agent/form-security#/properties/instructors/items": {
+    "https://github.com/data-fair/agents/autonomous-agent/form-instructors#/properties/instructors/items": {
       comp: "section",
 
       children: [{
@@ -4306,7 +3901,7 @@ const compiledLayout = {
         expr: "context.owner.type === 'organization'",
         pure: true,
         dataAlias: "value",
-        ref: 2
+        ref: 1
       },
 
       comp: "section",
@@ -4340,7 +3935,7 @@ const compiledLayout = {
         expr: "layout.constData",
         pure: true,
         dataAlias: "value",
-        ref: 3
+        ref: 2
       }
     },
 
@@ -4353,7 +3948,7 @@ const compiledLayout = {
         expr: "layout.constData",
         pure: true,
         dataAlias: "value",
-        ref: 3
+        ref: 2
       }
     },
 
@@ -4364,7 +3959,7 @@ const compiledLayout = {
           expr: "/simple-directory/api/organizations/${context.owner.id}/members",
           pure: true,
           dataAlias: "value",
-          ref: 4
+          ref: 3
         },
 
         itemsResults: {
@@ -4372,7 +3967,7 @@ const compiledLayout = {
           expr: "data.results",
           pure: true,
           dataAlias: "body",
-          ref: 8
+          ref: 7
         },
 
         itemTitle: {
@@ -4380,7 +3975,7 @@ const compiledLayout = {
           expr: "item.name",
           pure: true,
           dataAlias: "item",
-          ref: 5
+          ref: 4
         },
 
         itemValue: {
@@ -4388,7 +3983,7 @@ const compiledLayout = {
           expr: "item.id",
           pure: true,
           dataAlias: "item",
-          ref: 6
+          ref: 5
         },
 
         itemIcon: {
@@ -4396,7 +3991,7 @@ const compiledLayout = {
           expr: "`/simple-directory/api/avatars/user/${item.id}/avatar.png`",
           pure: true,
           dataAlias: "item",
-          ref: 7
+          ref: 6
         }
       },
 
@@ -4436,7 +4031,7 @@ const compiledLayout = {
         expr: "layout.constData",
         pure: true,
         dataAlias: "value",
-        ref: 3
+        ref: 2
       }
     },
 
@@ -4449,7 +4044,7 @@ const compiledLayout = {
         expr: "layout.constData",
         pure: true,
         dataAlias: "value",
-        ref: 3
+        ref: 2
       }
     },
 
@@ -4464,7 +4059,7 @@ const compiledLayout = {
         expr: "context.owner.type === 'organization'",
         pure: true,
         dataAlias: "value",
-        ref: 2
+        ref: 1
       },
 
       comp: "section",
@@ -4502,7 +4097,7 @@ const compiledLayout = {
         expr: "layout.constData",
         pure: true,
         dataAlias: "value",
-        ref: 3
+        ref: 2
       }
     },
 
@@ -4515,7 +4110,7 @@ const compiledLayout = {
         expr: "layout.constData",
         pure: true,
         dataAlias: "value",
-        ref: 3
+        ref: 2
       }
     },
 
@@ -4528,7 +4123,7 @@ const compiledLayout = {
         expr: "layout.constData",
         pure: true,
         dataAlias: "value",
-        ref: 3
+        ref: 2
       }
     },
 
@@ -4541,7 +4136,7 @@ const compiledLayout = {
         expr: "layout.constData",
         pure: true,
         dataAlias: "value",
-        ref: 3
+        ref: 2
       }
     },
 
@@ -4558,7 +4153,7 @@ const compiledLayout = {
           expr: "/simple-directory/api/organizations/${context.owner.id}",
           pure: true,
           dataAlias: "value",
-          ref: 9
+          ref: 8
         },
 
         itemsResults: {
@@ -4566,7 +4161,7 @@ const compiledLayout = {
           expr: "data.partners",
           pure: true,
           dataAlias: "body",
-          ref: 11
+          ref: 10
         },
 
         itemTitle: {
@@ -4574,7 +4169,7 @@ const compiledLayout = {
           expr: "item.name",
           pure: true,
           dataAlias: "item",
-          ref: 5
+          ref: 4
         },
 
         itemValue: {
@@ -4582,7 +4177,7 @@ const compiledLayout = {
           expr: "item.id",
           pure: true,
           dataAlias: "item",
-          ref: 6
+          ref: 5
         },
 
         itemIcon: {
@@ -4590,7 +4185,7 @@ const compiledLayout = {
           expr: "`/simple-directory/api/avatars/organization/${item.id}/avatar.png`",
           pure: true,
           dataAlias: "item",
-          ref: 10
+          ref: 9
         }
       },
 
@@ -4604,7 +4199,7 @@ const compiledLayout = {
         expr: "context.owner.type === 'organization'",
         pure: true,
         dataAlias: "value",
-        ref: 2
+        ref: 1
       },
 
       comp: "section",
@@ -4642,7 +4237,7 @@ const compiledLayout = {
         expr: "layout.constData",
         pure: true,
         dataAlias: "value",
-        ref: 3
+        ref: 2
       }
     },
 
@@ -4655,7 +4250,7 @@ const compiledLayout = {
         expr: "layout.constData",
         pure: true,
         dataAlias: "value",
-        ref: 3
+        ref: 2
       }
     },
 
@@ -4670,7 +4265,7 @@ const compiledLayout = {
           expr: "/simple-directory/api/organizations/${context.owner.id}",
           pure: true,
           dataAlias: "value",
-          ref: 9
+          ref: 8
         },
 
         itemsResults: {
@@ -4678,7 +4273,7 @@ const compiledLayout = {
           expr: "[...(data.departments || []), {id: \"*\", name: \"Tous les départements\"}, {id: \"-\", name: \"Racine de l'organisation uniquement\"}]",
           pure: true,
           dataAlias: "body",
-          ref: 12
+          ref: 11
         },
 
         itemTitle: {
@@ -4686,7 +4281,7 @@ const compiledLayout = {
           expr: "item.name",
           pure: true,
           dataAlias: "item",
-          ref: 5
+          ref: 4
         },
 
         itemValue: {
@@ -4694,7 +4289,7 @@ const compiledLayout = {
           expr: "item.id",
           pure: true,
           dataAlias: "item",
-          ref: 6
+          ref: 5
         }
       },
 
@@ -4709,7 +4304,7 @@ const compiledLayout = {
           expr: "/simple-directory/api/organizations/${context.owner.id}",
           pure: true,
           dataAlias: "value",
-          ref: 9
+          ref: 8
         },
 
         itemsResults: {
@@ -4717,7 +4312,7 @@ const compiledLayout = {
           expr: "data.roles",
           pure: true,
           dataAlias: "body",
-          ref: 13
+          ref: 12
         }
       },
 
@@ -4730,31 +4325,6 @@ const compiledLayout = {
       comp: "text-field",
       label: "",
       nullable: true
-    },
-
-    "https://github.com/data-fair/agents/autonomous-agent/form-security#/properties/role": {
-      getItems: {
-        url: {
-          type: "js-tpl",
-          expr: "/simple-directory/api/organizations/${context.owner.id}/roles",
-          pure: true,
-          dataAlias: "value",
-          ref: 14
-        }
-      },
-
-      comp: "select",
-      label: "Role in the organization",
-      help: "<p>What the agent can do in the platform&#39;s services, like a member with this role.</p>",
-      defaultData: "user",
-
-      getDefaultData: {
-        type: "js-eval",
-        expr: "layout.defaultData",
-        pure: true,
-        dataAlias: "value",
-        ref: 0
-      }
     }
   },
 
@@ -4766,7 +4336,7 @@ const compiledLayout = {
     "https://github.com/data-fair/lib/access-ref#/oneOf/3/properties/roles/items": export4,
     "https://github.com/data-fair/lib/access-ref#/oneOf/3": export5,
     "https://github.com/data-fair/lib/access-ref#": export6,
-    "https://github.com/data-fair/agents/autonomous-agent/form-security#": export7
+    "https://github.com/data-fair/agents/autonomous-agent/form-instructors#": export7
   },
 
   validationErrors: {},
@@ -4784,9 +4354,7 @@ const compiledLayout = {
     expression9,
     expression10,
     expression11,
-    expression12,
-    expression13,
-    expression14
+    expression12
   ],
 
   locale: "en",
@@ -5266,8 +4834,6 @@ const compiledLayout = {
 const nodeComponents = {
   
   "section": sectionNode,
-  
-  "radio-group": radiogroupNode,
   
   "list": listNode,
   
