@@ -821,6 +821,10 @@ test.describe('Autonomous agent budgets, quotas and abort', () => {
     const run = await awaitRun(orgAdmin, conv.id, runId)
     assert.equal(run.status, 'error')
     assert.equal(run.credits ?? 0, 0)
+    // the agent's line, not the instructor's: the chat must not tell them their own quota is used up
+    const assistant = (await messagesOf(conv.id)).find((m: any) => m.role === 'assistant')
+    const refusal = assistant.parts.find((p: any) => p.type === 'data-refusal')
+    assert.equal(refusal.data.scope, 'agent')
   })
 
   test('the per-run credit budget stops a turn that would otherwise keep calling tools', async () => {

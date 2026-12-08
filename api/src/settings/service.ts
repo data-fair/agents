@@ -13,7 +13,7 @@ import { decryptProviderApiKeys, defaultQuotas, defaultModeration, withQuotaDefa
 
 // defined in operations.ts (pure, importable without #mongo/#config), re-exported
 // here because service.ts is where every consumer already reads them from
-export { defaultQuotas, defaultModeration }
+export { defaultQuotas, defaultModeration, withQuotaDefaults }
 
 export const emptySettings = (owner: AccountKeys): Settings => ({
   owner, providers: [], models: [], quotas: defaultQuotas, reviewPersonalAssistant: false, moderation: defaultModeration

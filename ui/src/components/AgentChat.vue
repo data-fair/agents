@@ -247,6 +247,7 @@ fr:
   quota_monthly: "Votre quota IA du mois est épuisé. Il sera réinitialisé le {date}."
   quotaShared: "Le quota IA partagé par les visiteurs est épuisé. Il sera réinitialisé le {date}."
   quotaAccount: "Le budget IA de ce compte est épuisé jusqu'au {date}."
+  quotaAgent: "Le quota IA de cet agent est épuisé. Un administrateur de l'organisation peut le relever dans la configuration des agents."
   heldAction: "Cette demande de la page s'adresse à {assistant}. Votre conversation avec {agent} restera dans l'historique."
   heldActionConfirm: "Demander à {assistant}"
   heldActionDismiss: Ignorer
@@ -270,6 +271,7 @@ en:
   quota_monthly: "Your monthly AI quota is used up. It resets on {date}."
   quotaShared: "The AI quota shared by visitors is used up. It resets on {date}."
   quotaAccount: "This account's AI budget is exhausted until {date}."
+  quotaAgent: "This agent's AI quota is used up. An administrator of the organization can raise it in the agents configuration."
   heldAction: "This request from the page is for {assistant}. Your conversation with {agent} stays in the history."
   heldActionConfirm: "Ask {assistant}"
   heldActionDismiss: Dismiss
@@ -442,6 +444,7 @@ const chat = useSessionChat({
     const date = new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(refusal.resetsAt))
     if (refusal.scope === 'account') return t('quotaAccount', { date })
     if (refusal.scope === 'untrusted') return t('quotaShared', { date })
+    if (refusal.scope === 'agent') return t('quotaAgent')
     return t(`quota_${refusal.period ?? 'monthly'}`, { date })
   }
 })

@@ -30,7 +30,7 @@
     </div>
     <v-progress-linear
       v-if="limited"
-      :model-value="Math.min(100, credits.consumption / credits.limit * 100)"
+      :model-value="credits.limit > 0 ? Math.min(100, credits.consumption / credits.limit * 100) : 100"
       :color="credits.consumption >= credits.limit ? 'error' : 'primary'"
       rounded
       height="6"
