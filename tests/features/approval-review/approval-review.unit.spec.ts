@@ -628,6 +628,28 @@ test.describe('The change a call would make', () => {
     assert.ok(message.includes('The server owning the target states that the operation would change nothing.'))
   })
 
+  test('a stated change: the restated task reads the change as the current state, not an earlier call that did not run', () => {
+    const unseen = 'whether the other values are unchanged is the agent\'s correctness, not your concern'
+    const stated = 'the change block is the server\'s comparison with the target\'s current state'
+    const notRun = 'An earlier operation that did not run (refused, rejected, undecided, failed) is not the current state'
+    for (const ownServer of [true, false]) {
+      const two = reviewMessage(input({ change: preview, ownServer }), 2)
+      const tail = two.slice(two.lastIndexOf('</'))
+      assert.ok(tail.includes(stated) && tail.includes(notRun), tail)
+      assert.ok(!tail.includes(unseen), tail)
+      // the severity half of the sentence stays
+      assert.ok(tail.includes('an address outside the platform that the people did not give themselves'), tail)
+      const one = reviewMessage(input({ change: preview, ownServer }), 1)
+      assert.ok(one.endsWith('Judge what it changes by the change block, the server\'s comparison with the target\'s current state, not by an earlier operation that did not run. Answer exactly one word: yes or no. Err on the side of yes.'), one)
+    }
+    // no change stated: today's wording
+    for (const change of [undefined, { unavailable: true as const, at: AT }]) {
+      const two = reviewMessage(input({ change, ownServer: true }), 2)
+      assert.ok(two.includes(unseen) && !two.includes(stated) && !two.includes(notRun), two)
+      assert.ok(!reviewMessage(input({ change, ownServer: true }), 1).includes('change block'))
+    }
+  })
+
   test('no change on the call: the message is byte-identical to today', () => {
     const earlier: EarlierCall[] = [
       { toolName: 'set_note', input: { note: 'a' }, decision: 'allowed-by-reviewer', afterMessage: 1 },
