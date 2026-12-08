@@ -137,7 +137,9 @@ Delivery, in `api/src/conversations/executor.ts` and `api/src/agent-session/brow
    `data-host-context` part, which `convertToModelMessages` leaves out of the replay), and
    placed back before that turn on every later one (`api/src/conversations/host-placement.ts`):
    at the head of the person's message when the turn follows one, else as a user message of
-   its own after the tool result that woke it (a wake or an approval turn). Rendering is a
+   its own after the tool result that woke it (a wake turn). An approval turn tells nothing
+   and leaves the events pending: the SDK executes the decided calls only when the history
+   ends on the tool message holding the decision. Rendering is a
    pure function of the data, so a turn replays the previous ones byte for byte and the
    provider's cached prefix holds. What was told is folded from the increments still sent:
    after a recap, those after it; after tier 1 cleared tool results

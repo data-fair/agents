@@ -38,6 +38,18 @@ test.describe('placing the host increments', () => {
     assert.equal(out[3].content, 'next')
   })
 
+  test('two increments landing in one place keep their order, the older first', () => {
+    // A turn that left no message (stopped before any output), then the next turn's: both go before the
+    // same point, and the latest line per key must be read last.
+    const textsOf = (messages: ModelMessage[]) => messages.flatMap(m => Array.isArray(m.content) ? (m.content as any[]).filter(c => c.type === 'text').map(c => c.text) : [m.content])
+    const atEnd = placeIncrements([user('hi'), assistant('a')], [1, 2], [{ seq: 3, text: 'old' }, { seq: 4, text: 'new' }])
+    assert.deepEqual(textsOf(atEnd).slice(-2), ['old', 'new'])
+    const own = placeIncrements([user('hi'), call('wait_for_user_action'), result('clicked')], [1, 2, 2], [{ seq: 3, text: 'old' }, { seq: 4, text: 'new' }])
+    assert.deepEqual(textsOf(own).slice(-2), ['old', 'new'])
+    const before = placeIncrements([user('hi'), assistant('a')], [1, 3], [{ seq: 2, text: 'old' }, { seq: 3, text: 'new' }])
+    assert.deepEqual(before[0].content, [{ type: 'text', text: 'old' }, { type: 'text', text: 'new' }, { type: 'text', text: 'hi' }])
+  })
+
   test('placing twice from the same data gives the same messages', () => {
     const input = [user('hi'), call('wait_for_user_action'), result('clicked'), assistant('done'), user('again')]
     const seqs = [1, 2, 2, 3, 4]

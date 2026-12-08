@@ -4,8 +4,8 @@
  * The replay (storedTurnsToModelMessages) ignores data parts — `convertToModelMessages` is given no
  * `convertDataPart` — so an increment stored at the head of a turn's record is placed here, after
  * compaction, from the same data each time: before its turn, at the head of the person's message when the
- * turn follows one, else as a user message of its own (a wake or an approval turn, after the tool result
- * that answered). The current turn's increment is placed the same way, so what a turn is sent is what the
+ * turn follows one, else as a user message of its own (a wake turn, after the tool result that answered;
+ * an approval turn tells nothing, turn-target.ts). The current turn's increment is placed the same way, so what a turn is sent is what the
  * next turn replays.
  */
 import type { ModelMessage } from 'ai'
@@ -44,7 +44,10 @@ export function keptIncrements (entries: StoredIncrement[], context: HistoryCont
 export function placeIncrements (messages: ModelMessage[], seqs: number[], placed: Array<{ seq: number, text: string }>): ModelMessage[] {
   const out = messages.slice()
   const outSeqs = seqs.slice()
-  for (const { seq, text } of [...placed].sort((a, b) => a.seq - b.seq)) {
+  // NEWEST FIRST: two texts landing at one point (a turn that left no message, then the next one's)
+  // are each prepended or inserted ahead of what is there, so the older ends up first — the latest line
+  // per key is read last, as the current state.
+  for (const { seq, text } of [...placed].sort((a, b) => b.seq - a.seq)) {
     let at = outSeqs.findIndex(s => s >= seq)
     if (at === -1) at = out.length
     const part = { type: 'text' as const, text }
@@ -54,7 +57,6 @@ export function placeIncrements (messages: ModelMessage[], seqs: number[], place
       out[at - 1] = { ...before, content: [part, ...content] }
     } else {
       out.splice(at, 0, { role: 'user', content: [part] })
-      // Its turn's seq, minus nothing: a later increment of a greater seq still lands after it.
       outSeqs.splice(at, 0, seq)
     }
   }

@@ -68,8 +68,6 @@ export interface TurnHistoryRequest {
   settings: Awaited<ReturnType<typeof getSettings>>
   abortSignal: AbortSignal
   agentId: string
-  /** A second pass of the same turn: the increment its first pass told and recorded, told again as it was. */
-  hostIncrement?: HostIncrement
 }
 
 /** A decided pause of the previous turn's script, to resume. */
@@ -241,7 +239,7 @@ export const conversationTarget = (
     session,
     ...(conversation.siteUrl ? { conversationSiteUrl: conversation.siteUrl } : {}),
     messageSeq,
-    history: async ({ identity, budget, settings, abortSignal, agentId, hostIncrement }) => {
+    history: async ({ identity, budget, settings, abortSignal, agentId }) => {
       const loaded = await loadHistory(run.conversationId, messageSeq, conversation)
       const compacted = await compactHistory(run, identity, loaded, budget, settings, abortSignal, { agentId })
       // What the page reported, told by stored increments (agent-session/host-increments.ts): the keys
@@ -250,8 +248,11 @@ export const conversationTarget = (
       // interrupted wait's own result it sat ahead of the new question, and judged runs answered the
       // question and never waited again).
       const kept = keptIncrements(loaded.hostIncrements, compacted.context)
-      let increment = hostIncrement ?? null
-      if (!hostIncrement) {
+      let increment: HostIncrement | null = null
+      // An APPROVAL run tells nothing, and leaves the events pending for the next turn: the SDK executes
+      // the decided calls only when the history ends on the tool message holding the decision, and an
+      // increment placed after it left the approved call unrun and unanswered.
+      if (run.trigger !== 'approval') {
         const reminder = pendingWaitReminder(compacted.messages)
         // An agent that does not work through its page (usesPageTools) is told the chat's own facts only.
         const pageStore = session && (usesPageTools(agentId) ? session.hostEvents : chatFactsOnly(session.hostEvents, session.chatFactKeys))
