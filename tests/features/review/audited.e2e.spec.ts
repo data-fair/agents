@@ -28,8 +28,8 @@ test.describe('Audited chat notice', () => {
     await goToWithAuth(`/agents/organization/test_agents_org1/chat?agentId=${agent.id}`, 'test_agents_org1_user', { org: 'test_agents_org1' })
     // an empty conversation states it in full, under its welcome
     const intro = page.getByTestId('agent-chat-audited-intro')
-    await expect(intro).toContainText('not private', { timeout: 20000 })
-    await expect(intro).toContainText('other people it talks with')
+    await expect(intro).toContainText('shared in the organization', { timeout: 20000 })
+    await expect(intro).toContainText('with other people')
     await intro.getByTestId('agent-chat-memory').click()
     await page.getByTestId('memory-document-MEMORY.md').click()
     // read-only: the text is rendered, with no editor
@@ -58,11 +58,11 @@ test.describe('Audited chat notice', () => {
     // the turn itself fails (the agent is not enrolled); only that the conversation exists matters here
     await expect(page.locator('.assistant-content').last()).toBeVisible({ timeout: 20000 })
     // once the conversation has messages, a caption under the composer recalls it
-    await expect(page.getByTestId('agent-chat-audited-notice')).toContainText('Conversation not private')
+    await expect(page.getByTestId('agent-chat-audited-notice')).toContainText('Visible to administrators')
     await expect(page.getByTestId('agent-chat-audited-intro')).toHaveCount(0)
     // The consent sheet would show after a first response: an audited chat never asks.
     await expect(page.getByText('This assistant can store your conversation on the server')).toHaveCount(0)
-    await page.getByRole('button', { name: /^Technical details$|^Détails techniques$/ }).click()
+    await page.getByRole('button', { name: /^Conversation info$|^Informations sur la conversation$/ }).click()
     await expect(page.getByRole('button', { name: 'Open review' })).toBeVisible()
     // The consent toggle is the tab's one setting: with none to ask, there is no tab.
     await expect(page.getByRole('tab', { name: 'Settings' })).toHaveCount(0)

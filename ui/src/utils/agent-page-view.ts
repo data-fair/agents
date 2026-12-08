@@ -2,14 +2,15 @@
  * The agent page's views, held in its query so that each is deep-linkable through the host's frame.
  */
 export type AgentPageView = 'chat' | 'conversation' | 'conversations' | 'history' | 'history-conversation' |
-  'tasks' | 'runs' | 'run' | 'profile' | 'configure'
+  'tasks' | 'runs' | 'run' | 'profile' | 'memory' | 'configure'
 
 type Query = Record<string, unknown>
 
 /** Who is looking: an organization admin, and whether the rollout gate lets them configure. */
 export type AgentPageViewer = { isAdmin: boolean, canConfigure: boolean }
 
-const INSTRUCTOR_VIEWS = ['conversation', 'conversations', 'profile']
+// The memory too: what the agent remembers is what it may repeat to anyone it talks with.
+const INSTRUCTOR_VIEWS = ['conversation', 'conversations', 'profile', 'memory']
 const ADMIN_VIEWS = ['history', 'tasks', 'runs', 'run', 'configure']
 
 /**

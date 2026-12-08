@@ -16,6 +16,14 @@
     :title="t('conversations')"
     data-testid="agent-menu-conversations"
   />
+  <v-list-item
+    :to="{ query: { view: 'memory' } }"
+    :active="view === 'memory'"
+    :prepend-icon="mdiBrain"
+    class="agent-page-menu__item"
+    :title="t('memory')"
+    data-testid="agent-menu-memory"
+  />
   <!-- One place seen two ways: the configuration for whoever can configure, the profile for anyone else. -->
   <v-list-item
     v-if="!canConfigure"
@@ -84,6 +92,7 @@
 en:
   new: New conversation
   conversations: Conversations
+  memory: Memory
   profile: Profile
   administration: Administration
   tasks: Planned tasks
@@ -94,6 +103,7 @@ en:
 fr:
   new: Nouvelle conversation
   conversations: Conversations
+  memory: Mémoire
   profile: Profil
   administration: Administration
   tasks: Tâches planifiées
@@ -106,12 +116,12 @@ fr:
 <script lang="ts" setup>
 /**
  * The agent page's right menu: its views, by role. Everyone who reaches the page talks to the agent and reads
- * their own conversations; whoever cannot configure it reads its profile. An organization admin also has,
+ * their own conversations and its memory; whoever cannot configure it reads its profile. An organization admin also has,
  * under Administration, its planned tasks, its runs, the organization's conversations with it, and its
  * configuration (unless the rollout gate keeps writes to superadmins in admin mode).
  */
 import { useI18n } from 'vue-i18n'
-import { mdiArchiveEyeOutline, mdiCalendarClock, mdiCardAccountDetailsOutline, mdiCog, mdiForumOutline, mdiHistory, mdiMessagePlusOutline } from '@mdi/js'
+import { mdiArchiveEyeOutline, mdiBrain, mdiCalendarClock, mdiCardAccountDetailsOutline, mdiCog, mdiForumOutline, mdiHistory, mdiMessagePlusOutline } from '@mdi/js'
 
 defineProps<{
   view: string

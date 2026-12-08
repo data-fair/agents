@@ -37,6 +37,7 @@
             :account-type="accountType"
             :account-id="accountId"
             hide-thread-controls
+            hide-memory-link
             start-new
             on-page-background
             @conversation="onConversation"
@@ -77,6 +78,20 @@
         :account-id="accountId"
         :gated="isAdmin && !canConfigure"
       />
+      <div
+        v-else-if="view === 'memory'"
+        data-testid="agent-memory-view"
+      >
+        <h1 class="text-h6 mb-2">
+          {{ t('memory') }}
+        </h1>
+        <agent-memory-panel
+          :agent="agent"
+          :account-type="accountType"
+          :account-id="accountId"
+          :can-configure="canConfigure"
+        />
+      </div>
       <agent-tasks-tab
         v-else-if="view === 'tasks'"
         :agent="agent"
@@ -167,6 +182,7 @@ en:
   tasks: Planned tasks
   runs: Runs
   profile: Profile
+  memory: Memory
   configure: Configuration
   enableFailed: The autonomous agent could not be switched on or off
   delete: Delete
@@ -188,6 +204,7 @@ fr:
   tasks: Tâches planifiées
   runs: Exécutions
   profile: Profil
+  memory: Mémoire
   configure: Configuration
   enableFailed: L'agent autonome n'a pas pu être activé ou désactivé
   delete: Supprimer
@@ -215,6 +232,7 @@ import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import DfNavigationRight from '@data-fair/lib-vuetify/navigation-right.vue'
+import AgentMemoryPanel from '~/components/AgentMemoryPanel.vue'
 import { useFetch } from '@data-fair/lib-vue/fetch.js'
 import { getAccountRole, useSession } from '@data-fair/lib-vue/session.js'
 import { useUiNotif } from '@data-fair/lib-vue/ui-notif.js'
@@ -410,6 +428,7 @@ watch([agent, isAdmin, view, crumbItem], ([value, admin, current, item]) => {
       tasks: t('tasks'),
       runs: t('runs'),
       profile: t('profile'),
+      memory: t('memory'),
       configure: t('configure')
     }
   }))

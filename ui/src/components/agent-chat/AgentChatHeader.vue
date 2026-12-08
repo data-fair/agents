@@ -122,7 +122,7 @@
 
 <i18n lang="yaml">
 fr:
-  debug: Détails techniques
+  debug: Informations sur la conversation
   reset: Réinitialiser la conversation
   history: Historique des conversations
   noConversations: Aucune conversation
@@ -130,7 +130,7 @@ fr:
   disabled: Désactivé
   notEnrolled: Pas d'identité
 en:
-  debug: Technical details
+  debug: Conversation info
   reset: Reset conversation
   history: Conversation history
   noConversations: No conversations

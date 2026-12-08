@@ -14,6 +14,7 @@ export type CrumbLabels = {
   tasks: string
   runs: string
   profile: string
+  memory: string
   configure: string
 }
 

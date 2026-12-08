@@ -11,7 +11,7 @@ import { createEnrolledAgent } from '../../support/agents.ts'
 
 const admin = await superAdmin
 
-const openDialog = (page: Page) => page.getByRole('button', { name: /Technical details|Détails techniques/ }).click()
+const openDialog = (page: Page) => page.getByRole('button', { name: /Conversation info|Informations sur la conversation/ }).click()
 const closeDialog = (page: Page) => page.getByRole('button', { name: /Close|Fermer/ }).click()
 
 test.describe('Chat inspection dialog', () => {

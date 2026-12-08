@@ -51,10 +51,10 @@ test.describe('Consented review flow', () => {
     await expect(page.locator('.assistant-content').last()).toContainText('world', { timeout: 15000 })
 
     // Step 4: the debug dialog, opened from the admin-only cog button in the chat header
-    // (AgentChatHeader.vue emits `show-debug`); its title is "Technical details". Exactly three tabs (Info,
+    // (AgentChatHeader.vue emits `show-debug`); its title is "Conversation info". Exactly three tabs (Info,
     // Settings, Consumption) — the Trace tab was removed — and, since this account offers review
     // and the turn above set reviewOffered, the consent toggle in its Settings tab.
-    await page.getByRole('button', { name: /^Technical details$|^Détails techniques$/ }).click()
+    await page.getByRole('button', { name: /^Conversation info$|^Informations sur la conversation$/ }).click()
     await expect(page.getByRole('tab')).toHaveCount(3)
     await expect(page.getByRole('tab', { name: 'Trace' })).toHaveCount(0)
     await expect(page.getByRole('tab', { name: 'Tools' })).toBeVisible()

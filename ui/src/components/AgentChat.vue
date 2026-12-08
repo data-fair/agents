@@ -24,7 +24,7 @@
     />
 
     <agent-memory-dialog
-      v-if="audited && signedIn"
+      v-if="audited && signedIn && !hideMemoryLink"
       v-model="memoryDialog"
       :agent="memoryAgent"
       :account-type="accountType"
@@ -87,7 +87,7 @@
         >
           {{ t('auditedNotice') }}
           <a
-            v-if="signedIn"
+            v-if="signedIn && !hideMemoryLink"
             href="#"
             data-testid="agent-chat-memory"
             @click.prevent="memoryDialog = true"
@@ -193,7 +193,7 @@
             {{ t('auditedNotice') }}
             <!-- What it remembers is what it may repeat: instructors read it, admins change it on the agent's page. -->
             <div
-              v-if="signedIn"
+              v-if="signedIn && !hideMemoryLink"
               class="mt-2"
             >
               <a
@@ -233,9 +233,9 @@
 
 <i18n lang="yaml">
 fr:
-  auditedShort: Conversation non privée
+  auditedShort: Visible par les administrateurs
   details: Détails
-  auditedNotice: Les conversations avec cet agent ne sont pas privées. Les administrateurs de l'organisation peuvent les consulter, et l'agent peut se souvenir de ce qui est dit ici et le répéter aux autres personnes avec qui il échange.
+  auditedNotice: Cet agent est partagé dans l'organisation. Ses administrateurs peuvent relire vos échanges, et l'agent peut retenir ce que vous lui dites pour s'en servir avec d'autres personnes.
   seeMemory: Voir sa mémoire
   defaultTitle: Assistant
   welcome: Comment puis-je vous aider ?
@@ -256,9 +256,9 @@ fr:
   portalAssistant: l'assistant du portail
   backOfficeAssistant: l'assistant du back-office
 en:
-  auditedShort: Conversation not private
+  auditedShort: Visible to administrators
   details: Details
-  auditedNotice: Conversations with this agent are not private. Administrators of the organization can review them, and the agent may remember what is said here and repeat it to the other people it talks with.
+  auditedNotice: This agent is shared in the organization. Its administrators can read your exchanges, and the agent may keep what you tell it in mind with other people.
   seeMemory: See its memory
   defaultTitle: Assistant
   welcome: How can I help you?
@@ -326,6 +326,8 @@ const props = defineProps<{
   accountId: string
   /** No history nor reset in the header: the host offers both (an agent's page). */
   hideThreadControls?: boolean
+  /** No link to the agent's memory in the not-private notice: the host has it in its menu (an agent's page). */
+  hideMemoryLink?: boolean
   /** Without `conversationId`, a new conversation, never the tab's own: the host names its thread itself. */
   startNew?: boolean
   /** A configured agent's state, given to its admins: the header says what stops it. */

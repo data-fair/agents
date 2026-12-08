@@ -153,7 +153,7 @@ test.describe('Autonomous agent page', () => {
     await expect(menuItem(page, 'profile')).toHaveCount(0)
     await expect.poll(() => breadcrumbs.at(-1)).toEqual([{ text: 'Agents', to: '/agents-activity' }, { text: 'Page agent' }])
     // the chat's button for the technical details, for admins; they open in the chat's place, the page around it stays
-    await expect(page.getByTestId('agent-chat-debug')).toHaveAttribute('title', 'Technical details')
+    await expect(page.getByTestId('agent-chat-debug')).toHaveAttribute('title', 'Conversation info')
     await page.getByTestId('agent-chat-debug').click()
     await expect(page.getByTestId('agent-chat-details')).toBeVisible()
     await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -233,8 +233,9 @@ test.describe('Autonomous agent page', () => {
     const agentId = await createEnrolled({ instructors: [{ mode: 'member', type: 'user', id: 'test_agents_org1_user' }] })
     await goToWithAuth(pageUrl(agentId), 'test_agents_org1_user', asOrgUser)
     // an empty conversation states, under its welcome, that it is not private
-    await expect(page.getByTestId('agent-chat-audited-intro')).toContainText('Conversations with this agent are not private.', { timeout: 20000 })
-    await expect(page.getByTestId('agent-chat-audited-intro').getByTestId('agent-chat-memory')).toHaveText('See its memory')
+    await expect(page.getByTestId('agent-chat-audited-intro')).toContainText('This agent is shared in the organization.', { timeout: 20000 })
+    // its memory is in the page's menu, not in the notice
+    await expect(page.getByTestId('agent-chat-memory')).toHaveCount(0)
     await expect(page.getByTestId('agent-chat-audited-notice')).toHaveCount(0)
     await sendMessage(page, 'hello')
     await expect(page.getByTestId('agent-chat-transcript')).toContainText('world', { timeout: 15000 })
@@ -242,9 +243,9 @@ test.describe('Autonomous agent page', () => {
     const conversationId = new URL(page.url()).searchParams.get('conversation')
     // once it has messages, a caption under the composer recalls it
     await expect(page.getByTestId('agent-chat-audited-intro')).toHaveCount(0)
-    await expect(page.getByTestId('agent-chat-audited-notice')).toContainText('Conversation not private')
+    await expect(page.getByTestId('agent-chat-audited-notice')).toContainText('Visible to administrators')
     await page.getByTestId('agent-chat-audited-details').click()
-    await expect(page.getByText('Administrators of the organization can review them')).toBeVisible()
+    await expect(page.getByText('Its administrators can read your exchanges')).toBeVisible()
     await page.keyboard.press('Escape')
 
     // listed in their conversations, and opened from there
@@ -257,6 +258,12 @@ test.describe('Autonomous agent page', () => {
     await row.click()
     await expect(page).toHaveURL(new RegExp(`view=conversation&conversation=${conversationId}`))
     await expect(page.getByTestId('agent-chat-transcript')).toContainText('world', { timeout: 15000 })
+
+    // its memory, read-only for an instructor, from the menu
+    await menuItem(page, 'memory').click()
+    await expect(page).toHaveURL(/view=memory/)
+    await expect(page.getByTestId('agent-memory-view')).toBeVisible()
+    await expect(page.getByTestId('memory-save')).toHaveCount(0)
   })
 
   test('the bare page is a new conversation, even for a person who has threads', async ({ page, goToWithAuth }) => {

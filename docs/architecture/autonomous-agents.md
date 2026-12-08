@@ -598,8 +598,9 @@ the page, not a panel. The page posts the host's breadcrumbs per view
 (`ui/src/utils/agent-page-crumbs.ts`): `Agents › <agent> › <view> › <item>`, every level but the last a host route
 (`/agents-activity/agents/<id>?view=…`), `Agents` a link for admins only; there is no in-page back button.
 
-Before a conversation's first message, the chat says in full that it is not private, with the link to the agent's
-memory; once it has messages, a one-line caption under the composer recalls it.
+Before a conversation's first message, the chat says in full that the agent is shared (its admins read the exchanges,
+it may reuse what it is told), with a link to its memory where the host has no menu for it (the agent page has a
+Memory item); once it has messages, a one-line caption under the composer ("Visible to administrators") recalls it.
 
 Who sees what follows `canInstruct`, not the owner's admin role, so that an instructor who is no admin can use
 the agent:

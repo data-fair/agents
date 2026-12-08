@@ -26,6 +26,9 @@ test.describe('agent page view', () => {
   test('an instructor has the chat, their conversations and the profile; the rest is an admin\'s', () => {
     assert.equal(resolveView({ view: 'conversations' }, instructor), 'conversations')
     assert.equal(resolveView({ view: 'profile' }, instructor), 'profile')
+    // what it remembers is what it may repeat: everyone who instructs it reads it
+    assert.equal(resolveView({ view: 'memory' }, instructor), 'memory')
+    assert.equal(resolveView({ view: 'memory' }, admin), 'memory')
     for (const view of ['tasks', 'runs', 'history']) {
       assert.equal(resolveView({ view }, instructor), 'chat')
       assert.equal(resolveView({ view }, admin), view)
@@ -51,7 +54,7 @@ test.describe('agent page view', () => {
 })
 
 test.describe('agent page crumbs', () => {
-  const labels = { agents: 'Agents', conversations: 'Conversations', history: 'History', tasks: 'Tasks', runs: 'Runs', profile: 'Profile', configure: 'Configuration' }
+  const labels = { agents: 'Agents', conversations: 'Conversations', history: 'History', tasks: 'Tasks', runs: 'Runs', profile: 'Profile', memory: 'Memory', configure: 'Configuration' }
   const crumbs = (view: any, isAdmin = true, item?: string) => agentPageCrumbs({ view, agentId: 'a1', agentTitle: 'Veille', isAdmin, labels, item })
   const agents = { text: 'Agents', to: '/agents-activity' }
   const agent = { text: 'Veille', to: '/agents-activity/agents/a1' }
@@ -65,6 +68,7 @@ test.describe('agent page crumbs', () => {
     assert.deepEqual(crumbs('tasks'), [agents, agent, { text: 'Tasks' }])
     assert.deepEqual(crumbs('configure'), [agents, agent, { text: 'Configuration' }])
     assert.deepEqual(crumbs('profile', false), [{ text: 'Agents' }, agent, { text: 'Profile' }])
+    assert.deepEqual(crumbs('memory', false), [{ text: 'Agents' }, agent, { text: 'Memory' }])
   })
 
   test('an item names its list, which is a host route with its query', () => {
