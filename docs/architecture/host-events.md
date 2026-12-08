@@ -34,8 +34,8 @@ flowchart LR
   Store -->|"push()"| Pending[pending buffer, coalesced per key]
   Pending -->|"a wait is outstanding"| Wait["wait_for_user_action resolves"]
   Pending -->|"a page tool call returns"| ToolResult["appended to that tool's result"]
-  Pending -->|otherwise| NextTurn["withHostContext: folded into the next turn's last user message"]
-  Retention -->|"every turn"| NextTurn
+  Pending -->|otherwise| NextTurn["the next turn's increment, stored at the head of its record"]
+  Retention -->|"the keys that changed"| NextTurn
 ```
 
 ## Publishing (`@data-fair/lib-vue-agents`)
@@ -121,26 +121,43 @@ Delivery, in `api/src/conversations/executor.ts` and `api/src/agent-session/brow
    Playwright "action returns the resulting page" shape), so the model decides its next
    step on the page its own call produced. A `code_mode` script's page calls do not drain
    (`drainEvents: false`): a script could not pass the events on, so they stay pending.
-3. **Otherwise** — at the start of the next turn, `withHostContext` folds a block set into
-   the `<hidden-context>` wrapper of the **last user message**: a `<host-state>` block of
-   the retained keys (without the recent-actions ring), then the drained `<host-events>`,
-   then any trailing reminder (see the wait section). Into the user turn rather than the
-   system prompt, because the system prompt is the stable cacheable prefix and state
-   presented there reads as a standing rule. It decorates that request only and is not
-   persisted. Both content shapes are handled — `convertToModelMessages` gives every user
-   message an array of parts, which a string-only first version silently skipped.
+3. **Otherwise** — at the start of the next turn, as an **increment**
+   (`api/src/agent-session/host-increments.ts`): a `<host-state>` block of the retained keys
+   that changed since the conversation last told them (each as `- key: detail`, a key told
+   and no longer reported as `- key: (no longer reported)`), then the drained unkeyed
+   `<host-events>` (a keyed event is a state change, which the state block tells), then any
+   trailing reminder (see the wait section), all in one `<hidden-context>` text; nothing when
+   there is none of these. The first increment of a conversation, and the first after its
+   earlier ones stopped being sent, tells every key with the block's explanatory header;
+   later ones carry a one-line header. Into the person's turn rather than the system prompt,
+   because the system prompt is the stable cacheable prefix and state presented there reads
+   as a standing rule.
 
-State is sent every turn rather than only on "activation" (first turn, after reset, after
-compaction), which is what the browser loop did. That removed a whole concept — and the
-activation-only filter that dropped keyed events already shown in the state block. The
-cost: a keyed change is pushed into both retention and the pending buffer, so the turn
-after it reports the same value twice, once in `<host-state>` and once in `<host-events>`.
+   The increment is **stored**, as data, at the head of the turn's record (a
+   `data-host-context` part, which `convertToModelMessages` leaves out of the replay), and
+   placed back before that turn on every later one (`api/src/conversations/host-placement.ts`):
+   at the head of the person's message when the turn follows one, else as a user message of
+   its own after the tool result that woke it (a wake or an approval turn). Rendering is a
+   pure function of the data, so a turn replays the previous ones byte for byte and the
+   provider's cached prefix holds. What was told is folded from the increments still sent:
+   after a recap, those after it; after tier 1 cleared tool results
+   ([context management](./context-management.md)), the 3 latest, with no placeholder for the
+   others, since this turn's increment tells again what they told that is still true.
+
+The whole state used to be folded into the last user message of every request and never
+stored: the next turn rebuilt that message without it, so every turn re-sent the history
+after it past the cached prefix (85–108k characters at the second turn of the assistant
+simulations). Before that, the browser loop sent the state only on "activation" (first turn,
+after reset, after compaction). Increments keep what made both right: only the current state
+matters to the model (old lines read as moves, the latest per key is the state now), and
+what the model was sent is what the store replays.
 
 Both blocks say they are reported by the application, not written by the user. The
 [moderation](./moderation.md) gate classifies the stored last user message — an action
 button's hidden context included, since the server wraps a `prompt` frame's
 `hiddenContext` and stores it — but the host blocks are added after the gates and never
-stored, so moderation does not see them, and a refused turn leaves the events pending.
+classified, so moderation does not see them, and a refused turn records no increment and
+leaves the events pending (a late block keeps only its calls and the refusal).
 
 ## `useAgentLocation`
 
@@ -275,9 +292,10 @@ publishes keyed `location` itself and embeds `ui/src/components/dev/WorkflowWiza
 `wait for me`.
 
 Tests in `tests/features/host-events/`: unit specs for the store, the state emitter,
-`withHostContext`, `useAgentLocation`, the handover and the interrupted turn; api specs
-over a real socket — `host-context.api.spec.ts` (state every turn, events drained once,
-withdrawal, supersession, reset) and `wait-tool.api.spec.ts` (announcement, the handover
+the increments and their placement, `useAgentLocation`, the handover and the interrupted
+turn; api specs over a real socket — `host-context.api.spec.ts` (an unchanged page telling
+nothing new and the first turn replayed as sent, changed and withdrawn keys, the record's
+head part, events drained once, supersession, reset) and `wait-tool.api.spec.ts` (announcement, the handover
 ending its turn, the wake, a refresh that does not answer, Stop, a plain abort, a reload, a
 reopened thread), plus `interrupted-turn.api.spec.ts`;
 and `3.host-events.e2e.spec.ts` for what needs a browser — the page emitting the events

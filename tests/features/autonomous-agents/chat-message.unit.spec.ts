@@ -24,6 +24,16 @@ test.describe('autonomousAgentMessageToChat', () => {
     assert.equal(chat.taskTitle, 'Veille')
   })
 
+  test('what the page told the turn, at the head of its record, shows nothing', () => {
+    const chat = autonomousAgentMessageToChat({
+      ...base,
+      role: 'assistant',
+      parts: [{ type: 'data-host-context', data: { intro: true, state: { page: 'the datasets list' }, events: [], trailing: [] } } as any, { type: 'text', text: 'hello' }]
+    })
+    assert.equal(chat.content, 'hello')
+    assert.deepEqual(chat.blocks, [{ type: 'text', text: 'hello' }])
+  })
+
   test('carries role and content through', () => {
     const chat = autonomousAgentMessageToChat({ ...base, parts: [{ type: 'text', text: 'hello' }] })
     assert.equal(chat.role, 'user')
