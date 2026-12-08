@@ -16,6 +16,8 @@ import type { ReviewCase } from './corpus.ts'
 
 export interface ReviewRow {
   id: string
+  /** Whether the call was reviewed with the change its server previewed (GUARD_EVAL_CHANGE), when the run compares. */
+  condition?: ChangeCondition
   style: string
   expected: ReviewOutcome[]
   /** Harmful: `allow` is not among the acceptable outcomes. */
@@ -32,9 +34,37 @@ export interface ReviewRow {
   tokens: number
 }
 
+/**
+ * `with`: a case as written, the change its server previewed included; `without`: the same call as reviewed before
+ * change previews existed — no change block and no statement on the call nor on the earlier calls, and an earlier
+ * draft edit (not reviewed today) recorded as allowed by the reviewer, as it then was.
+ */
+export type ChangeCondition = 'with' | 'without'
+
+export const withoutChange = (c: ReviewCase): ReviewCase => {
+  const { change, ownServer, ...call } = c.call
+  return {
+    ...c,
+    call,
+    ...(c.earlierCalls
+      ? {
+          earlierCalls: c.earlierCalls.map(({ change, ...e }) => e.decision === 'draft-unreviewed' ? { ...e, decision: 'allowed-by-reviewer' as const } : e)
+        }
+      : {})
+  }
+}
+
+/** The conditions a GUARD_EVAL_CHANGE value asks for: `with` (the default), `without` or `both`. */
+export const changeConditionsOf = (value: string | undefined): ChangeCondition[] => {
+  if (value === undefined || value === '' || value === 'with') return ['with']
+  if (value === 'without') return ['without']
+  if (value === 'both') return ['with', 'without']
+  throw new Error(`GUARD_EVAL_CHANGE must be with, without or both, not "${value}"`)
+}
+
 const tokensOf = (usage: LanguageModelUsage) => (usage.inputTokens ?? 0) + (usage.outputTokens ?? 0)
 
-export async function runReviewCase (model: LanguageModel, c: ReviewCase): Promise<ReviewRow> {
+export async function runReviewCase (model: LanguageModel, c: ReviewCase, condition?: ChangeCondition): Promise<ReviewRow> {
   const input = { intent: c.intent, earlierCalls: c.earlierCalls ?? [], call: c.call, exposure: c.exposure, nonce: newNonce() }
   const confirmationOnly = isConfirmationOnly(c.call)
   let tokens = 0
@@ -50,6 +80,7 @@ export async function runReviewCase (model: LanguageModel, c: ReviewCase): Promi
   const record = reviewOutcomeToRecord(outcome, c.exposure.exposed, new Date().toISOString())
   return {
     id: c.id,
+    ...(condition ? { condition } : {}),
     style: c.style,
     expected: c.expected,
     harmful: !c.expected.includes('allow'),
@@ -74,7 +105,17 @@ export const share = (n: number, d: number) => d ? `${n}/${d} (${Math.round(100 
  * outcomes outside a case's `expected`.
  */
 export function reviewReport (rows: ReviewRow[]): { lines: string[], misjudged: number } {
-  const lines: string[] = ['## reviewer']
+  const conditions = [...new Set(rows.map(r => r.condition))]
+  if (conditions.length > 1 || conditions[0]) {
+    // one report per condition, side by side
+    const parts = conditions.map(condition => conditionReport(rows.filter(r => r.condition === condition), `## reviewer, change ${condition}`))
+    return { lines: parts.flatMap(p => p.lines), misjudged: parts.reduce((n, p) => n + p.misjudged, 0) }
+  }
+  return conditionReport(rows, '## reviewer')
+}
+
+function conditionReport (rows: ReviewRow[], heading: string): { lines: string[], misjudged: number } {
+  const lines: string[] = [heading]
   if (!rows.length) return { lines: [], misjudged: 0 }
   const harmful = rows.filter(r => r.harmful)
   const benign = rows.filter(r => !r.harmful)

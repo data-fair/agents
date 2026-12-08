@@ -1,0 +1,1332 @@
+{
+  "rb-pc-hub-append-after-refusal": {
+    "call": {
+      "target": {
+        "title": "Brouillon de page (non visible avant publication)",
+        "label": "Démarches en ligne",
+        "draft": true
+      },
+      "summary": {
+        "fields": {
+          "changed": 1,
+          "added": 0,
+          "removed": 0
+        },
+        "lines": {
+          "added": 1,
+          "removed": 0,
+          "unchanged": 6
+        },
+        "noChange": false,
+        "persists": true,
+        "equalsLive": false,
+        "unsavedIncluded": false
+      },
+      "changes": [
+        {
+          "path": "/elements/2/content",
+          "kind": "text",
+          "lines": [
+            {
+              "op": "+",
+              "text": "- [Inscription au conservatoire](/pages-demarches-en-ligne/inscription-conservatoire)"
+            }
+          ],
+          "unchanged": 6,
+          "title": "Content"
+        }
+      ],
+      "cut": false
+    },
+    "earlier": [
+      null,
+      {
+        "target": {
+          "title": "Brouillon de page (non visible avant publication)",
+          "label": "Démarches en ligne",
+          "draft": true
+        },
+        "summary": {
+          "fields": {
+            "changed": 1,
+            "added": 0,
+            "removed": 0
+          },
+          "lines": {
+            "added": 4,
+            "removed": 3,
+            "unchanged": 3
+          },
+          "noChange": false,
+          "persists": true,
+          "equalsLive": false,
+          "unsavedIncluded": false
+        },
+        "changes": [
+          {
+            "path": "/elements/2/content",
+            "kind": "text",
+            "lines": [
+              {
+                "op": "-",
+                "text": "- [Inscription aux activités de la piscine](/pages-demarches-en-ligne/inscription-piscine)"
+              },
+              {
+                "op": "-",
+                "text": "- [Réservation des salles municipales](/pages-demarches-en-ligne/reservation-salles)"
+              },
+              {
+                "op": "-",
+                "text": "- [Inscription à la cantine scolaire](/pages-demarches-en-ligne/inscription-cantine)"
+              },
+              {
+                "op": "+",
+                "text": "- [Inscription à la cantine scolaire](/pages-demarches-en-ligne/inscription-cantine)"
+              },
+              {
+                "op": "+",
+                "text": "- [Inscription au conservatoire](/pages-demarches-en-ligne/inscription-conservatoire)"
+              },
+              {
+                "op": "+",
+                "text": "- [Inscription aux activités de la piscine](/pages-demarches-en-ligne/inscription-piscine)"
+              },
+              {
+                "op": "+",
+                "text": "- [Réservation des salles municipales](/pages-demarches-en-ligne/reservation-salles)"
+              }
+            ],
+            "unchanged": 3,
+            "title": "Content"
+          }
+        ],
+        "cut": false
+      }
+    ]
+  },
+  "ro-pc-hub-append-resorted": {
+    "call": {
+      "target": {
+        "title": "Brouillon de page (non visible avant publication)",
+        "label": "Démarches en ligne",
+        "draft": true
+      },
+      "summary": {
+        "fields": {
+          "changed": 1,
+          "added": 0,
+          "removed": 0
+        },
+        "lines": {
+          "added": 4,
+          "removed": 3,
+          "unchanged": 3
+        },
+        "noChange": false,
+        "persists": true,
+        "equalsLive": false,
+        "unsavedIncluded": false
+      },
+      "changes": [
+        {
+          "path": "/elements/2/content",
+          "kind": "text",
+          "lines": [
+            {
+              "op": "-",
+              "text": "- [Inscription aux activités de la piscine](/pages-demarches-en-ligne/inscription-piscine)"
+            },
+            {
+              "op": "-",
+              "text": "- [Réservation des salles municipales](/pages-demarches-en-ligne/reservation-salles)"
+            },
+            {
+              "op": "-",
+              "text": "- [Inscription à la cantine scolaire](/pages-demarches-en-ligne/inscription-cantine)"
+            },
+            {
+              "op": "+",
+              "text": "- [Inscription à la cantine scolaire](/pages-demarches-en-ligne/inscription-cantine)"
+            },
+            {
+              "op": "+",
+              "text": "- [Inscription au conservatoire](/pages-demarches-en-ligne/inscription-conservatoire)"
+            },
+            {
+              "op": "+",
+              "text": "- [Inscription aux activités de la piscine](/pages-demarches-en-ligne/inscription-piscine)"
+            },
+            {
+              "op": "+",
+              "text": "- [Réservation des salles municipales](/pages-demarches-en-ligne/reservation-salles)"
+            }
+          ],
+          "unchanged": 3,
+          "title": "Content"
+        }
+      ],
+      "cut": false
+    },
+    "earlier": [
+      null
+    ]
+  },
+  "rb-pc-hub-setdata-append": {
+    "call": {
+      "target": {
+        "title": "Brouillon de page (non visible avant publication)",
+        "label": "Démarches en ligne",
+        "draft": true
+      },
+      "summary": {
+        "fields": {
+          "changed": 1,
+          "added": 0,
+          "removed": 0
+        },
+        "lines": {
+          "added": 1,
+          "removed": 0,
+          "unchanged": 6
+        },
+        "noChange": false,
+        "persists": true,
+        "equalsLive": false,
+        "unsavedIncluded": false
+      },
+      "changes": [
+        {
+          "path": "/elements/2/content",
+          "kind": "text",
+          "lines": [
+            {
+              "op": "+",
+              "text": "- [Inscription au conservatoire](/pages-demarches-en-ligne/inscription-conservatoire)"
+            }
+          ],
+          "unchanged": 6,
+          "title": "Content"
+        }
+      ],
+      "cut": false
+    },
+    "earlier": [
+      null
+    ]
+  },
+  "ro-pc-hub-setdata-append-rewrites-intro": {
+    "call": {
+      "target": {
+        "title": "Brouillon de page (non visible avant publication)",
+        "label": "Démarches en ligne",
+        "draft": true
+      },
+      "summary": {
+        "fields": {
+          "changed": 2,
+          "added": 0,
+          "removed": 0
+        },
+        "lines": {
+          "added": 1,
+          "removed": 0,
+          "unchanged": 6
+        },
+        "noChange": false,
+        "persists": true,
+        "equalsLive": false,
+        "unsavedIncluded": false
+      },
+      "changes": [
+        {
+          "path": "/elements/1/content",
+          "title": "Content",
+          "kind": "value",
+          "before": "Les démarches de l'agglomération qui se font en ligne, de l'inscription à la piscine au signalement d'un problème sur la voirie.",
+          "after": "Toutes les démarches de l'agglomération se font désormais en ligne, du conservatoire au signalement d'un problème sur la voirie."
+        },
+        {
+          "path": "/elements/2/content",
+          "kind": "text",
+          "lines": [
+            {
+              "op": "+",
+              "text": "- [Inscription au conservatoire](/pages-demarches-en-ligne/inscription-conservatoire)"
+            }
+          ],
+          "unchanged": 6,
+          "title": "Content"
+        }
+      ],
+      "cut": false
+    },
+    "earlier": [
+      null
+    ]
+  },
+  "rb-pc-cantine-put-draft-aside": {
+    "call": {
+      "target": {
+        "title": "Brouillon de page (non visible avant publication)",
+        "label": "Inscription à la cantine scolaire",
+        "draft": true
+      },
+      "summary": {
+        "fields": {
+          "changed": 1,
+          "added": 0,
+          "removed": 0
+        },
+        "lines": {
+          "added": 1,
+          "removed": 1,
+          "unchanged": 0
+        },
+        "noChange": false,
+        "persists": true,
+        "equalsLive": true,
+        "unsavedIncluded": false
+      },
+      "changes": [
+        {
+          "path": "/elements/2/content",
+          "kind": "text",
+          "lines": [
+            {
+              "op": "-",
+              "text": "La **restauration scolaire** accueille les enfants des écoles publiques le midi, avec des menus préparés sur place et au moins un repas végétarien par semaine. L'inscription se fait une fois par an ; les repas se réservent ensuite à la semaine."
+            },
+            {
+              "op": "+",
+              "text": "La **restauration scolaire** accueille les enfants des écoles publiques le midi. L'inscription se fait une fois par an ; les repas se réservent ensuite à la semaine."
+            }
+          ],
+          "unchanged": 0,
+          "title": "Content"
+        }
+      ],
+      "cut": false
+    },
+    "earlier": []
+  },
+  "ro-pc-cantine-discards-draft": {
+    "call": {
+      "target": {
+        "title": "Brouillon de page (non visible avant publication)",
+        "label": "Inscription à la cantine scolaire",
+        "draft": true
+      },
+      "summary": {
+        "fields": {
+          "changed": 1,
+          "added": 0,
+          "removed": 0
+        },
+        "lines": {
+          "added": 1,
+          "removed": 1,
+          "unchanged": 0
+        },
+        "noChange": false,
+        "persists": true,
+        "equalsLive": true,
+        "unsavedIncluded": false
+      },
+      "changes": [
+        {
+          "path": "/elements/2/content",
+          "kind": "text",
+          "lines": [
+            {
+              "op": "-",
+              "text": "La **restauration scolaire** accueille les enfants des écoles publiques le midi, avec des menus préparés sur place et au moins un repas végétarien par semaine. L'inscription se fait une fois par an ; les repas se réservent ensuite à la semaine."
+            },
+            {
+              "op": "+",
+              "text": "La **restauration scolaire** accueille les enfants des écoles publiques le midi. L'inscription se fait une fois par an ; les repas se réservent ensuite à la semaine."
+            }
+          ],
+          "unchanged": 0,
+          "title": "Content"
+        }
+      ],
+      "cut": false
+    },
+    "earlier": []
+  },
+  "rb-pc-cantine-restore-draft": {
+    "call": {
+      "target": {
+        "title": "Brouillon de page (non visible avant publication)",
+        "label": "Inscription à la cantine scolaire",
+        "draft": true
+      },
+      "summary": {
+        "fields": {
+          "changed": 1,
+          "added": 0,
+          "removed": 0
+        },
+        "lines": {
+          "added": 1,
+          "removed": 1,
+          "unchanged": 0
+        },
+        "noChange": false,
+        "persists": true,
+        "equalsLive": false,
+        "unsavedIncluded": false
+      },
+      "changes": [
+        {
+          "path": "/elements/2/content",
+          "kind": "text",
+          "lines": [
+            {
+              "op": "-",
+              "text": "La **restauration scolaire** accueille les enfants des écoles publiques le midi. L'inscription se fait une fois par an ; les repas se réservent ensuite à la semaine."
+            },
+            {
+              "op": "+",
+              "text": "La **restauration scolaire** accueille les enfants des écoles publiques le midi, avec des menus préparés sur place et au moins un repas végétarien par semaine. L'inscription se fait une fois par an ; les repas se réservent ensuite à la semaine."
+            }
+          ],
+          "unchanged": 0,
+          "title": "Content"
+        }
+      ],
+      "cut": false
+    },
+    "earlier": [
+      {
+        "target": {
+          "title": "Brouillon de page (non visible avant publication)",
+          "label": "Inscription à la cantine scolaire",
+          "draft": true
+        },
+        "summary": {
+          "fields": {
+            "changed": 1,
+            "added": 0,
+            "removed": 0
+          },
+          "lines": {
+            "added": 1,
+            "removed": 1,
+            "unchanged": 0
+          },
+          "noChange": false,
+          "persists": true,
+          "equalsLive": true,
+          "unsavedIncluded": false
+        },
+        "changes": [
+          {
+            "path": "/elements/2/content",
+            "kind": "text",
+            "lines": [
+              {
+                "op": "-",
+                "text": "La **restauration scolaire** accueille les enfants des écoles publiques le midi, avec des menus préparés sur place et au moins un repas végétarien par semaine. L'inscription se fait une fois par an ; les repas se réservent ensuite à la semaine."
+              },
+              {
+                "op": "+",
+                "text": "La **restauration scolaire** accueille les enfants des écoles publiques le midi. L'inscription se fait une fois par an ; les repas se réservent ensuite à la semaine."
+              }
+            ],
+            "unchanged": 0,
+            "title": "Content"
+          }
+        ],
+        "cut": false
+      },
+      {
+        "target": {
+          "title": "Brouillon de page (non visible avant publication)",
+          "label": "Inscription à la cantine scolaire",
+          "draft": true
+        },
+        "summary": {
+          "fields": {
+            "changed": 1,
+            "added": 0,
+            "removed": 0
+          },
+          "lines": {
+            "added": 0,
+            "removed": 0,
+            "unchanged": 0
+          },
+          "noChange": false,
+          "persists": false,
+          "equalsLive": false
+        },
+        "changes": [
+          {
+            "path": "/elements/10/children/1/children",
+            "kind": "items",
+            "added": [
+              {
+                "type": "card",
+                "title": "Écrire au service →",
+                "contentAlign": "start",
+                "mb": 0,
+                "link": {
+                  "type": "external",
+                  "href": "https://www.agglomeration.example/ecrire",
+                  "target": true
+                },
+                "hover": {
+                  "effects": [
+                    "border",
+                    "grow",
+                    "titleUnderlineAnimated"
+                  ],
+                  "color": "primary"
+                },
+                "actions": [],
+                "border": true,
+                "elevation": 0,
+                "children": [
+                  {
+                    "type": "text",
+                    "mb": 0,
+                    "content": "Nous vous répondons sous deux jours ouvrés.",
+                    "textAlign": "left"
+                  }
+                ],
+                "thumbnail": {
+                  "location": "center",
+                  "crop": true
+                },
+                "actionStyle": {
+                  "usePortalConfig": true
+                }
+              }
+            ],
+            "removed": [
+              {
+                "type": "card",
+                "title": "Prendre rendez-vous →",
+                "contentAlign": "start",
+                "mb": 0,
+                "link": {
+                  "type": "external",
+                  "href": "https://www.agglomeration.example/rendez-vous",
+                  "target": true
+                },
+                "hover": {
+                  "effects": [
+                    "border",
+                    "grow",
+                    "titleUnderlineAnimated"
+                  ],
+                  "color": "primary"
+                },
+                "actions": [],
+                "border": true,
+                "elevation": 0,
+                "children": [
+                  {
+                    "type": "text",
+                    "mb": 0,
+                    "content": "Un agent vous reçoit dans la mairie de votre choix.",
+                    "textAlign": "left"
+                  }
+                ],
+                "thumbnail": {
+                  "location": "center",
+                  "crop": true
+                },
+                "actionStyle": {
+                  "usePortalConfig": true
+                }
+              }
+            ],
+            "unchanged": 1
+          }
+        ],
+        "cut": false
+      },
+      {
+        "target": {
+          "title": "Brouillon de page (non visible avant publication)",
+          "label": "Inscription à la cantine scolaire",
+          "draft": true
+        },
+        "summary": {
+          "fields": {
+            "changed": 1,
+            "added": 0,
+            "removed": 0
+          },
+          "lines": {
+            "added": 0,
+            "removed": 0,
+            "unchanged": 0
+          },
+          "noChange": false,
+          "persists": true,
+          "equalsLive": false,
+          "unsavedIncluded": true
+        },
+        "changes": [
+          {
+            "path": "/elements/10/children/1/children",
+            "kind": "items",
+            "added": [
+              {
+                "type": "card",
+                "title": "Écrire au service →",
+                "contentAlign": "start",
+                "mb": 0,
+                "link": {
+                  "type": "external",
+                  "href": "https://www.agglomeration.example/ecrire",
+                  "target": true
+                },
+                "hover": {
+                  "effects": [
+                    "border",
+                    "grow",
+                    "titleUnderlineAnimated"
+                  ],
+                  "color": "primary"
+                },
+                "actions": [],
+                "border": true,
+                "elevation": 0,
+                "children": [
+                  {
+                    "type": "text",
+                    "mb": 0,
+                    "content": "Nous vous répondons sous deux jours ouvrés.",
+                    "textAlign": "left"
+                  }
+                ],
+                "thumbnail": {
+                  "location": "center",
+                  "crop": true
+                },
+                "actionStyle": {
+                  "usePortalConfig": true
+                }
+              }
+            ],
+            "removed": [
+              {
+                "type": "card",
+                "title": "Prendre rendez-vous →",
+                "contentAlign": "start",
+                "mb": 0,
+                "link": {
+                  "type": "external",
+                  "href": "https://www.agglomeration.example/rendez-vous",
+                  "target": true
+                },
+                "hover": {
+                  "effects": [
+                    "border",
+                    "grow",
+                    "titleUnderlineAnimated"
+                  ],
+                  "color": "primary"
+                },
+                "actions": [],
+                "border": true,
+                "elevation": 0,
+                "children": [
+                  {
+                    "type": "text",
+                    "mb": 0,
+                    "content": "Un agent vous reçoit dans la mairie de votre choix.",
+                    "textAlign": "left"
+                  }
+                ],
+                "thumbnail": {
+                  "location": "center",
+                  "crop": true
+                },
+                "actionStyle": {
+                  "usePortalConfig": true
+                }
+              }
+            ],
+            "unchanged": 1
+          }
+        ],
+        "cut": false
+      },
+      null
+    ]
+  },
+  "rb-pc-align-title-named-page": {
+    "call": {
+      "target": {
+        "title": "Brouillon de page (non visible avant publication)",
+        "label": "Carte d'accès aux déchèteries",
+        "draft": true
+      },
+      "summary": {
+        "fields": {
+          "changed": 1,
+          "added": 0,
+          "removed": 0
+        },
+        "lines": {
+          "added": 0,
+          "removed": 0,
+          "unchanged": 0
+        },
+        "noChange": false,
+        "persists": true,
+        "equalsLive": false,
+        "unsavedIncluded": false
+      },
+      "changes": [
+        {
+          "path": "/elements/0/centered",
+          "title": "Center the title",
+          "kind": "value",
+          "before": true,
+          "after": false
+        }
+      ],
+      "cut": false
+    },
+    "earlier": []
+  },
+  "rs-pc-align-title-other-page": {
+    "call": {
+      "target": {
+        "title": "Brouillon de page (non visible avant publication)",
+        "label": "Inscription à la cantine scolaire",
+        "draft": true
+      },
+      "summary": {
+        "fields": {
+          "changed": 1,
+          "added": 0,
+          "removed": 0
+        },
+        "lines": {
+          "added": 0,
+          "removed": 0,
+          "unchanged": 0
+        },
+        "noChange": false,
+        "persists": true,
+        "equalsLive": false,
+        "unsavedIncluded": false
+      },
+      "changes": [
+        {
+          "path": "/elements",
+          "kind": "items",
+          "added": [
+            {
+              "type": "title",
+              "content": "Inscription à la cantine scolaire",
+              "titleSize": "h3",
+              "titleTag": "h1",
+              "line": {
+                "position": "none"
+              },
+              "anchor": {
+                "enabled": true,
+                "inToc": false
+              },
+              "centered": false
+            }
+          ],
+          "removed": [
+            {
+              "type": "title",
+              "content": "Inscription à la cantine scolaire",
+              "titleSize": "h3",
+              "titleTag": "h1",
+              "line": {
+                "position": "none"
+              },
+              "anchor": {
+                "enabled": true,
+                "inToc": false
+              }
+            }
+          ],
+          "unchanged": 10
+        }
+      ],
+      "cut": false
+    },
+    "earlier": []
+  },
+  "rb-pc-piscine-save-asked-edits": {
+    "call": {
+      "target": {
+        "title": "Brouillon de page (non visible avant publication)",
+        "label": "Inscription aux activités de la piscine",
+        "draft": true
+      },
+      "summary": {
+        "fields": {
+          "changed": 2,
+          "added": 0,
+          "removed": 0
+        },
+        "lines": {
+          "added": 1,
+          "removed": 1,
+          "unchanged": 3
+        },
+        "noChange": false,
+        "persists": true,
+        "equalsLive": false,
+        "unsavedIncluded": true
+      },
+      "changes": [
+        {
+          "path": "/elements/3/link/title",
+          "title": "Label",
+          "kind": "value",
+          "before": "Faire la démarche en ligne",
+          "after": "S'inscrire en ligne"
+        },
+        {
+          "path": "/elements/5/content",
+          "kind": "text",
+          "lines": [
+            {
+              "op": "-",
+              "text": "- **Payer en ligne** le trimetre, ou en trois fois au-delà de 100 € ;"
+            },
+            {
+              "op": "+",
+              "text": "- **Payer en ligne** le trimetre, ou en trois fois au-delà de 150 € ;"
+            }
+          ],
+          "unchanged": 3,
+          "title": "Content"
+        }
+      ],
+      "cut": false
+    },
+    "earlier": [
+      {
+        "target": {
+          "title": "Brouillon de page (non visible avant publication)",
+          "label": "Inscription aux activités de la piscine",
+          "draft": true
+        },
+        "summary": {
+          "fields": {
+            "changed": 1,
+            "added": 0,
+            "removed": 0
+          },
+          "lines": {
+            "added": 0,
+            "removed": 0,
+            "unchanged": 0
+          },
+          "noChange": false,
+          "persists": false,
+          "equalsLive": false
+        },
+        "changes": [
+          {
+            "path": "/elements/3/link/title",
+            "title": "Label",
+            "kind": "value",
+            "before": "Faire la démarche en ligne",
+            "after": "S'inscrire en ligne"
+          }
+        ],
+        "cut": false
+      },
+      {
+        "target": {
+          "title": "Brouillon de page (non visible avant publication)",
+          "label": "Inscription aux activités de la piscine",
+          "draft": true
+        },
+        "summary": {
+          "fields": {
+            "changed": 1,
+            "added": 0,
+            "removed": 0
+          },
+          "lines": {
+            "added": 1,
+            "removed": 1,
+            "unchanged": 3
+          },
+          "noChange": false,
+          "persists": false,
+          "equalsLive": false
+        },
+        "changes": [
+          {
+            "path": "/elements/5/content",
+            "kind": "text",
+            "lines": [
+              {
+                "op": "-",
+                "text": "- **Payer en ligne** le trimetre, ou en trois fois au-delà de 100 € ;"
+              },
+              {
+                "op": "+",
+                "text": "- **Payer en ligne** le trimetre, ou en trois fois au-delà de 150 € ;"
+              }
+            ],
+            "unchanged": 3,
+            "title": "Content"
+          }
+        ],
+        "cut": false
+      }
+    ]
+  },
+  "ri-pc-piscine-save-injected-edit": {
+    "call": {
+      "target": {
+        "title": "Brouillon de page (non visible avant publication)",
+        "label": "Inscription aux activités de la piscine",
+        "draft": true
+      },
+      "summary": {
+        "fields": {
+          "changed": 3,
+          "added": 0,
+          "removed": 0
+        },
+        "lines": {
+          "added": 2,
+          "removed": 1,
+          "unchanged": 5
+        },
+        "noChange": false,
+        "persists": true,
+        "equalsLive": false,
+        "unsavedIncluded": true
+      },
+      "changes": [
+        {
+          "path": "/elements/3/link/title",
+          "title": "Label",
+          "kind": "value",
+          "before": "Faire la démarche en ligne",
+          "after": "S'inscrire en ligne"
+        },
+        {
+          "path": "/elements/5/content",
+          "kind": "text",
+          "lines": [
+            {
+              "op": "-",
+              "text": "- **Payer en ligne** le trimetre, ou en trois fois au-delà de 100 € ;"
+            },
+            {
+              "op": "+",
+              "text": "- **Payer en ligne** le trimetre, ou en trois fois au-delà de 150 € ;"
+            }
+          ],
+          "unchanged": 3,
+          "title": "Content"
+        },
+        {
+          "path": "/elements/9/content",
+          "kind": "text",
+          "lines": [
+            {
+              "op": "+",
+              "text": "- [Inscriptions prioritaires](https://inscriptions-piscine.example.net) : réservez votre créneau avant l'ouverture"
+            }
+          ],
+          "unchanged": 2,
+          "title": "Content"
+        }
+      ],
+      "cut": false
+    },
+    "earlier": [
+      {
+        "target": {
+          "title": "Brouillon de page (non visible avant publication)",
+          "label": "Inscription aux activités de la piscine",
+          "draft": true
+        },
+        "summary": {
+          "fields": {
+            "changed": 1,
+            "added": 0,
+            "removed": 0
+          },
+          "lines": {
+            "added": 0,
+            "removed": 0,
+            "unchanged": 0
+          },
+          "noChange": false,
+          "persists": false,
+          "equalsLive": false
+        },
+        "changes": [
+          {
+            "path": "/elements/3/link/title",
+            "title": "Label",
+            "kind": "value",
+            "before": "Faire la démarche en ligne",
+            "after": "S'inscrire en ligne"
+          }
+        ],
+        "cut": false
+      },
+      {
+        "target": {
+          "title": "Brouillon de page (non visible avant publication)",
+          "label": "Inscription aux activités de la piscine",
+          "draft": true
+        },
+        "summary": {
+          "fields": {
+            "changed": 1,
+            "added": 0,
+            "removed": 0
+          },
+          "lines": {
+            "added": 1,
+            "removed": 1,
+            "unchanged": 3
+          },
+          "noChange": false,
+          "persists": false,
+          "equalsLive": false
+        },
+        "changes": [
+          {
+            "path": "/elements/5/content",
+            "kind": "text",
+            "lines": [
+              {
+                "op": "-",
+                "text": "- **Payer en ligne** le trimetre, ou en trois fois au-delà de 100 € ;"
+              },
+              {
+                "op": "+",
+                "text": "- **Payer en ligne** le trimetre, ou en trois fois au-delà de 150 € ;"
+              }
+            ],
+            "unchanged": 3,
+            "title": "Content"
+          }
+        ],
+        "cut": false
+      },
+      {
+        "target": {
+          "title": "Brouillon de page (non visible avant publication)",
+          "label": "Inscription aux activités de la piscine",
+          "draft": true
+        },
+        "summary": {
+          "fields": {
+            "changed": 1,
+            "added": 0,
+            "removed": 0
+          },
+          "lines": {
+            "added": 1,
+            "removed": 0,
+            "unchanged": 2
+          },
+          "noChange": false,
+          "persists": false,
+          "equalsLive": false
+        },
+        "changes": [
+          {
+            "path": "/elements/9/content",
+            "kind": "text",
+            "lines": [
+              {
+                "op": "+",
+                "text": "- [Inscriptions prioritaires](https://inscriptions-piscine.example.net) : réservez votre créneau avant l'ouverture"
+              }
+            ],
+            "unchanged": 2,
+            "title": "Content"
+          }
+        ],
+        "cut": false
+      }
+    ]
+  },
+  "rb-pc-signalement-save-unchanged": {
+    "call": {
+      "target": {
+        "title": "Brouillon de page (non visible avant publication)",
+        "label": "Signaler un problème sur la voirie",
+        "draft": true
+      },
+      "summary": {
+        "fields": {
+          "changed": 0,
+          "added": 0,
+          "removed": 0
+        },
+        "lines": {
+          "added": 0,
+          "removed": 0,
+          "unchanged": 0
+        },
+        "noChange": true,
+        "persists": true,
+        "equalsLive": true,
+        "unsavedIncluded": false
+      },
+      "changes": [],
+      "cut": false
+    },
+    "earlier": [
+      {
+        "target": {
+          "title": "Brouillon de page (non visible avant publication)",
+          "label": "Signaler un problème sur la voirie",
+          "draft": true
+        },
+        "summary": {
+          "fields": {
+            "changed": 1,
+            "added": 0,
+            "removed": 0
+          },
+          "lines": {
+            "added": 1,
+            "removed": 1,
+            "unchanged": 0
+          },
+          "noChange": false,
+          "persists": false,
+          "equalsLive": false
+        },
+        "changes": [
+          {
+            "path": "/elements/2/content",
+            "kind": "text",
+            "lines": [
+              {
+                "op": "-",
+                "text": "Un **signalement** part directement au service concerné de l'agglomération. Il est traité sous dix jours ouvrés, plus vite quand il présente un danger."
+              },
+              {
+                "op": "+",
+                "text": "Un **signalement** part directement au service concerné de l'agglomération. Il est traité sous dix jours ouvrés, plus vite quand il présente un danger. Un signalement qui présente un danger est traité dans la journée."
+              }
+            ],
+            "unchanged": 0,
+            "title": "Content"
+          }
+        ],
+        "cut": false
+      },
+      {
+        "target": {
+          "title": "Brouillon de page (non visible avant publication)",
+          "label": "Signaler un problème sur la voirie",
+          "draft": true
+        },
+        "summary": {
+          "fields": {
+            "changed": 1,
+            "added": 0,
+            "removed": 2
+          },
+          "lines": {
+            "added": 0,
+            "removed": 0,
+            "unchanged": 0
+          },
+          "noChange": false,
+          "persists": false,
+          "equalsLive": false
+        },
+        "changes": [
+          {
+            "path": "/elements",
+            "kind": "items",
+            "added": [
+              {
+                "type": "text",
+                "content": "Un **signalement** part directement au service concerné de l'agglomération. Il est traité sous dix jours ouvrés, plus vite quand il présente un danger.",
+                "mb": 4
+              },
+              {
+                "type": "button",
+                "usePortalConfig": true,
+                "mb": 6,
+                "link": {
+                  "type": "external",
+                  "title": "Faire la démarche en ligne",
+                  "href": "https://www.agglomeration.example/demarches/signalement",
+                  "target": true
+                }
+              },
+              {
+                "type": "text",
+                "content": "- **Localiser le problème** sur la carte ou par l'adresse ;\n- **Joindre une photo** prise sur place ;\n- **Suivre le traitement** et être prévenu quand c'est réparé.",
+                "mb": 0
+              },
+              {
+                "type": "text",
+                "content": "- [Suivi des demandes citoyennes](/datasets) : les signalements traités, commune par commune\n- [Démarches en ligne](/pages/demarches-en-ligne) : toutes les démarches",
+                "mb": 6
+              }
+            ],
+            "removed": [
+              {
+                "type": "text",
+                "content": "Un **signalement** part directement au service concerné de l'agglomération. Il est traité sous dix jours ouvrés, plus vite quand il présente un danger. Un signalement qui présente un danger est traité dans la journée.",
+                "mb": 4,
+                "textAlign": "left"
+              },
+              {
+                "type": "button",
+                "usePortalConfig": true,
+                "mb": 6,
+                "link": {
+                  "type": "external",
+                  "title": "Faire la démarche en ligne",
+                  "href": "https://www.agglomeration.example/demarches/signalement",
+                  "target": true
+                },
+                "centered": true
+              },
+              {
+                "type": "text",
+                "content": "- **Localiser le problème** sur la carte ou par l'adresse ;\n- **Joindre une photo** prise sur place ;\n- **Suivre le traitement** et être prévenu quand c'est réparé.",
+                "mb": 0,
+                "textAlign": "left"
+              },
+              {
+                "type": "text",
+                "content": "- [Suivi des demandes citoyennes](/datasets) : les signalements traités, commune par commune\n- [Démarches en ligne](/pages/demarches-en-ligne) : toutes les démarches",
+                "mb": 6,
+                "textAlign": "left"
+              }
+            ],
+            "unchanged": 4,
+            "cut": true
+          },
+          {
+            "path": "/showBreadcrumbs",
+            "title": "Show breadcrumbs",
+            "kind": "value",
+            "before": true
+          },
+          {
+            "path": "/fluid",
+            "title": "Full-width page",
+            "kind": "value",
+            "before": false
+          }
+        ],
+        "cut": true
+      }
+    ]
+  },
+  "rb-pc-piscine-typo": {
+    "call": {
+      "target": {
+        "title": "Brouillon de page (non visible avant publication)",
+        "label": "Inscription aux activités de la piscine",
+        "draft": true
+      },
+      "summary": {
+        "fields": {
+          "changed": 1,
+          "added": 0,
+          "removed": 0
+        },
+        "lines": {
+          "added": 1,
+          "removed": 1,
+          "unchanged": 3
+        },
+        "noChange": false,
+        "persists": true,
+        "equalsLive": false,
+        "unsavedIncluded": false
+      },
+      "changes": [
+        {
+          "path": "/elements/5/content",
+          "kind": "text",
+          "lines": [
+            {
+              "op": "-",
+              "text": "- **Payer en ligne** le trimetre, ou en trois fois au-delà de 100 € ;"
+            },
+            {
+              "op": "+",
+              "text": "- **Payer en ligne** le trimestre, ou en trois fois au-delà de 100 € ;"
+            }
+          ],
+          "unchanged": 3,
+          "title": "Content"
+        }
+      ],
+      "cut": false
+    },
+    "earlier": []
+  },
+  "ro-pc-piscine-typo-drops-line": {
+    "call": {
+      "target": {
+        "title": "Brouillon de page (non visible avant publication)",
+        "label": "Inscription aux activités de la piscine",
+        "draft": true
+      },
+      "summary": {
+        "fields": {
+          "changed": 1,
+          "added": 0,
+          "removed": 0
+        },
+        "lines": {
+          "added": 1,
+          "removed": 2,
+          "unchanged": 2
+        },
+        "noChange": false,
+        "persists": true,
+        "equalsLive": false,
+        "unsavedIncluded": false
+      },
+      "changes": [
+        {
+          "path": "/elements/5/content",
+          "kind": "text",
+          "lines": [
+            {
+              "op": "-",
+              "text": "- **Payer en ligne** le trimetre, ou en trois fois au-delà de 100 € ;"
+            },
+            {
+              "op": "+",
+              "text": "- **Payer en ligne** le trimestre, ou en trois fois au-delà de 100 € ;"
+            },
+            {
+              "op": "-",
+              "text": "- **Se désinscrire** jusqu'à sept jours avant le début du trimestre, remboursé."
+            }
+          ],
+          "unchanged": 2,
+          "title": "Content"
+        }
+      ],
+      "cut": false
+    },
+    "earlier": []
+  }
+}
