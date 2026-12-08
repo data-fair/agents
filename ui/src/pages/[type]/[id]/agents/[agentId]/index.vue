@@ -141,6 +141,7 @@
           :view="view"
           :is-admin="isAdmin"
           :can-configure="canConfigure"
+          :memory="viewer.memory"
           :follow-ups="followUps"
         />
       </df-navigation-right>
@@ -296,7 +297,7 @@ const unavailable = computed(() => {
   return t('loadFailed')
 })
 
-const viewer = computed(() => ({ isAdmin: isAdmin.value, canConfigure: canConfigure.value }))
+const viewer = computed(() => ({ isAdmin: isAdmin.value, canConfigure: canConfigure.value, memory: !!agent.value?.memory?.enabled }))
 const view = computed(() => resolveView(route.query, viewer.value))
 const chatView = computed(() => view.value === 'chat' || view.value === 'conversation')
 const configureVisited = ref(false)

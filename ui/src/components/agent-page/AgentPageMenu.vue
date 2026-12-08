@@ -17,6 +17,7 @@
     data-testid="agent-menu-conversations"
   />
   <v-list-item
+    v-if="memory"
     :to="{ query: { view: 'memory' } }"
     :active="view === 'memory'"
     :prepend-icon="mdiBrain"
@@ -127,6 +128,8 @@ defineProps<{
   view: string
   isAdmin: boolean
   canConfigure: boolean
+  /** The agent's memory is on: its Memory view. */
+  memory: boolean
   /** The open follow-ups of the agent's runs. */
   followUps?: number
 }>()

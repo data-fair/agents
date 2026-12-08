@@ -6,8 +6,11 @@ export type AgentPageView = 'chat' | 'conversation' | 'conversations' | 'history
 
 type Query = Record<string, unknown>
 
-/** Who is looking: an organization admin, and whether the rollout gate lets them configure. */
-export type AgentPageViewer = { isAdmin: boolean, canConfigure: boolean }
+/**
+ * Who is looking: an organization admin, and whether the rollout gate lets them configure. And whether the
+ * agent's memory is on: off, it has no memory view (its configuration's Memory tab still shows the store).
+ */
+export type AgentPageViewer = { isAdmin: boolean, canConfigure: boolean, memory: boolean }
 
 // The memory too: what the agent remembers is what it may repeat to anyone it talks with.
 const INSTRUCTOR_VIEWS = ['conversation', 'conversations', 'profile', 'memory']
@@ -24,6 +27,7 @@ export const resolveView = (query: Query, viewer: AgentPageViewer): AgentPageVie
   if (typeof view !== 'string') return 'chat'
   if (!INSTRUCTOR_VIEWS.includes(view) && !(viewer.isAdmin && ADMIN_VIEWS.includes(view))) return 'chat'
   if (view === 'conversation' && typeof query.conversation !== 'string') return 'chat'
+  if (view === 'memory' && !viewer.memory) return 'chat'
   if (view === 'history' && typeof query.conversation === 'string') return 'history-conversation'
   if (view === 'run' && typeof query.run !== 'string') return 'runs'
   if (view === 'profile' && viewer.canConfigure) return 'configure'

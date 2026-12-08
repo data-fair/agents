@@ -7,9 +7,9 @@ import { resolveView } from '../../../ui/src/utils/agent-page-view.ts'
 import { agentPageCrumbs } from '../../../ui/src/utils/agent-page-crumbs.ts'
 import { isOpenFollowUp, runOutcomeKey } from '../../../ui/src/utils/follow-ups.ts'
 
-const instructor = { isAdmin: false, canConfigure: false }
-const gatedAdmin = { isAdmin: true, canConfigure: false }
-const admin = { isAdmin: true, canConfigure: true }
+const instructor = { isAdmin: false, canConfigure: false, memory: true }
+const gatedAdmin = { isAdmin: true, canConfigure: false, memory: true }
+const admin = { isAdmin: true, canConfigure: true, memory: true }
 
 test.describe('agent page view', () => {
   test('the chat by default, and for an unknown view', () => {
@@ -29,6 +29,9 @@ test.describe('agent page view', () => {
     // what it remembers is what it may repeat: everyone who instructs it reads it
     assert.equal(resolveView({ view: 'memory' }, instructor), 'memory')
     assert.equal(resolveView({ view: 'memory' }, admin), 'memory')
+    // no memory view for an agent whose memory is off (the configuration's Memory tab still has its store)
+    assert.equal(resolveView({ view: 'memory' }, { ...instructor, memory: false }), 'chat')
+    assert.equal(resolveView({ view: 'memory' }, { ...admin, memory: false }), 'chat')
     for (const view of ['tasks', 'runs', 'history']) {
       assert.equal(resolveView({ view }, instructor), 'chat')
       assert.equal(resolveView({ view }, admin), view)

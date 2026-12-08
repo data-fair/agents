@@ -230,7 +230,7 @@ test.describe('Autonomous agent page', () => {
   })
 
   test('the chat talks to the agent', async ({ page, goToWithAuth }) => {
-    const agentId = await createEnrolled({ instructors: [{ mode: 'member', type: 'user', id: 'test_agents_org1_user' }] })
+    const agentId = await createEnrolled({ instructors: [{ mode: 'member', type: 'user', id: 'test_agents_org1_user' }], memory: { enabled: true } })
     await goToWithAuth(pageUrl(agentId), 'test_agents_org1_user', asOrgUser)
     // an empty conversation states, under its welcome, that it is not private
     await expect(page.getByTestId('agent-chat-audited-intro')).toContainText('This agent is shared in the organization.', { timeout: 20000 })
@@ -275,6 +275,9 @@ test.describe('Autonomous agent page', () => {
     await goToWithAuth(pageUrl(agentId), 'test_agents_org1_user', asOrgUser)
     await expect(page.getByTestId('agent-chat-input')).toBeVisible({ timeout: 20000 })
     await page.waitForTimeout(1000)
+    // its memory is off (the default): no Memory item
+    await expect(menuItem(page, 'conversations')).toBeVisible()
+    await expect(menuItem(page, 'memory')).toHaveCount(0)
     await expect(page).not.toHaveURL(/conversation=/)
     await expect(page.locator('.agent-chat__user-bubble')).toHaveCount(0)
 
