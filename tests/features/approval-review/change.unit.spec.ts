@@ -122,7 +122,7 @@ test('parseChange bounds the target text to 200 characters and counts it in the 
   const parsed = parseChange({ ...well(), target: { title: 'T'.repeat(5000), label: 'L'.repeat(5000) } }, NOW) as any
   assert.equal(parsed.target.title.length, 200)
   assert.equal(parsed.target.label.length, 200)
-  assert.equal(parsed.cut, true)
+  assert.equal(parsed.cut, false)
 })
 
 test('parseChange: many tiny changes are cut within a time limit', () => {

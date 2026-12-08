@@ -150,9 +150,11 @@ export const parseChange = (structured: unknown, now: string): ReviewChange => {
   // It lets a call run unreviewed (createReviewGate): a value that is not a boolean is no statement at all.
   if (summary.persists !== undefined && typeof summary.persists !== 'boolean') return unavailable
   const state = { cut: structured.cut === true }
+  // A target text over its cap is cut on its own: it does not mark the list of changes as cut.
+  const targetState = { cut: false }
   const parsedTarget = {
-    ...(typeof target.title === 'string' ? { title: boundString(target.title, state, TARGET_MAX_CHARS) } : {}),
-    ...(typeof target.label === 'string' ? { label: boundString(target.label, state, TARGET_MAX_CHARS) } : {}),
+    ...(typeof target.title === 'string' ? { title: boundString(target.title, targetState, TARGET_MAX_CHARS) } : {}),
+    ...(typeof target.label === 'string' ? { label: boundString(target.label, targetState, TARGET_MAX_CHARS) } : {}),
     ...(typeof target.draft === 'boolean' ? { draft: target.draft } : {})
   }
   // A running budget, the target's text included: parsing stops where it is spent, so the work is bounded by it.

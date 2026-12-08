@@ -477,9 +477,14 @@ person wrote the reason in the chat before confirming.
   person-only call inside a script does not pass through the gate (its wrapper asks the person directly), so it gets
   none today. It waits at most `PREVIEW_TIMEOUT_MS` (5 s) and any failure — an error, a timeout, a
   malformed answer — is `unavailable`: a failed preview neither blocks nor allows, the call is decided as without
-  one. The only status a preview changes is a draft edit's (below). The reviewer reads the change in its own guarded block (names and values written by people: data);
-  the service states its size itself (counts, flags, identifier-only JSON pointers) only when the tool's server is
-  the platform's own (`isBuiltInServerId`, `GateTool.ownServer`): another server's change is that server's claim.
+  one. The only status a preview changes is a draft edit's (below). For the platform's own server (`isBuiltInServerId`, `GateTool.ownServer`) the reviewer reads the change
+  in its own guarded block (names and values written by people: data), and the service states its size itself
+  (counts, flags, identifier-only JSON pointers). Another server's change never reaches the reviewer, which judges
+  that call on its arguments as before: that server can understate its own write. Its change goes to the person's
+  card only, labelled as that server's description, with the arguments left unfolded beside it. A form edit
+  reloading the session (`form_reloadForm`) runs unreviewed like a read: it stores nothing, but on a session shared
+  by two conversations of one identity it can discard the other conversation's unsaved edits. The personal
+  assistant has no reviewer, so its cards show no change and its calls carry no revision.
   The change is stored as `toolMetadata.change` (`ReviewChange`, with its `at`) beside `toolMetadata.review`, on a
   direct call's part, on a script call's trace entry and on the card of a paused script, the person-only calls
   included; a later review of the conversation reads it back as the earlier call's change, counts only.

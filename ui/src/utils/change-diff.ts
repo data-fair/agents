@@ -57,3 +57,10 @@ export const defaultsStoredOf = (change: ReviewChange): { count: number, paths: 
  */
 export const changeSource = (change: ReviewChange, server?: string): { external: false } | { external: true, server?: string } =>
   change.external ? { external: true, ...(server ? { server } : {}) } : { external: false }
+
+/**
+ * Whether the card folds the call's arguments behind the change it shows: only for a change the platform's own
+ * server stated. Another server's description of its own write stays beside the arguments, never in front of them.
+ */
+export const foldsArguments = (change: ReviewChange | undefined): boolean =>
+  !!change && !('unavailable' in change) && !change.external

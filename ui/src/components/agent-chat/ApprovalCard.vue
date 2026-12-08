@@ -299,6 +299,7 @@ import { describeScheduling, type ScheduleRule } from '@agents/shared/task-sched
 import { $fetch } from '~/context'
 import type { ReviewChange } from '@agents/shared/review-change'
 import type { ChatMessage } from '~/utils/chat-message'
+import { foldsArguments } from '~/utils/change-diff'
 import ChangeDiff from './ChangeDiff.vue'
 
 const props = defineProps<{
@@ -372,7 +373,7 @@ const reviewLine = computed(() => {
 // A judged review's line for the person says what the call does in their language: the tool's description (written for
 // the model, often in English) and the raw arguments then fold under « Détails », still one click away, as what the
 // person approves is this exact call. Not for an access request nor a planning call: their own card is already plain.
-const detailsFolded = computed(() => ((!!props.review?.personReason && props.review.code === 'judged') || (!!props.change && !('unavailable' in props.change))) && !access.value && !taskSections.value)
+const detailsFolded = computed(() => ((!!props.review?.personReason && props.review.code === 'judged') || foldsArguments(props.change)) && !access.value && !taskSections.value)
 const showDetails = ref(false)
 const hasDetails = computed(() => !taskSections.value && !access.value && (detailsFolded.value || !!clippedDescription.value || !!props.serverId))
 

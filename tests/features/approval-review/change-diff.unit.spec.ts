@@ -3,7 +3,7 @@
  */
 import { test } from 'playwright/test'
 import assert from 'node:assert/strict'
-import { changeRows, changeSource, defaultsStoredOf } from '../../../ui/src/utils/change-diff.ts'
+import { changeRows, changeSource, defaultsStoredOf, foldsArguments } from '../../../ui/src/utils/change-diff.ts'
 import type { ReviewChange } from '../../../shared/review-change.ts'
 
 const preview = (changes: any[], extra: object = {}): ReviewChange => ({
@@ -86,4 +86,11 @@ test('defaultsStoredOf: the count and paths of the defaults a save stores, none 
   assert.deepEqual(defaultsStoredOf(withDefaults({ count: 3, paths: ['/elements/0/mb', '/elements/2/mb'] })), { count: 3, paths: '/elements/0/mb, /elements/2/mb' })
   assert.deepEqual(defaultsStoredOf(withDefaults({ count: 1, paths: [] })), { count: 1, paths: '' })
   assert.equal(defaultsStoredOf({ unavailable: true, at: '2026-12-07T10:00:00.000Z' }), undefined)
+})
+
+test('foldsArguments: the arguments fold behind the platform server\'s change only', () => {
+  assert.equal(foldsArguments(preview([])), true)
+  assert.equal(foldsArguments(preview([], { external: true })), false)
+  assert.equal(foldsArguments({ unavailable: true, at: '2026-12-07T10:00:00.000Z' }), false)
+  assert.equal(foldsArguments(undefined), false)
 })
