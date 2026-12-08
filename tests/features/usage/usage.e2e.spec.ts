@@ -40,6 +40,8 @@ test.describe('Usage UI', () => {
     // An account with no pushed allowance has no cap: limit -1 reads "unlimited"
     await expect(page.getByText('Credits consumed in the current subscription period')).toBeVisible()
     await expect(page.getByText('0 / unlimited')).toBeVisible()
+    // no subscription, and a superadmin's view of another account: no link to a subscription page
+    await expect(page.getByTestId('usage-subscription-link')).toHaveCount(0)
   })
 
   // The org-wide credit allowance pushed by the customers service, as the usage
@@ -55,5 +57,7 @@ test.describe('Usage UI', () => {
 
     await expect(page.getByText('Credits consumed in the current subscription period')).toBeVisible({ timeout: 15000 })
     await expect(page.getByText('12 / 100 credits')).toBeVisible()
+    // a pushed allowance is a subscription: "subscription" links to the host's page
+    await expect(page.getByTestId('usage-subscription-link')).toHaveAttribute('href', /\/data-fair\/subscription$/)
   })
 })

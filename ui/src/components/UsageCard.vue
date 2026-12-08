@@ -6,7 +6,24 @@
     data-testid="usage-credits"
   >
     <div class="d-flex align-center justify-space-between flex-wrap ga-2">
-      <span class="text-body-medium font-weight-medium">{{ t('creditCap') }}</span>
+      <i18n-t
+        keypath="creditCap"
+        tag="span"
+        class="text-body-medium font-weight-medium"
+      >
+        <template #subscription>
+          <!-- The host's page: only where the credits come from a subscription, on the account's own page. -->
+          <a
+            v-if="subscriptionLink && credits.subscribed"
+            :href="`${$siteUrl}/data-fair/subscription`"
+            :target="linkTarget"
+            data-testid="usage-subscription-link"
+          >{{ t('subscription') }}</a>
+          <template v-else>
+            {{ t('subscription') }}
+          </template>
+        </template>
+      </i18n-t>
       <span class="text-body-medium text-medium-emphasis">
         {{ formatCost(credits.consumption) }} / {{ limited ? `${formatCost(credits.limit)} ${t('credits')}` : t('unlimited') }}
       </span>
@@ -25,23 +42,27 @@
 <i18n lang="yaml">
 fr:
   credits: crédits
-  creditCap: Crédits consommés sur la période d'abonnement en cours
+  creditCap: Crédits consommés sur la période d'{subscription} en cours
+  subscription: abonnement
   unlimited: illimité
 en:
   credits: credits
-  creditCap: Credits consumed in the current subscription period
+  creditCap: Credits consumed in the current {subscription} period
+  subscription: subscription
   unlimited: unlimited
 </i18n>
 
 <script lang="ts" setup>
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { $apiPath } from '../context.ts'
+import { $apiPath, $siteUrl } from '../context.ts'
 import { formatCredits } from '~/utils/credits'
 
 const props = defineProps<{
   accountType: string
   accountId: string
+  /** Link "subscription" to the host's subscription page: on the account's own page, not a superadmin's view of it. */
+  subscriptionLink?: boolean
 }>()
 
 const { t, locale } = useI18n()
@@ -51,10 +72,12 @@ const { t, locale } = useI18n()
  * for the subscription's current period. Read from the usage endpoint, which serves the two figures from
  * the same read so they cannot disagree.
  */
-const usageFetch = useFetch<{ credits?: { limit: number, consumption: number } }>(
+const usageFetch = useFetch<{ credits?: { limit: number, consumption: number, subscribed?: boolean } }>(
   () => `${$apiPath}/usage/${props.accountType}/${props.accountId}`
 )
 const credits = computed(() => usageFetch.data.value?.credits)
+// framed by the host: its page replaces the frame's; standalone: a new tab
+const linkTarget = window.top !== window.self ? '_top' : '_blank'
 const limited = computed(() => !!credits.value && credits.value.limit !== -1)
 
 function formatCost (amount: number): string {

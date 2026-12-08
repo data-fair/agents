@@ -10,6 +10,7 @@ import { anonymousAx, axiosAuth, clean } from '../../support/axios.ts'
 const SECRET = 'secretlimits'
 
 const test1Admin = await axiosAuth('test_agents_org1_admin') // admin of organization/test_agents_org1
+const orgAdmin = await axiosAuth('test_agents_org1_admin', { org: 'test_agents_org1' }) // in the organization: its usage card
 const otherOrgUser = await axiosAuth('test_agents_org2_user') // member of organization/test_agents_org2, not test_agents_org1
 
 test.describe('limits API', () => {
@@ -29,6 +30,20 @@ test.describe('limits API', () => {
     assert.equal(read.data.ai_credits.limit, 100)
     assert.equal(read.data.type, 'organization')
     assert.equal(read.data.id, 'test_agents_org1')
+  })
+
+  // The usage card links "subscription" to the host's subscription page only when there is one:
+  // a record the customers service pushed, not the defaults one created on first read.
+  test('the usage endpoint says whether the credits come from a subscription', async () => {
+    const before = await orgAdmin.get('/api/usage/organization/test_agents_org1')
+    assert.equal(before.data.credits.subscribed, false)
+
+    await anonymousAx.post(`/api/v1/limits/organization/test_agents_org1?key=${SECRET}`, {
+      name: 'Test 1', lastUpdate: new Date().toISOString(), ai_credits: { limit: 100, consumption: 0 }
+    })
+    const after = await orgAdmin.get('/api/usage/organization/test_agents_org1')
+    assert.equal(after.data.credits.subscribed, true)
+    assert.equal(after.data.credits.limit, 100)
   })
 
   test('push without the key is rejected', async () => {
