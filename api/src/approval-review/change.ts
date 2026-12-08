@@ -128,7 +128,7 @@ const DEFAULTS_MAX_PATHS = 10
 const DEFAULTS_PATH_MAX_CHARS = 200
 /** A server's `summary.defaultsStored`, when well formed: a count and at most 10 short paths. */
 const defaultsStoredOf = (raw: unknown): { count: number, paths: string[] } | undefined => {
-  if (!isObject(raw) || !isCount(raw.count) || !Array.isArray(raw.paths) || raw.paths.length > DEFAULTS_MAX_PATHS) return undefined
+  if (!isObject(raw) || !isCount(raw.count) || !Array.isArray(raw.paths) || raw.paths.length > Math.min(DEFAULTS_MAX_PATHS, raw.count)) return undefined
   if (!raw.paths.every(p => typeof p === 'string' && p.length <= DEFAULTS_PATH_MAX_CHARS)) return undefined
   return { count: raw.count, paths: [...raw.paths as string[]] }
 }
@@ -143,6 +143,7 @@ export const parseChange = (structured: unknown, now: string): ReviewChange => {
   const { target, summary, changes } = structured
   if (!isObject(target) || !isObject(summary) || !Array.isArray(changes)) return unavailable
   const { fields, lines } = summary
+  const defaultsStored = defaultsStoredOf(summary.defaultsStored)
   if (!isObject(fields) || !isCount(fields.changed) || !isCount(fields.added) || !isCount(fields.removed)) return unavailable
   if (!isObject(lines) || !isCount(lines.added) || !isCount(lines.removed) || !isCount(lines.unchanged)) return unavailable
   if (typeof summary.noChange !== 'boolean') return unavailable
@@ -179,7 +180,7 @@ export const parseChange = (structured: unknown, now: string): ReviewChange => {
       ...(typeof summary.unsavedIncluded === 'boolean' ? { unsavedIncluded: summary.unsavedIncluded } : {}),
       ...(typeof summary.persists === 'boolean' ? { persists: summary.persists } : {}),
       // Informative only: a malformed one is dropped, the change still stands.
-      ...(defaultsStoredOf(summary.defaultsStored) ? { defaultsStored: defaultsStoredOf(summary.defaultsStored)! } : {})
+      ...(defaultsStored ? { defaultsStored } : {})
     },
     changes: kept,
     cut: state.cut,
@@ -301,7 +302,7 @@ const defaultsSentence = (change: ChangePreview): string[] => {
   const named = stored.paths.filter(isIdentifierPath).slice(0, STATEMENT_MAX_PATHS)
   const others = stored.count - named.length
   const where = named.length ? `: ${named.join(', ')}${others > 0 ? ` and ${others} other place(s)` : ''}` : ''
-  return [`The save also stores ${stored.count} value(s) the form filled with its defaults where the target had none${where}. They are not edits of the agent's, and they can change how the target displays.`]
+  return [`The save also stores ${stored.count} value(s) the form filled with its defaults where the target had none${where}. Any save of this form stores them; they do not come from the agent's arguments.`]
 }
 
 /** A change's counts for an earlier call's line: no path, no text. */

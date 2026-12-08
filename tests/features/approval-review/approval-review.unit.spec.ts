@@ -674,8 +674,10 @@ test.describe('The change a call would make', () => {
     const hashes = { 1: '213fce12b373fcc9be91b97e98a24bb7dafa2872d77acb74ed93f0ea027c94ca', 2: 'fac24a6f1c9119eb2309aa0d84d53550c8cd046ceb12554d1977147a5d446edc' }
     // another server's change, stated or not, and its earlier calls' changes: as if there were none
     for (const e of earlier) e.change = { ...preview, external: true }
+    // with the form defaults a save stores, too
+    const withDefaults = { ...preview, summary: { ...preview.summary, persists: true, defaultsStored: { count: 2, paths: ['/elements/0/mb', '/mb'] } } }
     for (const stage of [1, 2] as const) {
-      for (const over of [{}, { ownServer: true }, { ownServer: false, change: preview }, { change: preview }, { change: { unavailable: true as const, at: AT } }]) {
+      for (const over of [{}, { ownServer: true }, { ownServer: false, change: preview }, { change: preview }, { change: { unavailable: true as const, at: AT } }, { ownServer: false, change: withDefaults }, { change: { ...withDefaults, external: true as const } }]) {
         const message = reviewMessage({ earlierCalls: earlier, intent: intentFromConversation(['update abc'], 'instr'), call: { ...call, ...over }, exposure: { exposed: true, tools: ['fetch_url'] }, nonce }, stage)
         assert.equal(createHash('sha256').update(message).digest('hex'), hashes[stage], message)
       }

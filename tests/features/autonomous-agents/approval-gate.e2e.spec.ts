@@ -133,10 +133,13 @@ test.describe('Approval card', () => {
 
   test('a card shows what the call would change, its arguments folded, then the call is approved', async ({ page, goToWithAuth }) => {
     await goToWithAuth(`/agents/organization/test_agents_org1/chat?agentId=${agentId}`, 'test_agents_org1_admin', { org: 'test_agents_org1' })
-    await ask(page, 'call tool set_note {"note":"REVIEW_UNSURE rich"}')
+    await ask(page, 'call tool set_note {"note":"REVIEW_UNSURE rich defaults"}')
     const card = page.getByTestId('approval-card')
     await expect(card).toBeVisible({ timeout: 15000 })
     const change = card.getByTestId('approval-change')
+    // the form defaults the save also stores: one muted line, a path written as markup shown as text
+    await expect(change.getByTestId('change-defaults-stored')).toHaveText('The save also stores 2 default values not stored before: /elements/0/mb, /<b>bold</b>')
+    await expect(change.locator('b')).toHaveCount(0)
     await expect(change.getByTestId('change-target')).toContainText('Note')
     await expect(change.getByTestId('change-row-add').first()).toHaveText('+New line')
     await expect(change.getByTestId('change-row-remove').first()).toHaveText('-Old line')
@@ -145,7 +148,7 @@ test.describe('Approval card', () => {
     await expect(change.getByTestId('change-summary')).toHaveText('1 field changed')
     await expect(change.getByTestId('change-row-value')).toHaveText('old → new')
     await expect(change).toContainText('computed at')
-    await expect(card).not.toContainText('REVIEW_UNSURE rich')
+    await expect(card).not.toContainText('REVIEW_UNSURE rich defaults')
     await card.getByTestId('approval-approve').click()
     await expect.poll(() => fixture.invokedTools(), { timeout: 15000 }).toEqual(['set_note'])
   })

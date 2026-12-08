@@ -334,6 +334,8 @@ test('parseChange keeps a well-formed defaultsStored, drops a malformed one and 
     { count: 1, paths: [1] },
     { count: 11, paths: Array.from({ length: 11 }, (_, i) => `/p${i}`) },
     { count: 1, paths: ['/' + 'x'.repeat(200)] },
+    // more paths than values stored
+    { count: 1, paths: ['/a', '/b'] },
     'two'
   ]
   for (const bad of malformed) {
@@ -345,7 +347,7 @@ test('parseChange keeps a well-formed defaultsStored, drops a malformed one and 
 test('the statement names the defaults a save stores, identifier paths only, neutrally', () => {
   const base = { changes: [{ path: '/title', kind: 'value' as const, before: 'a', after: 'b' }], fields: { changed: 1, added: 0, removed: 0 } }
   const head = 'The server owning the target states what the operation would change: 1 field(s) changed; in /title.'
-  const tail = 'They are not edits of the agent\'s, and they can change how the target displays.'
+  const tail = 'Any save of this form stores them; they do not come from the agent\'s arguments.'
   const stated = (defaultsStored: { count: number, paths: string[] }, over = {}) => {
     const c = change({ ...base, ...over }) as ChangePreview & { at: string }
     return changeStatement({ ...c, summary: { ...c.summary, defaultsStored } })

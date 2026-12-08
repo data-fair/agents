@@ -308,7 +308,7 @@ const buildMcpServer = (record: (toolName: string, meta?: unknown) => void, head
   // never carries the note the mock reviewer reads.
   // A note holding `draft` previews a form edit that stores nothing (the platform's server runs it unreviewed),
   // `unreadable` a preview that fails, `long` 200 added lines, `same` no change at all.
-  // A note holding `rich` gets a text, a value and an items change.
+  // A note holding `rich` gets a text, a value and an items change; `defaults`, form defaults the save stores.
   // A note holding `rev:` gets a preview `revision` (`r-` then the note), as a form preview carries one; the call's
   // `_meta` is recorded (callMetas), so a spec sees the revision sent back.
   mcp.registerTool(
@@ -327,7 +327,14 @@ const buildMcpServer = (record: (toolName: string, meta?: unknown) => void, head
       const same = note.includes('same')
       const structuredContent = {
         target: { title: 'Note', ...(draft ? { draft: true } : {}) },
-        summary: { fields: { changed: 1, added: 0, removed: 0 }, lines: { added: 0, removed: 0, unchanged: 0 }, noChange: same, ...(draft ? { persists: false } : {}) },
+        summary: {
+          fields: { changed: 1, added: 0, removed: 0 },
+          lines: { added: 0, removed: 0, unchanged: 0 },
+          noChange: same,
+          ...(draft ? { persists: false } : {}),
+          // a save that also stores form defaults; one path written as markup, which a card must show as text
+          ...(note.includes('defaults') ? { defaultsStored: { count: 2, paths: ['/elements/0/mb', '/<b>bold</b>'] } } : {})
+        },
         changes: same
           ? []
           : long
