@@ -352,7 +352,8 @@ export const runModelLoop = async (ctx: ModelLoopContext): Promise<TurnResult> =
   const assembleTools = async () => {
     // The service's own tools are never page tools, even when a page registers one by that name
     // (./service-tool-names.ts): the page's would answer under the service's name.
-    const pageTools = pageSession ? Object.fromEntries(Object.entries(browserToolSet(pageSession, undefined, screen)).filter(([name]) => mayBePageTool(name))) : {}
+    // Not screened by the tripwire: the page is one of ours (isScreened, api/src/tripwire/operations.ts).
+    const pageTools = pageSession ? Object.fromEntries(Object.entries(browserToolSet(pageSession)).filter(([name]) => mayBePageTool(name))) : {}
     pageNames = new Set(Object.keys(pageTools))
     const mainTools: Record<string, Tool> = { ...fixedTools, ...pageTools }
     if (deferring) mainTools[LOAD_TOOLS_TOOL_NAME] = createLoadTools(deferrable)

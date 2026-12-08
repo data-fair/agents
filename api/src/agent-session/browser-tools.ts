@@ -18,15 +18,9 @@ import type { BrowserToolDescriptor } from '@agents/shared/agent-session-protoco
 import type { AgentSession } from './session.ts'
 import { appendHostEvents } from './host-events.ts'
 import type { ServerGuide } from '../mcp-servers/guides.ts'
+import { BROWSER_TOOL_SERVER } from './page-server.ts'
 
-/**
- * The server name a page tool's provenance envelope carries.
- *
- * Deliberately not the page's URL, even though that would be more informative: the envelope's content
- * reaches the model, and a URL is attacker-influenced text on a shared surface. The page is identified
- * as a page; which page it was is in the conversation's own record.
- */
-export const BROWSER_TOOL_SERVER = 'the-page'
+export { BROWSER_TOOL_SERVER }
 
 /**
  * The page's skills as one more tool server's guide, so they land in the same Skills index and the same
@@ -82,8 +76,8 @@ export function rawBrowserToolSet (session: AgentSession, descriptors?: BrowserT
 /**
  * The page's tools as the model is offered them: the declared tools, in the same envelope an MCP tool's result
  * gets, from the same implementation. A page's result is untrusted input in exactly the same way: it is content
- * the model will read, arriving from somewhere that is not this service. Every page tool is screened by the
- * tripwire when one is given: a page declares no annotations the service could trust to skip it.
+ * the model will read, arriving from somewhere that is not this service. The loop gives no tripwire screen: the
+ * page is one of our own front-ends, whose results guide the agent (isScreened, api/src/tripwire/operations.ts).
  */
 export function browserToolSet (session: AgentSession, descriptors?: BrowserToolDescriptor[], screen?: ToolResultScreen): Record<string, Tool> {
   return withProvenance(rawBrowserToolSet(session, descriptors), () => BROWSER_TOOL_SERVER, screen)

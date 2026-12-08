@@ -5,7 +5,7 @@ import { test } from 'playwright/test'
 import assert from 'node:assert/strict'
 import {
   TRIPWIRE_TASK_MARKER, TRIPWIRE_MAX_SCANNED_CHARS, TRIPWIRE_WINDOW_CHARS,
-  isScanned, capForScan, scanWindows, buildTripwireSystemPrompt, formatTripwireInput, injectionEvent, tripSource, describeSource,
+  isScanned, isScreened, capForScan, scanWindows, buildTripwireSystemPrompt, formatTripwireInput, injectionEvent, tripSource, describeSource,
   buildStage1Instruction, buildStage2Instruction, tripwireMessage,
   withheldErrorText, webhookCallId, webhookIndexOf, SOURCE_URL_MAX_CHARS, WITHHELD_RESULT as WITHHELD, type ScreenInput,
   tripExplanationInstruction
@@ -14,6 +14,8 @@ import { parseStage1 } from '../../../api/src/guard/operations.ts'
 import { processForModel, processMockTripwirePrompt } from '../../../api/src/models/mock-model.ts'
 import { withProvenance, modelTools, type ToolResultScreen } from '../../../api/src/conversations/operations.ts'
 import { webhookPrompt, webhookPayloadsOf, replaceWebhookPayload } from '../../../api/src/tasks/operations.ts'
+import { PLATFORM_MCP_SERVER_ID, PLATFORM_DATASETS_MCP_SERVER_ID } from '../../../api/src/mcp-servers/operations.ts'
+import { BROWSER_TOOL_SERVER } from '../../../api/src/agent-session/browser-tools.ts'
 import { withoutNestedResults, NESTED_RESULT_HIDDEN } from '../../../api/src/self-knowledge/operations.ts'
 
 /** The { en, fr } title of a task event (the event type also allows a plain string). */
@@ -27,6 +29,18 @@ test.describe('Tripwire operations', () => {
     assert.equal(isScanned('remember', { openWorldHint: false }), false)
     assert.equal(isScanned('read_file', { openWorldHint: false }), true)
     assert.equal(isScanned('read_skill', { openWorldHint: false }), false)
+  })
+  test('isScreened trusts the page and the built-in servers unless they declare an open world', () => {
+    assert.equal(isScreened('select_row', undefined, BROWSER_TOOL_SERVER), false)
+    assert.equal(isScreened('platform_list_road_closures', undefined, PLATFORM_MCP_SERVER_ID), false)
+    assert.equal(isScreened('datasets_list_road_closures', undefined, PLATFORM_DATASETS_MCP_SERVER_ID), false)
+    assert.equal(isScreened('preview_application', { openWorldHint: true }, PLATFORM_MCP_SERVER_ID), true)
+    // a third-party server: MCP's default, open world
+    assert.equal(isScreened('list_road_closures', undefined, 'dev-public-mcp'), true)
+    assert.equal(isScreened('remember', { openWorldHint: false }, 'agents'), false)
+    assert.equal(isScreened('read_file', { openWorldHint: false }, 'agents'), true)
+    assert.equal(isScreened('read_skill', undefined, 'dev-public-mcp'), false)
+    assert.equal(isScreened('list_road_closures', undefined, undefined), true)
   })
   test('capForScan never lets unscanned text through', () => {
     const long = 'a'.repeat(TRIPWIRE_MAX_SCANNED_CHARS + 10)
