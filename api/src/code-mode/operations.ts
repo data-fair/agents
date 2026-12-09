@@ -163,7 +163,7 @@ export const scriptErrorMessage = (err: unknown, policy: CodeModePolicy = CODE_M
  * declares an output schema), and what a script cannot call.
  */
 /** The `js` argument's description: the package's promises "call examples", which describeScriptTool drops. */
-export const SCRIPT_ARGUMENT_DESCRIPTION = 'The script: JavaScript calling the global `tools` API whose signatures this tool\'s description lists. TypeScript syntax is stripped, not checked.'
+export const SCRIPT_ARGUMENT_DESCRIPTION = 'The script: JavaScript calling your tools as the global `tools` API, as this tool\'s description explains. TypeScript syntax is stripped, not checked.'
 
 /**
  * `Papa` in the API a script is written against: declared in TypeScript right after the tools, where a script's
@@ -207,21 +207,32 @@ export const rejectedCallMessage = (toolName: string, reason?: string) => `${too
  */
 export const pausedScriptDenialText = (toolName: string, reason?: string) => `The script was paused before its call to ${toolName}, waiting for the person's approval, and did not resume: the calls before it ran, nothing after it ran.${reason ? ` ${reason}` : ''}`
 
-/** The name a script's signatures give the return type of an MCP tool that declares none (MCP_CODE_OUTPUT_SCHEMA). */
+/** The name of the return type of an MCP tool that declares none (MCP_CODE_OUTPUT_SCHEMA), declared in the description. */
 export const TOOL_RESULT_TYPE = 'ToolResult'
 
 /**
- * The package writes every return type inline: the same union for every MCP tool without an output schema, 135
- * times on a production autonomous agent (28k characters). Named once instead, declared in the tools' own block.
- * `rendered` is that union as the package renders it (./tool.ts renders it with the package itself): a rendering
- * that changes leaves the description as the package wrote it, never a broken one.
+ * THE DESCRIPTION LISTS NO TOOL (docs/architecture/code-mode.md, "Description cost"). Every tool a script can call is
+ * one the model has in the same step, its input schema in its own definition: restated as TypeScript signatures they
+ * were over a third of a request's tool definitions, and changed with the page's tools, so each navigation rewrote
+ * code_mode too. The head is constant; `rendered` is the ToolResult union as the package renders a return type
+ * (./tool.ts), the same every time.
  */
-export const nameToolResultType = (packageDescription: string, rendered: string): string => {
-  const inline = `=> Promise<${rendered}>;`
-  if (!packageDescription.includes(inline)) return packageDescription
-  return packageDescription
-    .split(inline).join(`=> Promise<${TOOL_RESULT_TYPE}>;`)
-    .replace('declare const tools: {', `type ${TOOL_RESULT_TYPE} = ${rendered.replace(/\n {2}/g, '\n')};\ndeclare const tools: {`)
+export const scriptToolsHead = (rendered: string): string => [
+  'Run a JavaScript program in an isolated sandbox. Put the whole program in `js`; top-level `await` and `return` work. Return a JSON-serializable value: it is what you read.',
+  'Call any tool you have as `await tools.<name>(input)`, its `input` exactly as that tool\'s own definition declares. Await each call, or Promise.all the independent ones. `fetch` is not available.',
+  `A tool without a declared result returns a ${TOOL_RESULT_TYPE}:\n\`\`\`ts\ntype ${TOOL_RESULT_TYPE} = ${rendered.replace(/\n {2}/g, '\n')};\n\`\`\``
+].join('\n\n')
+
+/**
+ * The package's `declare const tools: {…}` block, rendered over the tools whose script form differs from the model's
+ * (SourcedTool.codeDescription: the file tools), or undefined when it lists none.
+ */
+export const scriptFormsBlock = (packageDescription: string): string | undefined => {
+  const start = packageDescription.indexOf('```ts\ndeclare const tools')
+  if (start === -1) return undefined
+  const end = packageDescription.indexOf('```', start + 5)
+  if (end === -1) return undefined
+  return `For a script, these tools differ from your own definition of them:\n${packageDescription.slice(start, end + 3)}`
 }
 
 /**
@@ -235,11 +246,16 @@ export interface ScriptToolOffer {
   directOnly?: string[]
 }
 
-export const describeScriptTool = (packageDescription: string, opts: { reviewed?: boolean, timeoutMs?: number, person?: boolean } & ScriptToolOffer = {}): string => {
-  const head = packageDescription.split('\nTool call examples:')[0].trimEnd()
+/**
+ * `head`: scriptToolsHead (./tool.ts passes it with the package's rendering of ToolResult); `scriptForms`:
+ * scriptFormsBlock, when the turn has tools whose script form differs.
+ */
+export const describeScriptTool = (opts: { reviewed?: boolean, timeoutMs?: number, person?: boolean, head?: string, scriptForms?: string } & ScriptToolOffer = {}): string => {
+  const head = opts.head ?? scriptToolsHead('string | Record<string, unknown>')
   const directOnly = [...(opts.approvals && !opts.person ? ['Tools that need approval'] : []), ...(opts.directOnly ?? [])]
   return [
     head,
+    ...(opts.scriptForms ? [opts.scriptForms] : []),
     PAPA_DECLARATION,
     'console.log output is returned after the result. A tool failure is an exception carrying the tool\'s message.',
     opts.files

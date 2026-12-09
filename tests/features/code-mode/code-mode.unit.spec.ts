@@ -114,7 +114,7 @@ test.describe('code_mode engine', () => {
 
   test('Papa is declared in TypeScript right after the tools, as part of the API a script is written against', async () => {
     const description = String(createScriptTool({ echo }).description)
-    const tools = description.indexOf('declare const tools')
+    const tools = description.indexOf('type ToolResult =')
     const papa = description.indexOf('declare const Papa')
     assert.ok(tools !== -1 && papa > tools, 'declared after the tools')
     assert.ok(papa < description.indexOf('console.log output'), 'before the prose')
@@ -124,7 +124,7 @@ test.describe('code_mode engine', () => {
   })
 
   test('the description says to work in UTC: a script\'s local time zone is the server\'s', () => {
-    const description = describeScriptTool('Head')
+    const description = describeScriptTool({})
     assert.match(description, /local time zone is the server's/)
     assert.match(description, /YYYY-MM-DD/)
   })
@@ -155,26 +155,45 @@ test.describe('code_mode engine', () => {
     assert.ok(controller.signal.aborted)
   })
 
-  test('the description keeps the signatures and drops the examples block', async () => {
-    const t = createScriptTool({ echo })
-    assert.match(String(t.description), /echo: \(input: \{/)
-    assert.doesNotMatch(String(t.description), /Tool call examples/)
-    assert.equal(describeScriptTool('Head\n\nTool call examples:\n```ts\nx\n```'), describeScriptTool('Head'))
+  test('the description lists no tool: it is the same whatever the tools', async () => {
+    // As codeFacingTools passes them: no description where the script calls the tool as the model does.
+    const description = String(createScriptTool({ echo: { ...echo, description: undefined } }).description)
+    assert.equal(description, String(createScriptTool({ slow: { ...slow, description: undefined } }).description))
+    assert.equal(description, String(createScriptTool({}).description))
+    assert.doesNotMatch(description, /echo:/)
+    assert.doesNotMatch(description, /declare const tools/)
+    assert.doesNotMatch(description, /Tool call examples/)
+    assert.match(description, /tools\.<name>\(input\)/)
+    assert.match(description, /type ToolResult = /)
+  })
+
+  test('a tool whose script form differs from the model\'s keeps its signature, and only it', async () => {
+    // As codeFacingTools passes the file tools: a description only when the script's tool differs (codeDescription).
+    const readFile = tool({
+      description: 'Read the whole text of one of your text files, as a string: no line numbers, no pages.',
+      inputSchema: jsonSchema({ type: 'object', required: ['file_path'], properties: { file_path: { type: 'string' } } }),
+      execute: async () => 'text'
+    })
+    const description = String(createScriptTool({ read_file: readFile, echo: { ...echo, description: undefined } }).description)
+    assert.match(description, /read_file: \(input: \{ file_path: string; \}\) =>/)
+    assert.match(description, /no line numbers, no pages/)
+    assert.doesNotMatch(description, /echo:/)
+    assert.doesNotMatch(description, /Tool call examples/)
   })
 
   test('the description names only what the turn offers: direct-only tools, approvals, files', () => {
     // A personal assistant's turn: no planning, no access request, no approval, no file
-    const bare = describeScriptTool('Head', { person: true, directOnly: directOnlyNames(['wait_for_user_action', 'read_skill', 'load_tools', 'code_mode', 'echo']) })
+    const bare = describeScriptTool({ person: true, directOnly: directOnlyNames(['wait_for_user_action', 'read_skill', 'load_tools', 'code_mode', 'echo']) })
     assert.match(bare, /wait_for_user_action and read_skill can only be called directly/)
     for (const word of ['approval', 'plan_task', 'request_web_access', 'read_file', 'write_file']) assert.ok(!bare.includes(word), word)
     // A configured agent's chat with an administrator
-    const full = describeScriptTool('Head', { person: true, approvals: true, files: true, directOnly: directOnlyNames(['request_web_access', 'plan_task', 'update_task', 'read_skill', 'echo']) })
+    const full = describeScriptTool({ person: true, approvals: true, files: true, directOnly: directOnlyNames(['request_web_access', 'plan_task', 'update_task', 'read_skill', 'echo']) })
     assert.match(full, /request_web_access, plan_task, update_task and read_skill can only be called directly/)
     assert.match(full, /pauses the script/)
     assert.match(full, /read_file\(files\[0\]\.file_path\)/)
     // A task run: a tool that needs approval cannot be called from a script, and the description says so
-    assert.match(describeScriptTool('Head', { approvals: true, directOnly: [] }), /^Tools that need approval can only be called directly\.$/m)
-    assert.doesNotMatch(describeScriptTool('Head'), /can only be called directly/)
+    assert.match(describeScriptTool({ approvals: true, directOnly: [] }), /^Tools that need approval can only be called directly\.$/m)
+    assert.doesNotMatch(describeScriptTool({}), /can only be called directly/)
   })
 })
 

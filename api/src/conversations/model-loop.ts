@@ -564,8 +564,11 @@ export const runModelLoop = async (ctx: ModelLoopContext): Promise<TurnResult> =
         await assembleTools()
         debug('tool set refreshed mid-turn: %d tool(s)', Object.keys(liveTools).length)
       }
-      // The active tools, in the order they are sent: a load appends to the list (toolOrderFor), it does not insert.
-      const active = deferring ? toolOrderFor(Object.keys(liveTools), deferrable, loadedTools, pageNames) : undefined
+      // The active tools, in the order they are sent: a load appends to the list (toolOrderFor), it does not insert, and
+      // the page's tools come last. Sent on every turn: without a toolOrder the SDK sorts the tools alphabetically, and
+      // a page tool then lands among the others, rewriting the list from there.
+      const order = toolOrderFor(Object.keys(liveTools), deferrable, loadedTools, pageNames)
+      const active = deferring ? order : undefined
       for (const [name, offered] of Object.entries(liveTools)) {
         if (!isActive(name)) continue
         if (!offeredTools.has(name)) offeredTools.set(name, sourceOf(name))
@@ -579,7 +582,7 @@ export const runModelLoop = async (ctx: ModelLoopContext): Promise<TurnResult> =
       }
       const guarded = loopGuardPrepareStep(options)
       noteStep(step, stepInstructions ?? systemPrompt, repeatedCallNudge(options.steps))
-      return { ...guarded, messages: stepContext(guarded.messages, step), ...(stepInstructions ? { instructions: stepInstructions } : {}), ...(active ? { activeTools: active, toolOrder: active } : {}) }
+      return { ...guarded, messages: stepContext(guarded.messages, step), ...(stepInstructions ? { instructions: stepInstructions } : {}), ...(active ? { activeTools: active } : {}), toolOrder: order }
     },
     // A call to a listed tool not loaded yet: it is not in the step's tools, so the SDK fails it as unknown; the
     // model reads how to load it instead of the list of every tool it has.

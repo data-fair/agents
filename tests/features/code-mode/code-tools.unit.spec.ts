@@ -218,12 +218,13 @@ test.describe('the trace of a script', () => {
     assert.match(description, /\{ text, files/)
   })
 
-  test('a tool\'s own description is not repeated in the script\'s signatures: the model reads it in the tool\'s definition', async () => {
+  test('a tool the script calls as the model does is not restated: the model reads it in the tool\'s definition', async () => {
     const lookup = tool({ description: 'Look up one road closure by its id.', title: 'Lookup', inputSchema: jsonSchema({ type: 'object', properties: { id: { type: 'string' } } }), execute: async () => '' })
     const fixed: any = { lookup: { tool: lookup, server: 'dev' }, ls: { tool: plain(async () => []), server: 'files', ...FILE_CODE_SIGNATURES.ls } }
     const description = String(createScriptTool(codeFacingTools({ names: Object.keys(fixed), fixed, page: { page_tool: lookup }, callPath: {}, trace: trace() })).description)
-    assert.match(description, /lookup: \(input: \{[^}]*id\?: string/)
+    assert.doesNotMatch(description, /lookup:|page_tool:/)
     assert.doesNotMatch(description, /Look up one road closure|Lookup/)
+    assert.match(description, /ls: \(input: \{/, 'a script-specific signature stays')
     assert.match(description, /\/\*\* List your files/, 'a script-specific description stays')
   })
 
@@ -233,9 +234,11 @@ test.describe('the trace of a script', () => {
     const fixed: any = { export_closures: { tool: plain(async () => ''), server: 'dev', codeOutputSchema: codeOutputSchemaFor(undefined) } }
     // a turn with files (a configured agent's): the description says how a script reads them
     const description = String(createScriptTool(codeFacingTools({ names: ['export_closures'], fixed, page: {}, callPath: {}, trace: trace() }), { offer: { files: true } }).description)
-    assert.match(description, /export_closures: \(input: \{[^}]*\}\) => Promise<ToolResult>;/)
-    // Named once, declared in the tools' own block, not written out in every signature.
-    const alias = description.slice(description.indexOf('type ToolResult = '), description.indexOf('declare const tools'))
+    assert.doesNotMatch(description, /export_closures:/)
+    assert.match(description, /without a declared result returns a ToolResult/)
+    // Declared once, in a TypeScript block of its own.
+    const start = description.indexOf('type ToolResult = ')
+    const alias = description.slice(start, description.indexOf('```', start))
     assert.match(alias, /^type ToolResult = string \|/)
     assert.match(alias, /text: string/)
     assert.match(alias, /files: \{[^}]*file_path: string[^}]*sha256: string[^}]*\}\[\]/)
@@ -246,7 +249,7 @@ test.describe('the trace of a script', () => {
   test('the shared return type is declared once however many tools return it', async () => {
     const fixed: any = Object.fromEntries(['a', 'b', 'c'].map(name => [name, { tool: plain(async () => ''), server: 'dev', codeOutputSchema: codeOutputSchemaFor(undefined) }]))
     const description = String(createScriptTool(codeFacingTools({ names: Object.keys(fixed), fixed, page: {}, callPath: {}, trace: trace() })).description)
-    assert.equal(description.match(/Promise<ToolResult>/g)?.length, 3)
+    assert.equal(description.match(/Promise<ToolResult>/g), null)
     assert.equal(description.match(/Record<string, unknown>/g)?.length, 1)
     assert.equal(description.match(/type ToolResult =/g)?.length, 1)
   })
