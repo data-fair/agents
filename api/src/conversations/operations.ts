@@ -9,6 +9,7 @@ import { partsText, textPart, type MessagePart } from '@agents/shared/message-pa
 import { isMediaToolResult, type MediaToolResult } from '@agents/shared/tool-result'
 import { DEFAULT_TIME_ZONE } from '@agents/shared/task-schedule'
 import type { ApprovalClass, ReviewRoute } from '@agents/shared/approval-policy'
+import type { ReviewChange } from '@agents/shared/review-change'
 import type { AccountKeys } from '@data-fair/lib-express'
 // Type-only, so this pure module does not pull in enforce.ts (which reaches mongo and config).
 import type { ConversationRun } from '#types'
@@ -693,6 +694,8 @@ export interface SourcedTool {
   fileArgs?: string[]
   /** Top-level arguments the server checks before the call (`x-checked`): the approval reviewer reads them as facts. */
   checkedArgs?: Record<string, { against: string, field: string }>
+  /** Reads what a call would change, from the server's preview tool (the tool's `data-fair/preview` marker). Never throws: `unavailable` when it cannot. */
+  preview?: (input: unknown, signal?: AbortSignal) => Promise<ReviewChange>
   /** The tool envelopes its own result (`read_skill`'s skill envelope): recorded with its server, not wrapped again. */
   selfEnveloped?: boolean
   /**

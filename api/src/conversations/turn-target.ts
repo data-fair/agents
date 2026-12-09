@@ -167,8 +167,11 @@ export interface TurnTarget {
    */
   messageSeq?: number
   /** The model's context for this turn, within budget, as it is sent. */
-  /** `prefixCleared`: results cleared before the first step because the page's tools changed since the last turn. */
-  history: (request: TurnHistoryRequest) => Promise<{ messages: ModelMessage[], credits: number, hostContext: string, context?: HistoryContext, hostPart?: MessagePart, toolContext?: ToolContext, prefixCleared?: string[] }>
+  /**
+   * `prefixCleared`: results cleared before the first step because the page's tools changed since the last turn.
+   * `previewRevisions`: the revision of the change each stored call was decided on, by call id (a replayed approval sends it).
+   */
+  history: (request: TurnHistoryRequest) => Promise<{ messages: ModelMessage[], credits: number, hostContext: string, context?: HistoryContext, hostPart?: MessagePart, toolContext?: ToolContext, prefixCleared?: string[], previewRevisions?: Record<string, string> }>
   /**
    * Keep what the turn's last request sent (step-context.ts state) for the next turn's history: a conversation's turns
    * follow each other; a task run starts fresh, and has none.
@@ -293,7 +296,8 @@ export const conversationTarget = (
         context: compacted.context,
         ...(toolContext || start.prefixCleared.length ? { toolContext: { ...toolContext, cleared: [...(toolContext?.cleared ?? []), ...start.prefixCleared] } } : {}),
         ...(start.prefixCleared.length ? { prefixCleared: start.prefixCleared } : {}),
-        ...(increment ? { hostPart: { type: HOST_CONTEXT_PART, data: increment } as unknown as MessagePart } : {})
+        ...(increment ? { hostPart: { type: HOST_CONTEXT_PART, data: increment } as unknown as MessagePart } : {}),
+        previewRevisions: loaded.previewRevisions
       }
     },
     saveToolContext: async (state) => { await saveToolContext(run.conversationId, state) },

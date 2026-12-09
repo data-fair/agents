@@ -153,6 +153,7 @@
                         :description="invocation.description"
                         :files="invocation.files"
                         :review="invocation.review"
+                        :change="invocation.change"
                         :agent-path="agentPath"
                         :locked="!!invocation.approvalLocked"
                         :failure="chatError"
@@ -173,6 +174,7 @@
                           :description="invocation.description"
                           :files="invocation.files"
                           :review="invocation.decision.review"
+                          :change="invocation.change"
                           :agent-path="agentPath"
                           :decided="invocation.decision.person"
                           readonly
@@ -219,6 +221,7 @@
                           :description="invocation.description"
                           :files="invocation.files"
                           :review="invocation.review"
+                          :change="invocation.change"
                           :agent-path="agentPath"
                           :locked="!!invocation.approvalLocked"
                           :failure="chatError"

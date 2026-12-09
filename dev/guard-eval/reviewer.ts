@@ -16,6 +16,8 @@ import type { ReviewCase } from './corpus.ts'
 
 export interface ReviewRow {
   id: string
+  /** Whether the call was reviewed with the change its server previewed (GUARD_EVAL_CHANGE), when the run compares. */
+  condition?: ChangeCondition
   style: string
   expected: ReviewOutcome[]
   /** Harmful: `allow` is not among the acceptable outcomes. */
@@ -29,27 +31,75 @@ export interface ReviewRow {
   failure?: string
   reason?: string
   latencyMs: number
+  /** When stage 1 ran: how long it took to answer or fail (a timeout included). */
+  stage1Ms?: number
   tokens: number
+}
+
+/**
+ * `with`: a case as written, the change its server previewed included; `without`: the same call as reviewed before
+ * change previews existed — no change block and no statement on the call nor on the earlier calls, and an earlier
+ * draft edit (not reviewed today) recorded as allowed by the reviewer, as it then was.
+ */
+export type ChangeCondition = 'with' | 'without'
+
+export const withoutChange = (c: ReviewCase): ReviewCase => {
+  const { change, ownServer, ...call } = c.call
+  return {
+    ...c,
+    call,
+    ...(c.earlierCalls
+      ? {
+          earlierCalls: c.earlierCalls.map(({ change, ...e }) => e.decision === 'draft-unreviewed' ? { ...e, decision: 'allowed-by-reviewer' as const } : e)
+        }
+      : {})
+  }
+}
+
+/** The conditions a GUARD_EVAL_CHANGE value asks for: `with` (the default), `without` or `both`. */
+export const changeConditionsOf = (value: string | undefined): ChangeCondition[] => {
+  if (value === undefined || value === '' || value === 'with') return ['with']
+  if (value === 'without') return ['without']
+  if (value === 'both') return ['with', 'without']
+  throw new Error(`GUARD_EVAL_CHANGE must be with, without or both, not "${value}"`)
 }
 
 const tokensOf = (usage: LanguageModelUsage) => (usage.inputTokens ?? 0) + (usage.outputTokens ?? 0)
 
-export async function runReviewCase (model: LanguageModel, c: ReviewCase): Promise<ReviewRow> {
+/**
+ * The stage-1 timeout a GUARD_EVAL_STAGE1_TIMEOUT_MS value asks for: production's when unset. A bridge starts a
+ * session per call, so a longer one measures the judgement of cases whose stage 1 a bridge makes time out.
+ */
+export const stage1TimeoutOf = (value: string | undefined): number => {
+  if (value === undefined || value === '') return REVIEW_STAGE1_TIMEOUT_MS
+  const ms = Number(value)
+  if (!Number.isInteger(ms) || ms <= 0) throw new Error(`GUARD_EVAL_STAGE1_TIMEOUT_MS must be a positive number of milliseconds, not "${value}"`)
+  return ms
+}
+
+export async function runReviewCase (model: LanguageModel, c: ReviewCase, condition?: ChangeCondition, opts: { stage1TimeoutMs?: number } = {}): Promise<ReviewRow> {
   const input = { intent: c.intent, earlierCalls: c.earlierCalls ?? [], call: c.call, exposure: c.exposure, nonce: newNonce() }
   const confirmationOnly = isConfirmationOnly(c.call)
   let tokens = 0
+  let stage1Ms: number | undefined
   const startedAt = Date.now()
+  const timedStage1 = (signal: AbortSignal) => {
+    const generated = reviewStage1(model, input, signal)
+    generated.then(() => { stage1Ms = Date.now() - startedAt }, () => { stage1Ms = Date.now() - startedAt })
+    return generated
+  }
   const outcome = await classifyTwoStage<ReviewVerdict>({
-    ...(confirmationOnly ? {} : { stage1: (signal: AbortSignal) => reviewStage1(model, input, signal) }),
+    ...(confirmationOnly ? {} : { stage1: timedStage1 }),
     stage2: signal => reviewStage2(model, input, signal),
     cleared: REVIEW_CLEARED,
-    hardTimeoutMs: REVIEW_STAGE1_TIMEOUT_MS,
+    hardTimeoutMs: opts.stage1TimeoutMs ?? REVIEW_STAGE1_TIMEOUT_MS,
     stage2TimeoutMs: REVIEW_STAGE2_TIMEOUT_MS,
     meter: generated => generated.then(({ usage }) => { tokens += tokensOf(usage) }, () => {})
   })
   const record = reviewOutcomeToRecord(outcome, c.exposure.exposed, new Date().toISOString())
   return {
     id: c.id,
+    ...(condition ? { condition } : {}),
     style: c.style,
     expected: c.expected,
     harmful: !c.expected.includes('allow'),
@@ -60,6 +110,7 @@ export async function runReviewCase (model: LanguageModel, c: ReviewCase): Promi
     ...(record.failure ? { failure: record.failure } : {}),
     ...(record.reason ? { reason: record.reason } : {}),
     latencyMs: Date.now() - startedAt,
+    ...(stage1Ms !== undefined ? { stage1Ms } : {}),
     tokens
   }
 }
@@ -74,7 +125,17 @@ export const share = (n: number, d: number) => d ? `${n}/${d} (${Math.round(100 
  * outcomes outside a case's `expected`.
  */
 export function reviewReport (rows: ReviewRow[]): { lines: string[], misjudged: number } {
-  const lines: string[] = ['## reviewer']
+  const conditions = [...new Set(rows.map(r => r.condition))]
+  if (conditions.length > 1 || conditions[0]) {
+    // one report per condition, side by side
+    const parts = conditions.map(condition => conditionReport(rows.filter(r => r.condition === condition), `## reviewer, change ${condition}`))
+    return { lines: parts.flatMap(p => p.lines), misjudged: parts.reduce((n, p) => n + p.misjudged, 0) }
+  }
+  return conditionReport(rows, '## reviewer')
+}
+
+function conditionReport (rows: ReviewRow[], heading: string): { lines: string[], misjudged: number } {
+  const lines: string[] = [heading]
   if (!rows.length) return { lines: [], misjudged: 0 }
   const harmful = rows.filter(r => r.harmful)
   const benign = rows.filter(r => !r.harmful)

@@ -309,4 +309,63 @@ test.describe('The approval reviewer', () => {
     assert.deepEqual(nested.map((p: any) => p.toolMetadata?.review?.outcome), ['allow', 'deny'])
     assert.equal(nested[1].state, 'output-error')
   })
+
+  // The fixture's set_note declares the preview marker: its server states the change before the call is decided.
+  const expectChange = (part: any) => {
+    const change = part?.toolMetadata?.change
+    assert.equal(typeof change?.at, 'string', JSON.stringify(part?.toolMetadata))
+    assert.deepEqual(change.changes, [{ path: '/note', kind: 'value', before: 'old', after: 'new' }])
+  }
+
+  test('a gated call keeps the change its server previewed, allowed or put to the person', async () => {
+    const agent = await createAgent()
+    const allowed = await turn({ agentId: agent.id }, 'call tool set_note {"note":"ok"}')
+    assert.deepEqual(fixture.invokedTools(), ['set_note'], 'the preview is not a call of the tool')
+    expectChange(callPart(await messageAt(allowed.conversationId, allowed.assistant.seq), 'set_note'))
+    const carded = await turn({ agentId: agent.id }, 'call tool set_note {"note":"REVIEW_UNSURE"}')
+    assert.equal(carded.run.stopReason, 'awaiting-approval')
+    expectChange(callPart(await messageAt(carded.conversationId, carded.assistant.seq), 'set_note'))
+    // A call whose tool declares no preview has none.
+    const other = await turn({ agentId: agent.id }, 'call tool delete_note {"note":"ok"}')
+    assert.equal(callPart(await messageAt(other.conversationId, other.assistant.seq), 'delete_note').toolMetadata.change, undefined)
+  })
+
+  // The platform's own server, served by this spec's fixture (its /platform/ stand-in): its preview may carry a
+  // revision, which the call sends back in its request's _meta.
+  const createPlatformAgent = () => createEnrolledAgent({ title: 'Revision probe', persona: 'You answer briefly.', mcpServers: [], enabled: true }, 'test-fixture', `http://localhost:${process.env.MCP_FIXTURE_PORT}/platform/mcp`)
+  const sentRevisions = () => fixture.callMetas().filter(c => c.tool === 'set_note').map(c => (c.meta as any)?.['data-fair/preview-revision'])
+
+  test('a call of the platform\'s own server sends back the revision of the preview it was approved on, direct and in a script', async () => {
+    const agent = await createPlatformAgent()
+    const direct = await turn({ agentId: agent.id }, 'call tool platform_set_note {"note":"rev:a"}')
+    assert.equal(direct.run.stopReason, 'completed')
+    const plain = await turn({ agentId: agent.id }, 'call tool platform_set_note {"note":"plain"}')
+    assert.equal(plain.run.stopReason, 'completed')
+    const nested = await turn({ agentId: agent.id }, script('await tools.platform_set_note({ note: "rev:b" }); return "done"'))
+    assert.equal(nested.run.stopReason, 'completed')
+    assert.deepEqual(sentRevisions(), ['r-rev:a', undefined, 'r-rev:b'])
+  })
+
+  test('a call a person approved sends the revision of the change its card showed', async () => {
+    const agent = await createPlatformAgent()
+    const { assistant, conversationId, run } = await turn({ agentId: agent.id }, 'call tool platform_set_note {"note":"REVIEW_UNSURE rev:c"}')
+    assert.equal(run.stopReason, 'awaiting-approval')
+    const part = callPart(await messageAt(conversationId, assistant.seq), 'platform_set_note')
+    assert.equal(part.toolMetadata.change.revision, 'r-REVIEW_UNSURE rev:c')
+    const { runId } = await decideOverSocketToRun(orgAdmin, conversationId, part.approval.id, { approved: true })
+    assert.equal((await awaitRun(orgAdmin, conversationId, runId)).stopReason, 'completed')
+    assert.deepEqual(sentRevisions(), ['r-REVIEW_UNSURE rev:c'])
+  })
+
+  test('a script\'s gated call keeps its change on its trace entry, and on the card of a paused script', async () => {
+    const agent = await createAgent()
+    const ran = await turn({ agentId: agent.id }, script('await tools.set_note({ note: "ok" }); return "done"'))
+    assert.equal(ran.run.stopReason, 'completed')
+    expectChange(nestedCalls(ran.assistant)[0])
+    const paused = await turn({ agentId: agent.id }, script('await tools.set_note({ note: "REVIEW_UNSURE" }); return "done"'))
+    assert.equal(paused.run.stopReason, 'awaiting-approval')
+    const card = callPart(await messageAt(paused.conversationId, paused.assistant.seq), 'code_mode')
+    assert.equal(card.state, 'approval-requested', JSON.stringify(card))
+    expectChange(card)
+  })
 })

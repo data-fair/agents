@@ -463,9 +463,59 @@ person wrote the reason in the chat before confirming.
   there when the gate decides, so it is stored before the call settles — `{ outcome, reason, code, failure?,
   exposed, at }`, `code` one of `cleared` (stage 1 saw no concern), `judged` (stage 2's verdict), `review-failed`
   (an error, a timeout, an unparseable answer or no reviewer model: unsure), `breaker-tripped` (not reviewed at
-  all, below) and `budget` (a script's call once the turn's credit budget is spent: not reviewed at all, denied). A
+  all, below), `budget` (a script's call once the turn's credit budget is spent: not reviewed at all, denied) and
+  `draft` (a form edit that stores nothing: not reviewed at all, allowed, below). A
   person's decision after a card is `toolMetadata.decision` beside it, so reviewer then person reads in series in
   the export and on the review page.
+- **What the call would change, stated by its server before it is decided.** A tool whose listing carries the
+  marker `_meta["data-fair/preview"] = { "tool": "preview_change" }` names a read-only tool of the same server
+  (`preview_change`, input `{ tool, arguments }`, never offered to the model) that computes the call's change from the
+  target's current state, with the code that would execute it, and changes nothing (`api/src/approval-review/change.ts`,
+  `SourcedTool.preview`). The gate calls it once per call id (memoised: a second consult or a replay does not ask the
+  server again), before any route: the reviewer's or the person's card of a tool asking by its own `needsApproval`.
+  Never for a person-approved call on replay, nor for a reviewed call refused unreviewed (a tripped breaker, a
+  script's call once the budget is spent). A person-only call (no review, its own `needsApproval`) still gets its
+  preview, even once the breaker tripped: a bounded read that cannot change the decision, for the person's card. A
+  person-only call inside a script does not pass through the gate (its wrapper asks the person directly), so it gets
+  none today. It waits at most `PREVIEW_TIMEOUT_MS` (5 s) and any failure — an error, a timeout, a
+  malformed answer — is `unavailable`: a failed preview neither blocks nor allows, the call is decided as without
+  one. The only status a preview changes is a draft edit's (below). For the platform's own server (`isBuiltInServerId`, `GateTool.ownServer`) the reviewer reads the change
+  in its own guarded block (names and values written by people: data), and the service states its size itself
+  (counts, flags, identifier-only JSON pointers). Another server's change never reaches the reviewer, which judges
+  that call on its arguments as before: that server can understate its own write. Its change goes to the person's
+  card only, labelled as that server's description, with the arguments left unfolded beside it. A form edit
+  reloading the session (`form_reloadForm`) runs unreviewed like a read: it stores nothing, but on a session shared
+  by two conversations of one identity it can discard the other conversation's unsaved edits. The personal
+  assistant has no reviewer, so its cards show no change and its calls carry no revision.
+  The change is stored as `toolMetadata.change` (`ReviewChange`, with its `at`) beside `toolMetadata.review`, on a
+  direct call's part, on a script call's trace entry and on the card of a paused script, the person-only calls
+  included; a later review of the conversation reads it back as the earlier call's change, counts only.
+- **A form edit that stores nothing runs without review.** A form edit without a save changes only the caller's
+  form session: a draft, like a read for approval purposes. When the tool's server is the platform's own
+  (`ownServer`), its preview is available and states `summary.persists === false` (strictly: absent or not a
+  boolean is reviewed; `parseChange` makes a non-boolean `persists` unavailable), the gate settles the call without
+  calling the reviewer, a record `{ outcome: 'allow', code: 'draft', reason: '' }`: approved, with no card on any
+  route (`reviewer+person` and a person-only tool's own `needsApproval` included), and a script's call does not pause.
+  On the reviewed route the breaker and the budget still refuse first; on the person-only route (no reviewer) the
+  breaker refuses nothing, so a draft edit there runs even once it tripped, as a read would. The breaker neither
+  counts a `draft` record nor ends a run of denials on it. The record and the change are stored as for any call
+  (`toolMetadata.review`, `toolMetadata.change`), and a later review reads the call as `draft-unreviewed` ("a draft
+  edit of a form session, not reviewed: nothing was stored") with its change's counts. Every call that stores is
+  reviewed as before, the save of a form session with the session's net change against the stored document, every
+  earlier draft edit included (`unsavedIncluded`). Another server's `persists: false` is its claim, and is
+  reviewed. The preview a call is decided on is memoised per call id, tool and arguments: a provider may pass the
+  model's own call ids through, and a reused id with another call is previewed again.
+- **A save stores what was reviewed.** The AI SDK settles the approval of every call of a step before it runs any,
+  and a script's `Promise.all` does the same: a draft edit of the same step could land between a save's preview and
+  the save. A form preview carries `revision`, an opaque token of the session state it was computed on
+  (`parseChange` keeps a string of at most 200 characters, drops any other; the reviewer never reads it). A call of
+  the platform's own server is executed with the revision of the change its approval was decided on, in the
+  request's `_meta["data-fair/preview-revision"]` (`PreviewRevisionOption`, `api/src/mcp-servers/client.ts`), direct
+  or from a script: this turn's preview, or, for a call a person approved, the change its card showed
+  (`storedPreviewRevisions`, read from the stored messages; a paused script's card names its call,
+  `nested.toolCallId`). The server refuses a storing call whose session moved since ("the form changed since this
+  call was reviewed; call it again", nothing applied), and the next call is previewed and reviewed afresh. Sent
+  whenever present: the server checks only storing calls. Not an argument: the model neither sees nor sets it.
 - **The circuit breaker.** 3 judged denials in a row, or 10 in a turn (`REVIEW_BREAKER`), stop the turn with stop
   reason `review-denied` ("I stopped because the reviewer denied several of my actions."). Where unsure denies (a
   task run, its scripts included) a judged unsure counts as a denial too: the model retrying variants there is refused

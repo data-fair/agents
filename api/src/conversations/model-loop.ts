@@ -44,12 +44,14 @@ import { createStepContext, pageToolsKey } from './step-context.ts'
 import { deferrableNames, definitionsTokens, shouldDefer, catalogEntries, createLoadTools, loadedToolNames, loadedInSteps, isHeldBack, toolOrderFor, notLoadedMessage, LOAD_TOOLS_TOOL_NAME } from './tool-loading.ts'
 import { liveRuns } from './live-runs.ts'
 import type { ServerGuide } from '../mcp-servers/guides.ts'
+import { isBuiltInServerId } from '../mcp-servers/operations.ts'
 import log from '@data-fair/lib-node/log.js'
 import { createTurnTripwire } from '../tripwire/service.ts'
 import { describeSource, withheldErrorText, webhookCallId, tripExplanationInstruction, LATE_TRIP_NOTICE, NOT_RUN_AFTER_TRIP, type TripRecord } from '../tripwire/operations.ts'
 import { webhookPayloadsOf } from '../tasks/operations.ts'
 import { createTurnReviewer } from '../approval-review/service.ts'
 import { createReviewGate, type GateTool } from '../approval-review/gate.ts'
+import { previewRevisionOf } from '../approval-review/change.ts'
 import { earlierCallsOf, exposureOf, reviewerDenialText, type ReviewContext } from '../approval-review/operations.ts'
 
 const debug = Debug('df-agents:autonomous-agent-executor')
@@ -350,9 +352,29 @@ export const runModelLoop = async (ctx: ModelLoopContext): Promise<TurnResult> =
   // A LATE VERDICT stops the turn too (stopWhen, prepareStep below), but the model may already have asked for
   // calls in the step under way: none of them runs. report_outcome stays, for a task run's explanation step.
   let lateTripped: TripRecord | undefined
+  /**
+   * A SAVE STORES WHAT WAS REVIEWED: the revision of the preview a call's approval was decided on (this turn's, else
+   * the change on the card a person approved), for a call of the platform's own server. Its execution sends it back
+   * (PreviewRevisionOption, api/src/mcp-servers/client.ts) and the server refuses a storing call whose form session
+   * moved since — the SDK settles every approval of a step before running any, so a draft edit of the same step
+   * could otherwise land between a save's preview and the save. Sent whenever present: the server checks only storing calls.
+   */
+  const storedRevisions = loaded.previewRevisions ?? {}
+  const revisionFor = (name: string, toolCallId: string): string | undefined => {
+    const sourced = pageNames.has(name) ? undefined : tools[name]
+    if (!sourced?.server || !isBuiltInServerId(sourced.server)) return undefined
+    return previewRevisionOf(gate ? gate.changeOf(toolCallId) : undefined) ?? storedRevisions[toolCallId]
+  }
   const afterTripGate = (name: string, tool: Tool): Tool => !tool.execute || name === REPORT_OUTCOME_TOOL_NAME
     ? tool
-    : { ...tool, execute: async (args: any, opts: any) => { if (lateTripped) throw new Error(NOT_RUN_AFTER_TRIP); return await tool.execute!(args, opts) } }
+    : {
+        ...tool,
+        execute: async (args: any, opts: any) => {
+          if (lateTripped) throw new Error(NOT_RUN_AFTER_TRIP)
+          const previewRevision = opts?.toolCallId ? revisionFor(name, opts.toolCallId) : undefined
+          return await tool.execute!(args, previewRevision ? { ...opts, previewRevision } : opts)
+        }
+      }
   const assembleTools = async () => {
     // The service's own tools are never page tools, even when a page registers one by that name
     // (./service-tool-names.ts): the page's would answer under the service's name.
@@ -376,8 +398,9 @@ export const runModelLoop = async (ctx: ModelLoopContext): Promise<TurnResult> =
         trace: codeTrace,
         turnCalls: scriptCalls,
         // The gate is built below, once the map exists; a script runs only after both.
-        ...(reviewer ? { review: { reviewNested: (...args) => gate!.reviewNested(...args), noteNested: name => gate!.noteNested(name) } } : {}),
-        ...(scriptPauses ? { pauses: scriptPauses } : {})
+        ...(reviewer ? { review: { reviewNested: (...args) => gate!.reviewNested(...args), noteNested: name => gate!.noteNested(name), changeOf: id => gate!.changeOf(id) } } : {}),
+        ...(scriptPauses ? { pauses: scriptPauses } : {}),
+        previewRevisionOf: revisionFor
       }), {
         reviewed: !!reviewer,
         ...(scriptPauses ? { pauses: scriptPauses } : {}),
@@ -418,7 +441,10 @@ export const runModelLoop = async (ctx: ModelLoopContext): Promise<TurnResult> =
       ...(typeof title === 'string' && title ? { title } : {}),
       ...(sourced?.checkedArgs ? { checked: sourced.checkedArgs } : {}),
       ...(sourced?.annotations ? { annotations: sourced.annotations } : {}),
-      ...(sourced?.review ? { review: sourced.review } : {})
+      ...(sourced?.review ? { review: sourced.review } : {}),
+      // What the call would change, from its server's preview tool, cut short when the turn is aborted.
+      ...(sourced?.preview ? { preview: (input: unknown) => sourced.preview!(input, abortSignal) } : {}),
+      ...(sourced?.server && isBuiltInServerId(sourced.server) ? { ownServer: true } : {})
     }
   }
   const gate = reviewer && createReviewGate({
@@ -449,11 +475,14 @@ export const runModelLoop = async (ctx: ModelLoopContext): Promise<TurnResult> =
     const description = toolDescription(liveTools[nestedName])
     const files = await describeFileArguments(sourced?.fileArgs, interrupt.input, callPath.files)
     const review = gate?.recordOf(interrupt.toolCallId)
+    const change = gate?.changeOf(interrupt.toolCallId)
     return {
-      nested: { toolName: nestedName, input: interrupt.input, ...(typeof title === 'string' ? { title } : {}), ...(sourced?.server ? { serverId: sourced.server } : {}) },
+      // Its call id: the resumed call finds the revision of the change this card showed (storedPreviewRevisions).
+      nested: { toolName: nestedName, toolCallId: interrupt.toolCallId, input: interrupt.input, ...(typeof title === 'string' ? { title } : {}), ...(sourced?.server ? { serverId: sourced.server } : {}) },
       ...(description ? { description } : {}),
       ...(files ? { files } : {}),
-      ...(review ? { review } : {})
+      ...(review ? { review } : {}),
+      ...(change ? { change } : {})
     }
   }
 
@@ -842,8 +871,10 @@ export const runModelLoop = async (ctx: ModelLoopContext): Promise<TurnResult> =
         automaticApprovals.set(part.toolCall.toolCallId, { id: part.approvalId, ...(part.signature ? { signature: part.signature } : {}) })
         const call = parts.find(p => p.type === 'dynamic-tool' && p.toolCallId === part.toolCall.toolCallId)
         const review = gate?.recordOf(part.toolCall.toolCallId)
-        if (call && call.type === 'dynamic-tool' && review) {
-          call.toolMetadata = { ...call.toolMetadata, review: review as unknown as JSONObject }
+        // What its server previewed it would change, beside the review: a later review reads it (earlierCallsOf).
+        const change = gate?.changeOf(part.toolCall.toolCallId)
+        if (call && call.type === 'dynamic-tool' && (review || change)) {
+          call.toolMetadata = { ...call.toolMetadata, ...(review ? { review: review as unknown as JSONObject } : {}), ...(change ? { change: change as unknown as JSONObject } : {}) }
           sendMessageFrame()
           await persistStructure()
         }
@@ -870,11 +901,13 @@ export const runModelLoop = async (ctx: ModelLoopContext): Promise<TurnResult> =
           const files = await describeFileArguments(tools[part.toolCall.toolName]?.fileArgs, part.toolCall.input, callPath.files)
           // The reviewer's view, when it judged the call first: stored, so a reload shows the card with it.
           const review = gate?.recordOf(part.toolCall.toolCallId)
+          // What its server previewed it would change, for the person deciding (a person-only call's too).
+          const change = gate?.changeOf(part.toolCall.toolCallId)
           Object.assign(call, {
             state: 'approval-requested',
             approval: { id: part.approvalId, ...(part.reason ? { requestReason: part.reason } : {}), ...(part.signature ? { signature: part.signature } : {}) },
-            ...(description || files || review
-              ? { toolMetadata: { ...call.toolMetadata, ...(description ? { description } : {}), ...(files ? { files } : {}), ...(review ? { review: review as unknown as JSONObject } : {}) } }
+            ...(description || files || review || change
+              ? { toolMetadata: { ...call.toolMetadata, ...(description ? { description } : {}), ...(files ? { files } : {}), ...(review ? { review: review as unknown as JSONObject } : {}), ...(change ? { change: change as unknown as JSONObject } : {}) } }
               : {})
           })
           sendMessageFrame()

@@ -14,6 +14,20 @@ const base: StoredConversationMessage = {
 }
 
 test.describe('autonomousAgentMessageToChat', () => {
+  test('a call carries the change its server previewed, when well formed', () => {
+    const change = { target: {}, summary: {}, changes: [], cut: false, at: '2026-12-07T10:00:00.000Z' }
+    const chat = autonomousAgentMessageToChat({
+      ...base,
+      role: 'assistant',
+      parts: [
+        { type: 'dynamic-tool', toolCallId: 'a', toolName: 't', state: 'input-available', input: {}, toolMetadata: { change } },
+        { type: 'dynamic-tool', toolCallId: 'b', toolName: 't', state: 'input-available', input: {}, toolMetadata: { change: { unavailable: true, at: 'x' } } },
+        { type: 'dynamic-tool', toolCallId: 'c', toolName: 't', state: 'input-available', input: {}, toolMetadata: { change: { bogus: 1 } } }
+      ] as any
+    })
+    assert.deepEqual(chat.toolInvocations?.map(t => t.change), [change, { unavailable: true, at: 'x' }, undefined])
+  })
+
   test('a task run\'s prompt reads as the task\'s own, not as the model\'s English framing', async () => {
     const { runAsMessages } = await import('../../../api/src/tasks/run-messages.ts')
     const [prompt] = runAsMessages({ id: 'r1', taskTitle: 'Veille', prompt: 'Vérifie les jeux de données' })

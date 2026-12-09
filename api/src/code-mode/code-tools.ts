@@ -126,7 +126,7 @@ const toolError = (err: unknown, toolCallId: string) => {
 export interface TurnCalls { count: number, max?: number }
 
 /** What a script's calls go through in a configured agent's turn: its review gate. The personal assistant has none. */
-export type NestedReview = Pick<ReviewGate, 'reviewNested' | 'noteNested'>
+export type NestedReview = Pick<ReviewGate, 'reviewNested' | 'noteNested'> & Partial<Pick<ReviewGate, 'changeOf'>>
 
 /** The person's decision on one call a script paused on. */
 export interface ScriptDecision { toolCallId: string, approved: boolean, reason?: string }
@@ -167,7 +167,22 @@ export interface ScriptPauses {
 }
 export const createScriptPauses = (keep: ScriptPauses['keep']): ScriptPauses => ({ paused: new Map(), resumes: new Map(), spent: new Map(), keep })
 
-export const codeFacingTools = (opts: { names: string[], fixed: ToolSet, page: Record<string, Tool>, callPath: CallPathContext, trace: CodeTrace, turnCalls?: TurnCalls, review?: NestedReview, pauses?: ScriptPauses }): Record<string, Tool> => {
+export const codeFacingTools = (opts: {
+  names: string[]
+  fixed: ToolSet
+  page: Record<string, Tool>
+  callPath: CallPathContext
+  trace: CodeTrace
+  turnCalls?: TurnCalls
+  review?: NestedReview
+  pauses?: ScriptPauses
+  /**
+   * The revision of the preview a nested call's approval was decided on (this turn's, or the card a person approved),
+   * handed to its execution as `previewRevision` (api/src/mcp-servers/client.ts): the server refuses a storing call
+   * whose session moved since.
+   */
+  previewRevisionOf?: (toolName: string, toolCallId: string) => string | undefined
+}): Record<string, Tool> => {
   const out: Record<string, Tool> = {}
   // A person can decide in this turn: a call needing one pauses the script instead of being refused.
   const person = !!opts.pauses
@@ -246,12 +261,15 @@ export const codeFacingTools = (opts: { names: string[], fixed: ToolSet, page: R
             // Reviewed already when a person could have been asked (needsApproval above); otherwise now.
             const record = records.get(options.toolCallId) ?? await opts.review.reviewNested(options.toolCallId, name, input)
             records.delete(options.toolCallId)
-            opts.trace.annotate(options.toolCallId, { review: record as unknown as JSONObject })
+            // The change its server previewed, beside the review, as a direct call's part keeps it.
+            const change = opts.review.changeOf?.(options.toolCallId)
+            opts.trace.annotate(options.toolCallId, { review: record as unknown as JSONObject, ...(change ? { change: change as unknown as JSONObject } : {}) })
             if (record.outcome !== 'allow') throw new Error(refusalTextOf(record))
           }
           let output
           try {
-            output = await execute(input, options)
+            const previewRevision = opts.previewRevisionOf?.(name, options.toolCallId)
+            output = await execute(input, previewRevision ? { ...options, previewRevision } : options)
           } finally {
             opts.review?.noteNested(name)
             const used = spentOf(options.toolCallId)
