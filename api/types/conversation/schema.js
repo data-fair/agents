@@ -169,7 +169,10 @@ export default {
       required: ['cleared'],
       properties: {
         hash: { type: 'string' },
-        cleared: { type: 'array', items: { type: 'string' } }
+        cleared: { type: 'array', items: { type: 'string' } },
+        // The page's tool names of that request, sorted and newline-joined: changed at the next turn's start (the person
+        // navigated), the old results are cleared before the turn's host increment is folded.
+        pageTools: { type: 'string' }
       }
     }
   }

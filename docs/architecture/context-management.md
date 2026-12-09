@@ -160,6 +160,21 @@ re-sends what they told, at the end of the request rather than inside the prefix
 from that state: its first request compares its hash with the previous turn's last. A task run has no
 `toolContext`: each starts fresh.
 
+**A navigation between turns** is the main case: the person moves, then writes. The prefix change is then
+known before the first step, from the page's tool names (`toolContext.pageTools` against the page's tools
+now). The old results are cleared in the history (`turnStartHistory`), before the turn's increment is folded
+from it. Cleared at the first step instead, after the fold, what only those results told of the page would
+be missing for the whole turn.
+
+Known limits, each costing one extra uncached request, never a wrong context:
+- A change at a turn's start that the page's tool names do not show (its skills, the day's date line, a load)
+  is found at the first step: what the results it clears told of the page is told again only at the next turn.
+  The same holds for a change mid-turn.
+- A result the turn's history cleared at start for the budget is not carried. If the carried clears bring the
+  next turn under budget, it comes back whole with the increments that turn trimmed, and the prefix breaks.
+  Carrying it would also need the trimmed increments carried.
+- The second pass of a task run starts a fresh step context: the first pass's clears are not carried into it.
+
 The risk to watch is a model calling a tool again for data a cleared result held. If it shows, the fallback
 is to clear only the results of tools no longer offered.
 

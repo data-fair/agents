@@ -5,7 +5,8 @@
 import { test } from 'playwright/test'
 import assert from 'node:assert/strict'
 import type { ModelMessage } from 'ai'
-import { createStepContext } from '../../../api/src/conversations/step-context.ts'
+import { createStepContext, turnStartHistory } from '../../../api/src/conversations/step-context.ts'
+import { foldToldWithResults } from '../../../api/src/conversations/host-placement.ts'
 import { TOOL_RESULT_LIMIT } from '../../../api/src/conversations/operations.ts'
 import { prefixHash, applyClearedIds } from '../../../api/src/conversations/compaction-policy.ts'
 
@@ -171,6 +172,35 @@ test.describe('applyClearedIds', () => {
     const history = applyClearedIds([go, ...exchange(5, 2_000)], ['c0'])
     const step = createStepContext(1_000_000, { imageInput: true, initial: { hash: 'h1', cleared: ['c0'] } })
     assert.equal(outputOf(step(history, 1, 'h1'), 'c0'), outputOf(history, 'c0'))
+  })
+})
+
+// THE TURN'S START: the page changed since the last request (the person navigated between turns). Cleared in the
+// history, before the turn's increment is folded from it, so what those results told is told again.
+test.describe('turnStartHistory', () => {
+  const go: ModelMessage = { role: 'user', content: 'go' }
+  const told = (id: string, line: string): ModelMessage[] => [call(id), { role: 'tool', content: [{ type: 'tool-result', toolCallId: id, toolName: 'bulk', output: { type: 'text', value: `${'r'.repeat(1_000)}\n<host-events>\n${line}\n</host-events>` } }] }]
+
+  test('a change of the page\'s tools clears the old results, and the fold then reads them as telling nothing', () => {
+    const messages = [go, ...told('c0', '- 10:00:01 selected: foo'), ...['d1', 'd2', 'd3'].flatMap(id => [call(id), result(id, 2_000)])]
+    const { messages: out, prefixCleared } = turnStartHistory(messages, { hash: 'h', cleared: [], pageTools: 'a\nb' }, 'c', 1_000_000)
+    assert.deepEqual(prefixCleared, ['c0'])
+    assert.match(outputOf(out, 'c0'), /^\[earlier result of bulk removed/)
+    assert.deepEqual(foldToldWithResults([], out, out.map(() => 1), new Set(['selected'])), {})
+    assert.deepEqual(foldToldWithResults([], messages, messages.map(() => 1), new Set(['selected'])), { selected: 'foo' })
+  })
+
+  test('the same page\'s tools: only the carried ids are cleared', () => {
+    const { messages: out, prefixCleared } = turnStartHistory([go, ...exchange(5, 2_000)], { hash: 'h', cleared: ['c1'], pageTools: 'a' }, 'a', 1_000_000)
+    assert.deepEqual(prefixCleared, [])
+    assert.match(outputOf(out, 'c1'), /^\[earlier result/)
+    assert.equal(outputOf(out, 'c0').length, 2_000)
+  })
+
+  test('no page known on either side (a first turn, an agent without page tools): nothing is cleared', () => {
+    const messages = [go, ...exchange(5, 2_000)]
+    assert.deepEqual(turnStartHistory(messages, undefined, 'a', 1_000_000), { messages, prefixCleared: [] })
+    assert.deepEqual(turnStartHistory(messages, { cleared: [], pageTools: 'a' }, undefined, 1_000_000).prefixCleared, [])
   })
 })
 

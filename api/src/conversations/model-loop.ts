@@ -40,7 +40,7 @@ import { createPartsRecorder, resultSettlement, errorSettlement, type CallSettle
 import { tokenCountsOf, quotaStopText } from '../usage/operations.ts'
 import type { MemoryDocument } from '../memory/operations.ts'
 import { mayBePageTool, REPORT_OUTCOME_TOOL_NAME } from './service-tool-names.ts'
-import { createStepContext } from './step-context.ts'
+import { createStepContext, pageToolsKey } from './step-context.ts'
 import { deferrableNames, definitionsTokens, shouldDefer, catalogEntries, createLoadTools, loadedToolNames, loadedInSteps, isHeldBack, toolOrderFor, notLoadedMessage, LOAD_TOOLS_TOOL_NAME } from './tool-loading.ts'
 import { liveRuns } from './live-runs.ts'
 import type { ServerGuide } from '../mcp-servers/guides.ts'
@@ -161,7 +161,10 @@ export const runModelLoop = async (ctx: ModelLoopContext): Promise<TurnResult> =
   // numbered from 1; a reminder pass numbers on from its first pass's steps.
   const stepOffset = continuation?.steps ?? 0
   const removed: NonNullable<NonNullable<ConversationRun['context']>['removed']> =
-    (historyContext?.cleared ?? []).map(toolCallId => ({ toolCallId, step: stepOffset + 1, reason: 'cleared' as const }))
+    [
+      ...(historyContext?.cleared ?? []).map(toolCallId => ({ toolCallId, step: stepOffset + 1, reason: 'cleared' as const })),
+      ...(loaded.prefixCleared ?? []).map(toolCallId => ({ toolCallId, step: stepOffset + 1, reason: 'prefix-changed' as const }))
+    ]
   const stepRecords: NonNullable<NonNullable<ConversationRun['context']>['steps']> = []
   let lastInstructions = systemPrompt
   const noteStep = (step: number, instructions: string, injected: string | null) => {
@@ -508,7 +511,8 @@ export const runModelLoop = async (ctx: ModelLoopContext): Promise<TurnResult> =
     imageInput: entry.imageInput,
     ...(loaded.toolContext ? { initial: loaded.toolContext } : {}),
     onRemoved: (toolCallId, reason, step) => {
-      if (!removed.some(known => known.toolCallId === toolCallId && known.reason === reason)) removed.push({ toolCallId, step, reason })
+      // A result the turn's history already recorded as removed is not recorded again as merely carried ('cleared').
+      if (!removed.some(known => known.toolCallId === toolCallId && (known.reason === reason || (reason === 'cleared' && known.reason !== 'image-earlier' && known.reason !== 'image-unsupported')))) removed.push({ toolCallId, step, reason })
     }
   })
   // The step a trip leaves the model to explain it (stopWhen, prepareStep), and whether it did: when it did, its
@@ -991,7 +995,7 @@ export const runModelLoop = async (ctx: ModelLoopContext): Promise<TurnResult> =
     // What the last request sent, for the next turn's history (step-context.ts): kept once a step was prepared, also
     // when the turn failed after it, since the request went out.
     if (stepsPrepared && target.saveToolContext) {
-      await target.saveToolContext(stepContext.state()).catch(err => log.error('could not keep the turn\'s tool context', { code: 'run-tool-context', runId: run.id, err }))
+      await target.saveToolContext({ ...stepContext.state(), ...(pageSession ? { pageTools: pageToolsKey(pageSession.tools()) } : {}) }).catch(err => log.error('could not keep the turn\'s tool context', { code: 'run-tool-context', runId: run.id, err }))
     }
   }
 

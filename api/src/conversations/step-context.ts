@@ -27,7 +27,7 @@
  */
 import type { ModelMessage } from 'ai'
 import { boundToolResult } from './operations.ts'
-import { clearOldToolResults, clearedToolResultText, isClearedToolResultText, toolResultText } from './compaction-policy.ts'
+import { clearOldToolResults, clearedToolResultText, isClearedToolResultText, toolResultText, applyClearedIds } from './compaction-policy.ts'
 import { estimateModelFill, limitModelImages } from './model-images.ts'
 
 type ResultPart = { type: 'tool-result', toolCallId: string, toolName: string, output: { type: string, value?: unknown } }
@@ -52,6 +52,26 @@ export type RemovedReason = 'cleared' | 'prefix-changed' | 'image-earlier' | 'im
 
 /** What the next turn starts from (the conversation's toolContext): the last request's prefix hash and the ids cleared. */
 export interface StepContextState { hash?: string, cleared: string[] }
+
+/** As kept on the conversation: the step context's state, and the page's tool names of that last request. */
+export interface ToolContext extends StepContextState { pageTools?: string }
+
+/** The page's tool names as ToolContext keeps them: sorted, newline-joined. */
+export const pageToolsKey = (tools: Array<{ name: string }>): string => tools.map(tool => tool.name).sort().join('\n')
+
+/**
+ * The turn's history as the previous turn's last request sent it, and, when the page's tools changed since (the person
+ * navigated between turns), cleared there and then: before the turn's increment is folded from the history, so what
+ * those results told of the page is told again (foldToldWithResults reads a placeholder as telling nothing). Cleared
+ * at the first step instead, it would be lost for the turn. The first step's prefix then differs too, and clears
+ * nothing more. `pageTools`: the page's tool names now, sorted, newline-joined; undefined without page tools.
+ */
+export const turnStartHistory = (messages: ModelMessage[], toolContext: ToolContext | undefined, pageTools: string | undefined, budget: number): { messages: ModelMessage[], prefixCleared: string[] } => {
+  const carried = applyClearedIds(messages, toolContext?.cleared ?? [])
+  if (toolContext?.pageTools === undefined || pageTools === undefined || toolContext.pageTools === pageTools) return { messages: carried, prefixCleared: [] }
+  const decision = clearOldToolResults(carried, budget, { clearAtLeast: 0 })
+  return decision.clear ? { messages: decision.history, prefixCleared: decision.clearedToolCallIds } : { messages: carried, prefixCleared: [] }
+}
 
 export interface StepContext {
   /**

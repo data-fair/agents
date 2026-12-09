@@ -235,7 +235,7 @@ test.describe('the trace of a script', () => {
     // a turn with files (a configured agent's): the description says how a script reads them
     const description = String(createScriptTool(codeFacingTools({ names: ['export_closures'], fixed, page: {}, callPath: {}, trace: trace() }), { offer: { files: true } }).description)
     assert.doesNotMatch(description, /export_closures:/)
-    assert.match(description, /without a declared result returns a ToolResult/)
+    assert.match(description, /A tool returns a ToolResult \(an MCP tool with a structured result, its object\)/)
     // Declared once, in a TypeScript block of its own.
     const start = description.indexOf('type ToolResult = ')
     const alias = description.slice(start, description.indexOf('```', start))

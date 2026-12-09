@@ -49,7 +49,7 @@ the nested calls are not, since what they return reaches the model only through 
   file's content and imported it (the code-mode simulation, 2026-10-13 and 2026-10-14): a model that cannot see the
   shape writes code that guesses keys. A union a script can branch on is truthful where an exact type is not
   knowable; an exact one would need data-fair's MCP to mark its file tools in the listing. That union is
-  **declared once** in the head, `type ToolResult = …`, as "what a tool without a declared result returns".
+  **declared once** in the head, `type ToolResult = …`, as what a tool returns ("an MCP tool with a structured result, its object": no output schema is shown any more).
   `./tool.ts` renders it with the package itself (a probe tool), so it reads as the package writes types. After the
   head comes a short paragraph of ours (`describeScriptTool`): console
   output, failures as exceptions, **the conventions of what a tool returns** (an MCP tool its structured result

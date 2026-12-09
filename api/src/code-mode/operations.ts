@@ -220,7 +220,7 @@ export const TOOL_RESULT_TYPE = 'ToolResult'
 export const scriptToolsHead = (rendered: string): string => [
   'Run a JavaScript program in an isolated sandbox. Put the whole program in `js`; top-level `await` and `return` work. Return a JSON-serializable value: it is what you read.',
   'Call any tool you have as `await tools.<name>(input)`, its `input` exactly as that tool\'s own definition declares. Await each call, or Promise.all the independent ones. `fetch` is not available.',
-  `A tool without a declared result returns a ${TOOL_RESULT_TYPE}:\n\`\`\`ts\ntype ${TOOL_RESULT_TYPE} = ${rendered.replace(/\n {2}/g, '\n')};\n\`\`\``
+  `A tool returns a ${TOOL_RESULT_TYPE} (an MCP tool with a structured result, its object):\n\`\`\`ts\ntype ${TOOL_RESULT_TYPE} = ${rendered.replace(/\n {2}/g, '\n')};\n\`\`\``
 ].join('\n\n')
 
 /**
