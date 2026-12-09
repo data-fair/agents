@@ -30,6 +30,23 @@ export default {
         summary: { type: 'string' }
       }
     },
+    // A needs-attention task run is an open follow-up until it is handled: continued in a conversation, or
+    // dismissed by an admin.
+    handled: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['at', 'how'],
+      properties: {
+        at: { type: 'string', format: 'date-time' },
+        how: { type: 'string', enum: ['continued', 'dismissed'] },
+        by: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['id', 'name'],
+          properties: { id: { type: 'string' }, name: { type: 'string' } }
+        }
+      }
+    },
     // A task run: the slot it was due for.
     scheduledFor: { type: 'string', format: 'date-time' },
     owner: {
@@ -178,8 +195,10 @@ export default {
           }
         },
         // Tool results the model was sent a placeholder for instead, from the given step on: cleared to free
-        // context ('cleared'), or an image not sent ('image-earlier': a later image replaced it; 'image-unsupported':
-        // the model does not read images). A result of an earlier turn appears in each turn that did not send it.
+        // context ('cleared'), cleared when the request's prefix changed ('prefix-changed': the tools or the instructions,
+        // which sent the history uncached anyway), or an image not sent ('image-earlier': a later image replaced it;
+        // 'image-unsupported': the model does not read images). A result of an earlier turn appears in each turn that did
+        // not send it.
         removed: {
           type: 'array',
           items: {
@@ -189,7 +208,7 @@ export default {
             properties: {
               toolCallId: { type: 'string' },
               step: { type: 'number' },
-              reason: { type: 'string', enum: ['cleared', 'image-earlier', 'image-unsupported'] }
+              reason: { type: 'string', enum: ['cleared', 'prefix-changed', 'image-earlier', 'image-unsupported'] }
             }
           }
         },

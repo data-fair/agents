@@ -9,6 +9,7 @@ import { partsText, textPart, type MessagePart } from '@agents/shared/message-pa
 import { isMediaToolResult, type MediaToolResult } from '@agents/shared/tool-result'
 import { DEFAULT_TIME_ZONE } from '@agents/shared/task-schedule'
 import type { ApprovalClass, ReviewRoute } from '@agents/shared/approval-policy'
+import type { ReviewChange } from '@agents/shared/review-change'
 import type { AccountKeys } from '@data-fair/lib-express'
 // Type-only, so this pure module does not pull in enforce.ts (which reaches mongo and config).
 import type { ConversationRun } from '#types'
@@ -19,7 +20,7 @@ import { renderMemoryBlock, type MemoryDocument } from '../memory/operations.ts'
 import { renderGuidesBlock, defuseEnvelopes, type ServerGuide } from '../mcp-servers/guides.ts'
 import { renderToolCatalog, type CatalogEntry } from './tool-loading.ts'
 import { isPersonalAgentId } from '../agent-session/personal-agent.ts'
-import { isScanned, withheldErrorText, type ScreenInput, type ScreenResult } from '../tripwire/operations.ts'
+import { isScreened, withheldErrorText, type ScreenInput, type ScreenResult } from '../tripwire/operations.ts'
 import { pausedScriptDenialText } from '../code-mode/operations.ts'
 
 // Re-exported: the parts contract is shared/message-parts, and callers here already import from this
@@ -693,6 +694,8 @@ export interface SourcedTool {
   fileArgs?: string[]
   /** Top-level arguments the server checks before the call (`x-checked`): the approval reviewer reads them as facts. */
   checkedArgs?: Record<string, { against: string, field: string }>
+  /** Reads what a call would change, from the server's preview tool (the tool's `data-fair/preview` marker). Never throws: `unavailable` when it cannot. */
+  preview?: (input: unknown, signal?: AbortSignal) => Promise<ReviewChange>
   /** The tool envelopes its own result (`read_skill`'s skill envelope): recorded with its server, not wrapped again. */
   selfEnveloped?: boolean
   /**
@@ -736,30 +739,18 @@ export const sourcedTools = (tools: Record<string, Tool>, server: string, annota
 export const modelTools = (set: ToolSet, callPath: (sourced: SourcedTool) => Tool = sourced => sourced.tool, screen?: ToolResultScreen): Record<string, Tool> =>
   Object.fromEntries(Object.entries(set).map(([name, sourced]) => {
     const tool = callPath(sourced)
-    // Screened when it brings outside text (isScanned: openWorldHint, MCP's own default being open world).
-    const screened = screen && isScanned(name, sourced.annotations) ? screen : undefined
+    // Screened when it brings outside text (isScreened: openWorldHint, MCP's own default being open world, our own
+    // servers trusted unless they declare an open world).
+    const screened = screen && isScreened(name, sourced.annotations, sourced.server) ? screen : undefined
     return [name, sourced.server && !sourced.selfEnveloped ? withProvenance({ [name]: tool }, () => sourced.server!, screened)[name] : tool]
   }))
 
 /**
- * How an autonomous run's spend is attributed.
- *
- * resolveUsageIdentity needs an Express request, which an executor has not got, so the
- * identity is constructed here. Keyed on the AGENT, not on whoever sent the last message:
- * an autonomous agent is an org-owned service identity, not a person, and P2's scheduled
- * runs will have no instructing user at all. Keying per agent also makes the existing
- * per-user usage histogram read as spend per autonomous agent, which is what an org admin
- * needs.
- *
- * role 'admin' means no per-profile quota applies: the account credit cap and the per-run
- * budget are the real bounds, which is what the spec specifies for autonomous runs.
- */
-/**
  * Who WROTE the message a chat turn judges: the identity moderation keys on — its categories, its
  * events, its strikes.
  *
- * Not the billing identity for a configured agent: that one is the agent, with role 'admin' so no
- * per-profile quota applies, and moderating on it exempted every instructor (a partner's, an outsider's)
+ * Not the billing identity for a configured agent: that one is the agent, held to the autonomous agent
+ * quota, and moderating on it exempted every instructor (a partner's, an outsider's)
  * and struck the agent everyone shares instead of the person. The personal assistant already bills as
  * the person.
  */
@@ -771,6 +762,10 @@ export const speakerIdentityFor = (
   ? billing
   : personUsageIdentity({ id: run.triggeredBy?.userId, name: run.triggeredBy?.userName }, run.triggeredByRole ?? 'user', run.owner)
 
+/**
+ * How a run's spend is attributed. resolveUsageIdentity needs an Express request, which an executor has
+ * not got, so the identity is constructed here.
+ */
 export const usageIdentityFor = (
   autonomousAgent: { id: string, title: string },
   run: { owner: AccountKeys, triggeredBy?: { userId?: string, userName?: string }, triggeredByRole?: EffectiveRole }
@@ -784,15 +779,14 @@ export const usageIdentityFor = (
     // A missing role falls back to the least privileged normal role, never to admin.
     return personUsageIdentity({ id: run.triggeredBy?.userId, name: run.triggeredBy?.userName }, run.triggeredByRole ?? 'user', run.owner)
   }
-  // A CONFIGURED agent is an org-owned service identity, not a person. Keyed per agent so the
-  // per-user histogram reads as spend per agent, which is what an org admin needs; role 'admin'
-  // because no per-profile quota is meant to apply — the account credit cap and the per-run budget
-  // are its real bounds.
+  // A CONFIGURED agent is an org-owned service identity, not a person, and a planned task's run has no
+  // instructing user at all. Keyed per agent so the per-user histogram reads as spend per agent, and held
+  // to its own line of the quotas, whoever instructs it.
   return {
     trackPerUser: true,
     usageUserId: `autonomous-agent:${autonomousAgent.id}`,
     usageUserName: autonomousAgent.title,
-    role: 'admin',
+    role: 'autonomousAgent',
     isUntrusted: false
   }
 }

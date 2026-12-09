@@ -31,32 +31,27 @@ the nested calls are not, since what they return reaches the model only through 
 
 - Input `{ js }`, the package's own. JavaScript; TypeScript syntax is stripped, not checked. Top-level
   `await` and `return`.
-- The description is the package's: the TypeScript signatures of every callable tool (the loaded ones above the [deferral threshold](./tool-loading.md)), generated from its
-  input schema, with its output schema as the return type (`Promise<unknown>` without one). **Without the tools'
-  own descriptions** (`codeFacingTools`): the package writes each as JSDoc above its signature, and every tool a
-  script can call is one the model has in the same step, its description in its own definition. Repeated, they
-  were 56% of the code_mode description, a quarter of a whole request on a production autonomous agent (2026-11-18:
-  109k of 438k characters, 141 tools, resent every step). Only a script-specific description stays
-  (`codeDescription`, below). The output schema
-  is the code-facing tool's only (`SourcedTool.codeOutputSchema`, set in `codeFacingTools`; the model's tools
-  are unchanged): the file tools declare a whole signature of their own (`FILE_CODE_SIGNATURES`, also
-  `SourcedTool.codeDescription` and `codeInputSchema`: `read_file` takes a path and returns the whole text, with no
-  paging and no line numbers; `write_file` takes 10 MB and returns a record with its `sha256`; `ls` an array of
-  records) — with the model's description and paging arguments, a script paged through a file it already had
-  whole and stripped line numbers it never got, and an MCP tool carries the `outputSchema` its server
-  declared, which is what its `structuredContent` follows. **An MCP tool that declares none** (openapi-mcp declares
+- The description is ours and **lists no tool** ([Description cost](#description-cost)): a constant head
+  (`scriptToolsHead`) says to call any tool the model has as `await tools.<name>(input)`, with the input its own
+  definition declares. A script reaches exactly the step's active tools (the loaded ones above the
+  [deferral threshold](./tool-loading.md)). Only **the tools whose script form differs** keep a TypeScript
+  signature (`scriptFormsBlock`, rendered by the package over them alone): the file tools, which declare a whole
+  signature of their own (`FILE_CODE_SIGNATURES`: `SourcedTool.codeDescription`, `codeInputSchema`,
+  `codeOutputSchema`; `read_file` takes a path and returns the whole text, with no paging and no line numbers;
+  `write_file` takes 10 MB and returns a record with its `sha256`; `ls` an array of records). With the model's
+  description and paging arguments, a script paged through a file it already had whole and stripped line numbers
+  it never got. `codeFacingTools` gives a description to those tools only, and that is how `./tool.ts` tells them
+  apart. An MCP tool's `outputSchema` still shapes what a script gets (`structuredContent`), but is no longer
+  written in the description. **An MCP tool that declares none** (openapi-mcp declares
   none, and nothing in an MCP listing says a tool returns a file) reads as every shape the call path can return
   (`codeOutputSchemaFor`, `MCP_CODE_OUTPUT_SCHEMA`): `Promise<string | { text: string; files: {…}[]; errors?: string[] }
   | Record<string, unknown>>`. With `unknown` there, a script twice took a link tool's one-line text for the
   file's content and imported it (the code-mode simulation, 2026-10-13 and 2026-10-14): a model that cannot see the
   shape writes code that guesses keys. A union a script can branch on is truthful where an exact type is not
   knowable; an exact one would need data-fair's MCP to mark its file tools in the listing. That union is
-  **named once**, `type ToolResult = …` at the top of the tools' block, and each such signature returns
-  `Promise<ToolResult>` (`nameToolResultType`): the package writes every return type inline, and it was the same
-  union 135 times on a production autonomous agent (26k characters). The package cannot emit a name, so
-  `./tool.ts` renders the union with the package itself (a probe tool) and replaces that exact text; a rendering
-  that changes leaves the package's description as it was. We also drop the
-  package's "Tool call examples" block and append a short paragraph of ours (`describeScriptTool`): console
+  **declared once** in the head, `type ToolResult = …`, as what a tool returns ("an MCP tool with a structured result, its object": no output schema is shown any more).
+  `./tool.ts` renders it with the package itself (a probe tool), so it reads as the package writes types. After the
+  head comes a short paragraph of ours (`describeScriptTool`): console
   output, failures as exceptions, **the conventions of what a tool returns** (an MCP tool its structured result
   as an object when it has one, otherwise its text as a string to `JSON.parse`; a result carrying files
   `{ text, files }`; `read_file` the whole text), "check what you got before writing or importing it", which
@@ -66,8 +61,8 @@ the nested calls are not, since what they return reaches the model only through 
   — a personal assistant's description says nothing of approvals, planning, access requests or files. The conventions are there because a script that guesses a shape parses
   nothing, silently: in the first simulation of an export-filter-import task, the model guessed `read_file`
   returned `{ text }`, imported an empty table, and needed four scripts.
-- The `js` argument's description is ours too (`SCRIPT_ARGUMENT_DESCRIPTION`): the package's promises the
-  call examples we drop.
+- The `js` argument's description is ours too (`SCRIPT_ARGUMENT_DESCRIPTION`): the package's promises call
+  examples, which we do not send.
 - No `fetch`, filesystem, `require`, `process`, `eval`, `Function`, timers or crypto in the sandbox; built-in
   prototypes are frozen (`run`'s security model). `Date.now` exists.
 - Annotations: not read-only, not destructive, not idempotent, open-world. A script may call writing tools;
@@ -453,13 +448,25 @@ result ([context management](./context-management.md)), then "Console output:" a
 
 ## Description cost
 
-The signatures repeat the direct tools' input schemas, so every turn pays for the tool set roughly twice.
-That cost is the spec's choice: no tool is code-only, because hiding a tool from the model is a context
-optimisation to decide with measurements, not by default. Above the deferral threshold the signatures are
-only those of the tools the model has loaded ([on-demand tool loading](./tool-loading.md)), so the
-duplicate shrinks with the set. The package's examples block called every tool in
-one `Promise.all`, growing linearly with the set, and was dropped. Measuring the footprint is macro review
-R4, pending.
+**The description lists no tool** (`scriptToolsHead`). It used to be the package's: a TypeScript signature for
+every callable tool, which repeated the direct tools' input schemas. Measured on the back-office assistant
+(data-fair's `parcours-sur-plusieurs-pages` simulation, 2026-12-09), it was 12–18 KB of 31–54 KB of tool
+definitions per step, over a third. And it followed the page's tools, so each navigation rewrote it: with the
+tool list sent before the system prompt and the history, every navigation then sent everything after it uncached.
+The return types were 5–6% of those signatures. So a script calls `tools.<name>(input)` with the input the tool's
+own definition declares, and the description is the same for every turn and every step.
+
+What stays:
+- the `ToolResult` union, declared once: what an MCP tool without an output schema returns;
+- the signatures of the tools whose **script form differs** from the model's (`scriptFormsBlock`): those
+  `codeFacingTools` gives a description, i.e. the file tools (`FILE_CODE_SIGNATURES`). The model's definition of
+  `read_file` pages and numbers lines; a script's reads the whole text.
+
+What a script loses is the return type of a tool that declares an output schema. The description already says to
+check what a call returned before relying on it.
+
+No tool is code-only: hiding a tool from the model is a context optimisation to decide with measurements, not by
+default. The package's examples block is dropped too.
 
 ## Code
 

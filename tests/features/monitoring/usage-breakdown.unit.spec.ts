@@ -60,6 +60,7 @@ test.describe('formatBreakdownValue', () => {
   test('humanizes roles and token classes', () => {
     assert.equal(formatBreakdownValue('modelRole', 'assistant'), 'Assistant')
     assert.equal(formatBreakdownValue('profile', 'anonymous'), 'Anonymous')
+    assert.equal(formatBreakdownValue('profile', 'autonomousAgent'), 'Autonomous agent')
     assert.equal(formatBreakdownValue('tokenType', 'cachedInput'), 'Cached input')
   })
 })

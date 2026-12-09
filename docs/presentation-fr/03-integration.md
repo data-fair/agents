@@ -25,6 +25,6 @@ Ce même bloc peut être exposé sur un **site tiers** (par exemple un observato
 
 ### Configuration des fournisseurs
 
-La passerelle n'impose aucun fournisseur par défaut. Chaque compte déclare les siens et leur affecte des modèles par rôle (voir la section Architecture). Plusieurs familles sont prises en charge nativement : OpenAI, Anthropic, Google, Mistral, OpenRouter, Ollama pour un déploiement local, ainsi que tout point d'accès compatible OpenAI (vLLM, LM Studio, Scaleway, Together, Groq, etc.). Plusieurs fournisseurs peuvent coexister dans un même compte.
+La passerelle n'impose aucun fournisseur par défaut. Chaque compte déclare les siens et leur affecte un modèle par usage (voir la section Architecture). Plusieurs familles sont prises en charge nativement : OpenAI, Anthropic, Google, Mistral, OpenRouter, Ollama pour un déploiement local, ainsi que tout point d'accès compatible OpenAI (vLLM, LM Studio, Scaleway, Together, Groq, etc.). Plusieurs fournisseurs peuvent coexister dans un même compte.
 
 Les clés d'API sont chiffrées au repos et ne sont jamais retournées en clair : à la consultation, elles apparaissent masquées, et seule la saisie d'une nouvelle valeur déclenche un rechiffrement.

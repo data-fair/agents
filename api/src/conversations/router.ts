@@ -7,14 +7,14 @@
 import { isAuditedAgentId } from '@agents/shared/agent-audit'
 import { Router } from 'express'
 import mongo from '#mongo'
-import { type AccountKeys, httpError, reqSessionAuthenticated } from '@data-fair/lib-express'
+import { type AccountKeys, httpError, reqOrigin, reqSessionAuthenticated } from '@data-fair/lib-express'
 import log from '@data-fair/lib-node/log.js'
 import { ownerLogFields } from '../log-fields.ts'
-import { getAutonomousAgent } from '../autonomous-agents/service.ts'
-import { assertMayStartConversation, assertOwnsConversation, requireAutonomousAgent, requireConversation, archiveConversation, purgeConversation, talkRefusal } from './service.ts'
+import { reqAgentOwner } from '../autonomous-agents/service.ts'
+import { assertMayStartConversation, assertOwnsConversation, requireAutonomousAgent, requireConversation, continueRun, archiveConversation, purgeConversation, talkRefusal } from './service.ts'
 import { abortRunsOfConversation } from './live-runs.ts'
 import { withinRetention } from '../retention.ts'
-import { BACK_OFFICE_ASSISTANT_ID, isPersonalAgentId, personalAgentTitle } from '../agent-session/personal-agent.ts'
+import { PERSONAL_AGENT_IDS } from '../agent-session/personal-agent.ts'
 import { getSettings } from '../settings/service.ts'
 
 const router = Router()
@@ -58,61 +58,27 @@ const reqOwner = (req: any): AccountKeys => {
   return { type: req.params.type, id: req.params.id } as AccountKeys
 }
 
-/**
- * The agents this caller may chat with on this account, the personal assistant first.
- *
- * This is the back-office chat's picker, and it exists because neither half of the list was
- * reachable: the personal assistant is synthetic and therefore not enumerable from any collection, and the
- * autonomous-agents list route is admin-gated while the people who may run an agent are exactly the
- * non-admin instructors. An agent is listed when `talkRefusal` (./service.ts) has nothing against it —
- * the rule a new thread passes — so the list cannot offer an agent the caller would then be refused.
- */
-router.get('/:type/:id/agents', async (req, res, next) => {
+// An organization admin of the owner continues a task run in a conversation of their own (the same gate as the
+// run routes: a department admin is refused). 201 when created, 200 when the person already had it.
+router.post('/:type/:id/from-run/:runId', async (req, res, next) => {
   try {
-    const session = reqSessionAuthenticated(req)
-    const owner = reqOwner(req)
-    const settings = await getSettings(owner)
-
-    const results: Array<{ id: string, title: string }> = []
-    // The picker is the back office's, so its assistant is the back-office one.
-    if (!talkRefusal(BACK_OFFICE_ASSISTANT_ID, undefined, owner, session, settings)) results.push({ id: BACK_OFFICE_ASSISTANT_ID, title: personalAgentTitle(BACK_OFFICE_ASSISTANT_ID)! })
-
-    // Configured agents are organizations only (their identity rests on an NHI), so on a personal
-    // account the list is just the personal assistant.
-    if (owner.type === 'organization') {
-      const configured = await mongo.autonomousAgents
-        .find(
-          { 'owner.type': owner.type, 'owner.id': owner.id },
-          { projection: { _id: 0, id: 1, title: 1, owner: 1, instructors: 1, enabled: 1 } }
-        )
-        .sort({ title: 1 })
-        .toArray()
-      for (const agent of configured) {
-        if (!talkRefusal(agent.id, agent, owner, session, settings)) results.push({ id: agent.id, title: agent.title })
-      }
-    }
-
-    res.json({ results, count: results.length })
+    const { owner, session } = reqAgentOwner(req, 'admin')
+    const { conversation, created } = await continueRun(owner, String(req.params.runId), session, reqOrigin(req, { optional: true }))
+    res.status(created ? 201 : 200).json(conversation)
   } catch (err) { next(err) }
 })
 
-/**
- * A person's conversations on this account, newest first, for the chat's history.
- *
- * `agentId` is optional. With it, this is one agent's threads and the agent is resolved and
- * authorized first, exactly as before. Without it, the chat asks for the whole history at once —
- * across the personal assistant and every autonomous agent the caller may use — because that is the
- * list its switcher shows and one request per agent would make the panel's latency depend on how many
- * agents an account has configured.
- *
- * With no agentId, each thread's agent is resolved instead: the account cannot be asked for the
- * blanket assertion (a configured agent is organization-only, the personal assistant is the normal case on a
- * personal account), and it must not be asked, because a conversation whose agent was deleted or
- * whose grant was revoked is no longer the caller's to see.
- */
 /** How many threads the chat's history lists, newest first. */
 const HISTORY_LIMIT = 50
 
+/**
+ * A person's conversations on this account, newest first.
+ *
+ * `agentId` is optional. With it, this is one agent's threads (an autonomous agent's page lists them),
+ * and the agent is resolved and authorized first, exactly as for a new thread. Without it, this is the
+ * chat's history: the personal assistants' threads only (a configured agent has its own page, with its
+ * own history), bounded, each kept only while the caller may still talk to its assistant.
+ */
 router.get('/:type/:id', async (req, res, next) => {
   try {
     const session = reqSessionAuthenticated(req)
@@ -144,7 +110,12 @@ router.get('/:type/:id', async (req, res, next) => {
     }
     if (agentId) filter.agentId = agentId
     // A backstop: a thread whose first prompt's socket closed mid-creation has no message, and is not history.
-    else filter.messageSeq = { $gt: 0 }
+    // Without an agent this is the chat's history, which is the personal assistants' threads: a configured
+    // agent has its own page, with its own history.
+    else {
+      filter.messageSeq = { $gt: 0 }
+      filter.agentId = { $in: [...PERSONAL_AGENT_IDS] }
+    }
 
     let results = await mongo.conversations
       .find(filter, {
@@ -160,17 +131,13 @@ router.get('/:type/:id', async (req, res, next) => {
 
     if (!agentId) {
       const settings = await getSettings(owner)
-      // One answer per agent, not one per thread: the account may have many threads of the same few
-      // agents, and resolving an agent reads its document.
+      // One answer per assistant, not one per thread.
       const usable = new Map<string, boolean>()
       const filtered: typeof results = []
       for (const conversation of results) {
         let ok = usable.get(conversation.agentId)
         if (ok === undefined) {
-          const agent = isPersonalAgentId(conversation.agentId) || owner.type !== 'organization'
-            ? undefined
-            : await getAutonomousAgent(owner, conversation.agentId)
-          ok = !talkRefusal(conversation.agentId, agent, owner, session, settings)
+          ok = !talkRefusal(conversation.agentId, undefined, owner, session, settings)
           usable.set(conversation.agentId, ok)
         }
         if (ok) filtered.push(conversation)

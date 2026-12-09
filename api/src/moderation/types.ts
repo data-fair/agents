@@ -1,4 +1,4 @@
-import type { EffectiveRole } from '../auth.ts'
+import type { QuotaRole } from '../usage/operations.ts'
 
 export type ModerationEventAction = 'allow' | 'block' | 'late-block' | 'fail-open-timeout' | 'fail-open-error' | 'fail-open-confirm' | 'strike-refusal'
 
@@ -8,7 +8,7 @@ export interface ModerationEvent {
   category?: string
   reason?: string
   latencyMs?: number
-  role: EffectiveRole
+  role: QuotaRole
   userId: string
   modelRole: string
   // present only on block / late-block: the review payload

@@ -21,7 +21,21 @@ export interface StoredMessageLike {
 export const taskTurnText = (run: { prompt?: string, taskTitle?: string }): string =>
   run.taskTitle !== undefined ? `Planned task "${run.taskTitle}":\n\n${run.prompt ?? ''}` : (run.prompt ?? '')
 
+/**
+ * The task's own words beside the text the model reads: the model's text is framed in English, which is not what
+ * a person reads in a run or in the conversation continuing it. A data part, so the model never sees it
+ * (convertToModelMessages drops data parts), and the UI shows the task's title and prompt in its own words.
+ */
+export const TASK_PROMPT_PART = 'data-task-prompt'
+
+const taskTurnParts = (run: { prompt?: string, taskTitle?: string }): MessagePart[] => [
+  textPart(taskTurnText(run)),
+  ...(run.taskTitle !== undefined
+    ? [{ type: TASK_PROMPT_PART, data: { title: run.taskTitle, prompt: run.prompt ?? '' } } as MessagePart]
+    : [])
+]
+
 export const runAsMessages = (run: { id: string, prompt?: string, taskTitle?: string, parts?: unknown[] }): StoredMessageLike[] => [
-  { seq: 1, role: 'user', parts: [textPart(taskTurnText(run))] },
+  { seq: 1, role: 'user', parts: taskTurnParts(run) },
   { seq: 2, role: 'assistant', parts: (run.parts ?? []) as MessagePart[], runId: run.id }
 ]

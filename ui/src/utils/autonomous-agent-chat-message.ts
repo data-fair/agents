@@ -14,6 +14,7 @@ import type { ChatMessage, ChatMessageBlock } from './chat-message.ts'
 // Named once in shared/, for both sides of the socket. This file used to declare it, and was the only
 // place that had it right — the server used an open bag and the wire used unknown[].
 import type { MessagePart } from '@agents/shared/message-parts'
+import type { ReviewChange } from '@agents/shared/review-change'
 import { splitHiddenContext } from '@agents/shared/hidden-context'
 import { PENDING_APPROVAL_SUPERSEDED, PENDING_APPROVAL_ACTED } from '@agents/shared/approval-cancel'
 
@@ -51,6 +52,14 @@ const reviewOf = (call: unknown): InvocationReview | undefined => {
   const review = (call as any).toolMetadata?.review
   if (!review || typeof review.reason !== 'string' || typeof review.outcome !== 'string' || typeof review.code !== 'string') return undefined
   return review
+}
+
+/** What the call would change (toolMetadata.change, api/src/approval-review/change.ts), when well formed. */
+const changeOf = (call: unknown): ReviewChange | undefined => {
+  const change = (call as any).toolMetadata?.change
+  if (!change || typeof change !== 'object' || typeof change.at !== 'string') return undefined
+  if (change.unavailable === true) return change
+  return Array.isArray(change.changes) && change.summary && change.target ? change : undefined
 }
 
 type InvocationDecision = NonNullable<NonNullable<ChatMessage['toolInvocations']>[number]['decision']>
@@ -104,6 +113,13 @@ export function autonomousAgentMessageToChat (message: StoredConversationMessage
     const { visible, hidden } = splitHiddenContext(chat.content)
     chat.content = visible
     if (hidden !== undefined) chat.hiddenContext = hidden
+    // A task run's prompt (api/src/tasks/run-messages.ts): the model read it framed in English, a person reads
+    // the task's own prompt under its title, which the transcript names in the reader's language.
+    const taskPrompt = parts.find(p => (p as any).type === 'data-task-prompt') as any
+    if (taskPrompt && typeof taskPrompt.data?.prompt === 'string') {
+      chat.content = taskPrompt.data.prompt
+      if (typeof taskPrompt.data.title === 'string') chat.taskTitle = taskPrompt.data.title
+    }
   }
 
   // One part per tool call, carrying its own state — so a call that FAILED is readable directly, where
@@ -114,6 +130,7 @@ export function autonomousAgentMessageToChat (message: StoredConversationMessage
   if (calls.length) {
     chat.toolInvocations = calls.map(call => {
       const review = reviewOf(call)
+      const change = changeOf(call)
       return {
         toolCallId: call.toolCallId,
         toolName: call.toolName,
@@ -151,6 +168,7 @@ export function autonomousAgentMessageToChat (message: StoredConversationMessage
         ...(typeof (call as any).toolMetadata?.description === 'string' ? { description: (call as any).toolMetadata.description } : {}),
         // The files a gated call would send (api/src/files/call-path.ts describeFileArguments), for its card.
         ...((call as any).toolMetadata?.files && typeof (call as any).toolMetadata.files === 'object' ? { files: (call as any).toolMetadata.files } : {}),
+        ...(change ? { change } : {}),
         // A script paused on a call that needs the person: that call, for its card (api/src/code-mode).
         ...(nestedOf(call) ? { nested: nestedOf(call) } : {}),
         // The decision recorded on the call (conversations/service.ts decideApproval). Without it an approved

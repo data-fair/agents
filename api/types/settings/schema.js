@@ -776,12 +776,12 @@ export default {
     modelMapping: {
       type: 'object',
       additionalProperties: false,
-      title: 'Model per role',
-      'x-i18n-title': { en: 'Model per role', fr: 'Modèle par rôle' },
-      description: 'Leave a role empty to use the default model shown in the field, which is the recommended choice in most cases.',
+      title: 'Model per use',
+      'x-i18n-title': { en: 'Model per use', fr: 'Modèle par usage' },
+      description: 'Leave a use empty for the default model shown in the field, which is the recommended choice in most cases.',
       'x-i18n-description': {
-        en: 'Leave a role empty to use the default model shown in the field, which is the recommended choice in most cases.',
-        fr: 'Laissez un rôle vide pour utiliser le modèle par défaut affiché dans le champ, ce qui est le choix recommandé dans la plupart des cas.'
+        en: 'Leave a use empty for the default model shown in the field, which is the recommended choice in most cases.',
+        fr: 'Laissez un usage vide pour utiliser le modèle par défaut affiché dans le champ, ce qui est le choix recommandé dans la plupart des cas.'
       },
       layout: { if: 'parent.data.providers?.length' },
       properties: Object.fromEntries(MODEL_ROLES.map(role => [role, {
@@ -887,7 +887,8 @@ export default {
           { key: 'user', cols: { sm: 6, md: 4 }, if: 'context.accountType === "organization"' },
           { key: 'external', cols: { sm: 6, md: 4 } },
           { key: 'anonymous', cols: { sm: 6, md: 4 } },
-          { key: 'untrusted', cols: { sm: 6, md: 4 } }
+          { key: 'untrusted', cols: { sm: 6, md: 4 } },
+          { key: 'autonomousAgent', cols: { sm: 6, md: 4 }, if: 'context.accountType === "organization"' }
         ]
       },
       required: ['admin', 'contrib', 'user', 'external', 'anonymous'],
@@ -897,7 +898,9 @@ export default {
         user: { unlimited: false, monthlyLimit: 0 },
         external: { unlimited: false, monthlyLimit: 0 },
         anonymous: { unlimited: false, monthlyLimit: 0 },
-        untrusted: { unlimited: false, monthlyLimit: 0 }
+        untrusted: { unlimited: false, monthlyLimit: 0 },
+        // Keep equal to defaultAutonomousAgentQuota (api/src/settings/operations.ts).
+        autonomousAgent: { unlimited: false, monthlyLimit: 2500 }
       },
       properties: {
         admin: {
@@ -940,6 +943,18 @@ export default {
             fr: "Plafond agrégé partagé par l'ensemble des usages anonymes et externes, afin que le trafic non fiable ne puisse pas consommer tout le budget du compte. 0 = pas de plafond de réserve."
           },
           default: { unlimited: false, monthlyLimit: 0 }
+        },
+        autonomousAgent: {
+          $ref: '#/definitions/RoleQuota',
+          title: 'Autonomous agent quotas',
+          'x-i18n-title': { en: 'Autonomous agent quotas', fr: 'Quotas agent autonome' },
+          description: "Each autonomous agent's own spend, its conversations and planned tasks together, whoever instructs it. 0 = autonomous agents cannot run.",
+          'x-i18n-description': {
+            en: "Each autonomous agent's own spend, its conversations and planned tasks together, whoever instructs it. 0 = autonomous agents cannot run.",
+            fr: "Ce que dépense chaque agent autonome, ses conversations et ses tâches planifiées ensemble, quelle que soit la personne qui lui donne des instructions. 0 = les agents autonomes ne peuvent pas s'exécuter."
+          },
+          // Keep equal to defaultAutonomousAgentQuota (api/src/settings/operations.ts).
+          default: { unlimited: false, monthlyLimit: 2500 }
         }
       }
     }

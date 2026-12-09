@@ -11,6 +11,7 @@ import memoize from 'memoizee'
 import config from '#config'
 import { fileArgumentsOf, withResourceLinks, resourceLinksOf, hideLinkUris } from '../files/operations.ts'
 import { checkedArgumentsOf } from '../approval-review/operations.ts'
+import { previewToolsOf, makePreview, PREVIEW_REVISION_META } from '../approval-review/change.ts'
 import { httpError } from '@data-fair/lib-express'
 import Debug from 'debug'
 import { callHeaders, listingKey, scopedListingIdentity, connectionKey, codeOutputSchemaFor, type SiteCredentials, type SiteCredential, type GlobalMcpServer, type McpServerRef } from './operations.ts'
@@ -22,6 +23,12 @@ import { boundGuide, visibleSkills, splitByActivation, activatedSkillNames, type
 import { MCP_CLIENT_CAPABILITIES, listServerSkills, readServerSkill } from './skills-client.ts'
 
 const debug = Debug('agents:mcp-client')
+
+/**
+ * What the model loop adds to a tool's execution options (api/src/conversations/model-loop.ts, code-tools.ts): the
+ * revision of the preview the call's approval was decided on, sent back to the server in the call's _meta.
+ */
+export interface PreviewRevisionOption { previewRevision?: string }
 
 /**
  * A connection to one catalog server, for one site. The credential headers are computed for EVERY request
@@ -65,6 +72,8 @@ export interface ListedMcpTool {
   annotations?: unknown
   /** The display name (MCP 2025-06-18), beside the older annotations.title. */
   title?: string
+  /** The tool's own metadata: `data-fair/preview` names the server's tool that previews its call (approval-review/change.ts). */
+  _meta?: unknown
 }
 
 /**
@@ -239,7 +248,10 @@ export const openAutonomousAgentTools = async (
   for (const entry of listed) {
     if (!entry) continue
     const { ref, server } = entry
+    // A tool named by another's preview marker is for the preview function, not for the model.
+    const { previewOf, hidden: previewTools } = previewToolsOf(entry.listing.tools)
     for (const t of entry.listing.tools) {
+      if (previewTools.has(t.name)) continue
       if (ref.toolFilter?.length && !ref.toolFilter.includes(t.name)) {
         filteredOut.push({ name: t.name, server: server.id })
         continue
@@ -257,7 +269,9 @@ export const openAutonomousAgentTools = async (
       }
       // The call's abort signal reaches the request, so Stop, the deadline or a script's end cancels it rather
       // than letting it complete unseen; what the server already did is not undone.
-      const callMcp = async (rawArgs: any, signal?: AbortSignal) => {
+      // `previewRevision`: the revision of the preview the call's approval was decided on (PreviewRevisionOption), sent
+      // in the request's _meta so the server refuses a storing call whose form session moved since.
+      const callMcp = async (rawArgs: any, signal?: AbortSignal, previewRevision?: string) => {
         // Every call acts on the turn's home site: what a site-bound server does there is the account's, whichever
         // of its sites it is called on (the platform server leaves the site-scoped catalog to the datasets server).
         const args = rawArgs ?? {}
@@ -268,7 +282,8 @@ export const openAutonomousAgentTools = async (
         // or with a drifting one would reject an otherwise usable call. The model's text form discards
         // structuredContent; a script gets it (codeExecute below), and an outputSchema validation of a value
         // only scripts read would add a failure mode, not a guarantee.
-        const callResult = await client.request({ method: 'tools/call', params: { name: t.name, arguments: args } }, CallToolResultSchema, signal ? { signal } : undefined)
+        const params = { name: t.name, arguments: args, ...(previewRevision ? { _meta: { [PREVIEW_REVISION_META]: previewRevision } } : {}) }
+        const callResult = await client.request({ method: 'tools/call', params }, CallToolResultSchema, signal ? { signal } : undefined)
         const formatted = formatMcpToolResult(callResult as any)
         // An MCP tool reports its OWN failure with `isError`, which is not a transport error and so
         // does not reject on its own. Rethrown as one, because that is the only thing the model loop
@@ -287,7 +302,7 @@ export const openAutonomousAgentTools = async (
         description: t.description ?? '',
         inputSchema: jsonSchema(schema as any),
         execute: async (rawArgs: any, options) => {
-          const { callResult, formatted, origin } = await callMcp(rawArgs, options?.abortSignal)
+          const { callResult, formatted, origin } = await callMcp(rawArgs, options?.abortSignal, (options as PreviewRevisionOption | undefined)?.previewRevision)
           return withResourceLinks(formatted, callResult as any, origin)
         }
       })
@@ -295,8 +310,8 @@ export const openAutonomousAgentTools = async (
       // its text otherwise. A result with links is the text, so the call path stores them (records, for code).
       // A media result reaches a script as its text and data, with a note that the images are for a direct call
       // (scriptViewOfMedia): a script cannot look at them, and their base64 would reach the model as JSON.
-      const codeExecute = async (rawArgs: any, options?: { abortSignal?: AbortSignal }) => {
-        const { callResult, formatted, origin } = await callMcp(rawArgs, options?.abortSignal)
+      const codeExecute = async (rawArgs: any, options?: { abortSignal?: AbortSignal } & PreviewRevisionOption) => {
+        const { callResult, formatted, origin } = await callMcp(rawArgs, options?.abortSignal, options?.previewRevision)
         const structured = (callResult as { structuredContent?: unknown }).structuredContent
         if (typeof formatted !== 'string') return scriptViewOfMedia(t.name, formatted, structured)
         const text = formatted
@@ -308,7 +323,15 @@ export const openAutonomousAgentTools = async (
       const annotations = typeof t.title === 'string' && t.title ? { title: t.title, ...(t.annotations as Record<string, unknown> | undefined) } : t.annotations as Record<string, unknown> | undefined
       // Arguments the server checks before running the call (openapi-mcp's checked labels): facts for the reviewer.
       const checkedArgs = checkedArgumentsOf(schema)
-      tools[t.name] = { tool: mcpTool, codeExecute, codeOutputSchema: codeOutputSchemaFor(t.outputSchema), server: server.id, ...(annotations ? { annotations } : {}), ...(fileArgs.length ? { fileArgs } : {}), ...(Object.keys(checkedArgs).length ? { checkedArgs } : {}) }
+      // What the call would change, asked of the server's preview tool (read-only, never offered to the model).
+      const previewTool = previewOf(t)
+      const preview = previewTool
+        ? makePreview(t.name, previewTool, async (name, args, signal) => {
+          const client = await clientFor(server, siteBound ? home : undefined)
+          return await client.request({ method: 'tools/call', params: { name, arguments: args } }, CallToolResultSchema, { signal }) as { isError?: boolean, structuredContent?: unknown }
+        })
+        : undefined
+      tools[t.name] = { tool: mcpTool, codeExecute, codeOutputSchema: codeOutputSchemaFor(t.outputSchema), server: server.id, ...(annotations ? { annotations } : {}), ...(fileArgs.length ? { fileArgs } : {}), ...(Object.keys(checkedArgs).length ? { checkedArgs } : {}), ...(preview ? { preview } : {}) }
     }
   }
 

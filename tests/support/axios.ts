@@ -48,9 +48,9 @@ export const getAnonymousActionToken = async (): Promise<string> => {
   return token
 }
 
-export const axiosAuth = (user: string, opts?: { adminMode?: boolean, org?: string }) => {
+export const axiosAuth = (user: string, opts?: { adminMode?: boolean, org?: string, dep?: string }) => {
   // globalCookies: the session is on the site (DEV_HOST), the API is called directly on localhost
-  return _axiosAuth({ email: user + '@test.com', password: 'passwd', adminMode: opts?.adminMode, org: opts?.org, axiosOpts, directoryUrl, globalCookies: true })
+  return _axiosAuth({ email: user + '@test.com', password: 'passwd', adminMode: opts?.adminMode, org: opts?.org, dep: opts?.dep, axiosOpts, directoryUrl, globalCookies: true })
 }
 
 export const superAdmin = axiosAuth('test_agents_superadmin', { adminMode: true })
@@ -61,7 +61,9 @@ export const defaultQuotas = {
   user: { unlimited: false, monthlyLimit: 0 },
   external: { unlimited: false, monthlyLimit: 0 },
   anonymous: { unlimited: false, monthlyLimit: 0 },
-  untrusted: { unlimited: false, monthlyLimit: 0 }
+  untrusted: { unlimited: false, monthlyLimit: 0 },
+  // unlimited, so the agents' own specs meet the ceilings they test (budget, credit cap), not this one
+  autonomousAgent: { unlimited: true, monthlyLimit: 0 }
 }
 
 /** Remove what the accounts of the test sub-space (tests/support/sd-fixtures.ts) own, nothing else. */

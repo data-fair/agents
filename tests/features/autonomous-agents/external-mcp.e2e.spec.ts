@@ -15,7 +15,7 @@ test.describe('External MCP servers in the agent form', () => {
   test('an admin lists an external MCP server, and it is saved as it is connected to', async ({ page, goToWithAuth }) => {
     const admin = await superAdmin
     const agent = (await admin.post('/api/autonomous-agents/organization/test_agents_org1', { title: 'Interop', persona: 'x', mcpServers: [], enabled: true })).data
-    await goToWithAuth(`/agents/organization/test_agents_org1/agents/${agent.id}`, 'test_agents_superadmin', { adminMode: true })
+    await goToWithAuth(`/agents/organization/test_agents_org1/agents/${agent.id}?view=configure`, 'test_agents_superadmin', { adminMode: true })
     await expect(page.getByRole('textbox', { name: 'Name' })).toHaveValue('Interop', { timeout: 20000 })
     await page.getByTestId('autonomous-agent-config-tab-tools').click()
     await expect(page.getByText('External MCP servers')).toBeVisible()

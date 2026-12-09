@@ -53,6 +53,15 @@ test.describe('Memory consolidation', () => {
     assert.match(review.runs[review.runs.length - 1].systemPrompt, /the sales dataset is ventes/)
   })
 
+  // A pass is billed to the agent's own line, like its turns: a line it cannot spend defers it.
+  test('a pass waits while the agent\'s own quota is spent', async () => {
+    const agent = await createAgent()
+    await say({ agentId: agent.id }, 'remember: the sales dataset is ventes')
+    await putMockSettings(admin, 'organization/test_agents_org1', { quotas: { admin: { unlimited: true, monthlyLimit: 0 }, contrib: { unlimited: false, monthlyLimit: 0 }, user: { unlimited: false, monthlyLimit: 0 }, external: { unlimited: false, monthlyLimit: 0 }, anonymous: { unlimited: false, monthlyLimit: 0 }, autonomousAgent: { unlimited: false, monthlyLimit: 0 } } })
+    assert.deepEqual(await consolidate(agent.id), { consolidated: false, reason: 'quota' })
+    assert.equal(await core(agent.id), undefined)
+  })
+
   test('what an instructor who is not an admin asked to remember is recorded as theirs', async () => {
     // Memory is shared by everyone the agent talks with; whose word a line is must survive the pass.
     const agent = (await admin.post('/api/autonomous-agents/organization/test_agents_org1', {

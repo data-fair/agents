@@ -11,16 +11,18 @@ collections. What still distinguishes an autonomous agent is WHO it acts as (its
 rather than the person's forwarded session), WHO it bills as (itself rather than the person), and that
 it is configured rather than built in.
 
-The UI converges too: there is ONE chat window. `GET /api/conversations/:type/:id/agents` lists what
-the caller may talk to — the back-office assistant when they may use it, plus the enabled configured agents they may
-instruct — and `GET /api/conversations/:type/:id` (its `agentId` optional) feeds the history.
-Front-office embeds stay mono-agent; the back office sets `agents` on the embeddable components and
-gets the picker and history (see [Embedding](./embedding.md#back-office-mode-agents)). The standalone
-thread page autonomous agents used to have is gone: it duplicated the chat on a second transport (HTTP
-+ pub/sub), and driving turns through the chat's socket is what gives them the
-lived activity/abort signal. Not the page's tools: a configured agent works through MCP only
-(see [MCP tools](./mcp-tools.md)). The pub/sub change notifications went with it: nothing subscribed to them
-any more, and the agent-session socket is now the service's only websocket endpoint.
+The UI does not merge them, it separates them. The chat window (`GET /api/conversations/:type/:id`, `agentId`
+optional) serves the **personal assistants** only: the history without an `agentId` lists their threads and
+no configured agent's, and there is no agent picker (`GET /api/conversations/:type/:id/agents` is gone). A
+configured agent is a place, with its own page, its own face (an avatar) and its own history: see
+[The agent page](#the-agent-page). The page embeds the same chat component on the same agent-session socket,
+because driving turns through the socket is what gives them the lived activity/abort signal, and the standalone
+thread page this service once had (a second transport, HTTP + pub/sub) was removed for duplicating it. A
+picker was dropped because it made agents entries of a menu inside a chat: with several agents, each with
+its own tasks, runs and configuration, people need somewhere to go, not something to switch. Not the page's
+tools: a configured agent works through MCP only (see [MCP tools](./mcp-tools.md)). The pub/sub change
+notifications went with the thread page: nothing subscribed to them any more, and the agent-session socket is
+the service's only websocket endpoint.
 
 ## What it is made of
 
@@ -225,7 +227,7 @@ sites does not move it.
   so the in-flight exchanges and the recent failures of all agents of all organizations share one budget.
   So, per process: a token is reused across turns rather than requested per turn (it lives no longer for
   it); concurrent asks for one token share one request, and at most 2 run at once, the rest queued (planned
-  tasks on the same schedule, the admin page's parallel reads); a refusal is not asked again for 5 minutes,
+  tasks on the same schedule, the agent page's parallel reads); a refusal is not asked again for 5 minutes,
   the failure answered here with its reason — on every site for an identity failure (`invalid_grant`, 401,
   403: the NHI deleted, its client id changed, the agent out of its organization), on that site alone for any
   other (`invalid_target`, 404), so one refused portal never takes the home site down; a 429 waits and retries (3 times) rather than
@@ -461,9 +463,59 @@ person wrote the reason in the chat before confirming.
   there when the gate decides, so it is stored before the call settles — `{ outcome, reason, code, failure?,
   exposed, at }`, `code` one of `cleared` (stage 1 saw no concern), `judged` (stage 2's verdict), `review-failed`
   (an error, a timeout, an unparseable answer or no reviewer model: unsure), `breaker-tripped` (not reviewed at
-  all, below) and `budget` (a script's call once the turn's credit budget is spent: not reviewed at all, denied). A
+  all, below), `budget` (a script's call once the turn's credit budget is spent: not reviewed at all, denied) and
+  `draft` (a form edit that stores nothing: not reviewed at all, allowed, below). A
   person's decision after a card is `toolMetadata.decision` beside it, so reviewer then person reads in series in
   the export and on the review page.
+- **What the call would change, stated by its server before it is decided.** A tool whose listing carries the
+  marker `_meta["data-fair/preview"] = { "tool": "preview_change" }` names a read-only tool of the same server
+  (`preview_change`, input `{ tool, arguments }`, never offered to the model) that computes the call's change from the
+  target's current state, with the code that would execute it, and changes nothing (`api/src/approval-review/change.ts`,
+  `SourcedTool.preview`). The gate calls it once per call id (memoised: a second consult or a replay does not ask the
+  server again), before any route: the reviewer's or the person's card of a tool asking by its own `needsApproval`.
+  Never for a person-approved call on replay, nor for a reviewed call refused unreviewed (a tripped breaker, a
+  script's call once the budget is spent). A person-only call (no review, its own `needsApproval`) still gets its
+  preview, even once the breaker tripped: a bounded read that cannot change the decision, for the person's card. A
+  person-only call inside a script does not pass through the gate (its wrapper asks the person directly), so it gets
+  none today. It waits at most `PREVIEW_TIMEOUT_MS` (5 s) and any failure — an error, a timeout, a
+  malformed answer — is `unavailable`: a failed preview neither blocks nor allows, the call is decided as without
+  one. The only status a preview changes is a draft edit's (below). For the platform's own server (`isBuiltInServerId`, `GateTool.ownServer`) the reviewer reads the change
+  in its own guarded block (names and values written by people: data), and the service states its size itself
+  (counts, flags, identifier-only JSON pointers). Another server's change never reaches the reviewer, which judges
+  that call on its arguments as before: that server can understate its own write. Its change goes to the person's
+  card only, labelled as that server's description, with the arguments left unfolded beside it. A form edit
+  reloading the session (`form_reloadForm`) runs unreviewed like a read: it stores nothing, but on a session shared
+  by two conversations of one identity it can discard the other conversation's unsaved edits. The personal
+  assistant has no reviewer, so its cards show no change and its calls carry no revision.
+  The change is stored as `toolMetadata.change` (`ReviewChange`, with its `at`) beside `toolMetadata.review`, on a
+  direct call's part, on a script call's trace entry and on the card of a paused script, the person-only calls
+  included; a later review of the conversation reads it back as the earlier call's change, counts only.
+- **A form edit that stores nothing runs without review.** A form edit without a save changes only the caller's
+  form session: a draft, like a read for approval purposes. When the tool's server is the platform's own
+  (`ownServer`), its preview is available and states `summary.persists === false` (strictly: absent or not a
+  boolean is reviewed; `parseChange` makes a non-boolean `persists` unavailable), the gate settles the call without
+  calling the reviewer, a record `{ outcome: 'allow', code: 'draft', reason: '' }`: approved, with no card on any
+  route (`reviewer+person` and a person-only tool's own `needsApproval` included), and a script's call does not pause.
+  On the reviewed route the breaker and the budget still refuse first; on the person-only route (no reviewer) the
+  breaker refuses nothing, so a draft edit there runs even once it tripped, as a read would. The breaker neither
+  counts a `draft` record nor ends a run of denials on it. The record and the change are stored as for any call
+  (`toolMetadata.review`, `toolMetadata.change`), and a later review reads the call as `draft-unreviewed` ("a draft
+  edit of a form session, not reviewed: nothing was stored") with its change's counts. Every call that stores is
+  reviewed as before, the save of a form session with the session's net change against the stored document, every
+  earlier draft edit included (`unsavedIncluded`). Another server's `persists: false` is its claim, and is
+  reviewed. The preview a call is decided on is memoised per call id, tool and arguments: a provider may pass the
+  model's own call ids through, and a reused id with another call is previewed again.
+- **A save stores what was reviewed.** The AI SDK settles the approval of every call of a step before it runs any,
+  and a script's `Promise.all` does the same: a draft edit of the same step could land between a save's preview and
+  the save. A form preview carries `revision`, an opaque token of the session state it was computed on
+  (`parseChange` keeps a string of at most 200 characters, drops any other; the reviewer never reads it). A call of
+  the platform's own server is executed with the revision of the change its approval was decided on, in the
+  request's `_meta["data-fair/preview-revision"]` (`PreviewRevisionOption`, `api/src/mcp-servers/client.ts`), direct
+  or from a script: this turn's preview, or, for a call a person approved, the change its card showed
+  (`storedPreviewRevisions`, read from the stored messages; a paused script's card names its call,
+  `nested.toolCallId`). The server refuses a storing call whose session moved since ("the form changed since this
+  call was reviewed; call it again", nothing applied), and the next call is previewed and reviewed afresh. Sent
+  whenever present: the server checks only storing calls. Not an argument: the model neither sees nor sets it.
 - **The circuit breaker.** 3 judged denials in a row, or 10 in a turn (`REVIEW_BREAKER`), stop the turn with stop
   reason `review-denied` ("I stopped because the reviewer denied several of my actions."). Where unsure denies (a
   task run, its scripts included) a judged unsure counts as a denial too: the model retrying variants there is refused
@@ -566,9 +618,105 @@ conversation's export. The admin review page (`ui/src/components/ConversationRev
 awaiting a decision read-only. While waiting, the activity
 label reads "Awaiting your approval", with a static icon rather than a spinner, since nothing is running.
 
-## The admin page
+## The agent page
 
-An agent is edited in ONE place: its page, `ui/src/pages/[type]/[id]/agents/[agentId]/index.vue`, with its configuration and an Activity block (conversations, task runs, scheduled tasks) (see [planned tasks](planned-tasks.md#the-admin-page)). The organization list (`ui/src/components/AutonomousAgentsSection.vue`) creates an agent, then opens its page, and links to it; it has no edit dialog.
+An agent has ONE page, `ui/src/pages/[type]/[id]/agents/[agentId]/index.vue`, for using and configuring it. In
+data-fair it is reached at `/data-fair/agents-activity/agents/<agentId>` (the catch-all frame of that page), so
+each view is deep-linkable. The organization list (`ui/src/components/AutonomousAgentsSection.vue`) creates an
+agent, then opens its page, and links to it; it has no edit dialog. Creation asks for a name, a role and the
+identity's scopes only; the agent starts with a minimal standard persona naming it and no instructions
+(`ui/src/utils/autonomous-agent-defaults.ts`): it is specialised afterwards, by its instructions and skills, not by
+a template chosen at creation.
+
+The bare page is a new conversation with the agent (`AgentChat` bound to this agent, with `start-new`: never the
+tab's own thread), as a new chat is elsewhere; earlier threads are in Conversations. A thread is opened by id
+(`useSessionChat`'s `conversationId`) and kept in the url. The other views replace the chat, chosen by the `view`
+query: `conversation` (with `conversation=<id>`), `conversations`, `history` (with `conversation=<id>`: one of
+them), `tasks`, `runs` (with `followUp=open`, `task=<taskId>`), `run` (with `run=<runId>`), `profile`,
+`configure` (`ui/src/utils/agent-page-view.ts`: `resolveView` falls back to the chat for a view the person may not
+have, and turns `profile` and `configure` into each other by who can configure). Notification links point straight
+to a view (`api/src/autonomous-agents/page-url.ts`). A right menu (`AgentPageMenu.vue`, `df-navigation-right`)
+lists them, the admin views under an Administration subheader, with the number of open follow-ups as the badge of
+Runs.
+
+There is no page header: the chat's header names the agent (with, for its admins only, a chip when it is disabled
+or has no identity), and each other view opens with its own `h1`. On this page the chat header has no history nor
+reset (the menu's Conversations and New conversation are those), and its info button, the technical details of
+the conversation, is for admins everywhere (not a gear: the menu's Configuration is one). The details open in the
+chat's place, under its header, as in every chat. The chat sits on the page's background (`onPageBackground`): it is
+the page, not a panel. The page posts the host's breadcrumbs per view
+(`ui/src/utils/agent-page-crumbs.ts`): `Agents › <agent> › <view> › <item>`, every level but the last a host route
+(`/agents-activity/agents/<id>?view=…`), `Agents` a link for admins only; there is no in-page back button.
+
+Before a conversation's first message, the chat says in full that the agent is shared (its admins read the exchanges,
+it may reuse what it is told), with a link to its memory where the host has no menu for it (the agent page has a
+Memory item); once it has messages, a one-line caption under the composer ("Visible to administrators") recalls it.
+
+Who sees what follows `canInstruct`, not the owner's admin role, so that an instructor who is no admin can use
+the agent:
+
+| | Views |
+| --- | --- |
+| whoever may instruct the agent | chat, their own conversations with it (`GET /api/conversations/:type/:id?agentId=`, always the caller's own), profile (read-only: persona, what it can reach by the catalog's names of its servers, its tasks in plain words; `AgentProfile.vue`) |
+| organization admins, in addition | planned tasks, runs, run, and the history: the organization's conversations with the agent through review and its consent rules (`AgentHistory.vue` over `ReviewList.vue`), each opened in the page with `ConversationReview.vue` |
+| who can configure (an organization admin, a superadmin in admin mode while the rollout gate is on) | configure, in place of the profile; the other views' writes (tasks) |
+| anyone else | the page's refusal: "You do not have access to this agent." (a 403, or a 400 when the page is opened on an account that cannot own an agent, which is where the host frames an outsider) |
+
+Configure is `AgentConfiguration.vue` (its description in [planned tasks](planned-tasks.md#the-views-of-the-agent-page)),
+which opens with a status block: the enabled switch (saved at once, on its own), the identity (Create the identity
+when there is none), and Delete. An admin the rollout gate holds back reads the profile with the gate's notice, and
+the tasks read-only. Cross-account instructors are not listed anywhere (the list is of the URL's account); they
+reach the agent through its page URL, which carries its owner.
+
+### Avatars
+
+An agent's face is its identity's: the non-human identity is a simple-directory user whose id is the agent's
+`nhi.clientId`, and simple-directory serves `/simple-directory/api/avatars/user/<clientId>/avatar.png`, generated
+initials with a robot badge until someone uploads one, so there is always an image. The identity is named
+as the agent, its title and nothing more (`autonomousAgentNhiName`, synced on rename by `identityPatch`): the
+`initials` library simple-directory uses takes a parenthesized part of a name as the initials, so a suffix such as
+" (autonomous agent)" drew "Aut" on every agent. An identity named otherwise is renamed when its configuration
+opens (`resyncName` in `AgentConfiguration.vue`). The UIs draw it with
+lib-vuetify's `owner-avatar` (`@data-fair/lib-vuetify/owner-avatar.vue`), the component simple-directory and the
+other services share for any owner, which builds that path from an owner. The API gives that owner as
+`avatarOwner: { type: 'user', id: <nhi.clientId>, name: <agent title> }` (`agentAvatarOwner` and `withAvatar` in
+`api/src/autonomous-agents/operations.ts`) on every read of an agent (its GET, the admin list, `/mine`, the
+follow-ups rows) and on the review rows and thread of a configured agent (`api/src/review/router.ts`). An agent
+not yet enrolled has no identity, so no `avatarOwner`, and no avatar is drawn, except where the layout needs a
+placeholder (the chat header, the org list): a robot icon there. It is used in the profile and the configuration, the
+chat header and beside the agent's answers, the org list, the review list and page, the run list and the
+compact embed.
+
+The upload is not an agents route: `AgentAvatarField.vue` posts the image (multipart, field `avatar`) from the
+browser to simple-directory's own avatar route for that identity, which already allows the organization's
+admins, then fetches the image again past the browser's cache and re-keys its preview (`owner-avatar` has no
+cache-buster). simple-directory's own upload component is not in the shared lib. The avatar is
+simple-directory's data, so this service stores nothing.
+
+### Continuing a run
+
+A task run belongs to nobody (it ran as the agent) while a conversation belongs to exactly one person, so a run
+cannot simply become a shared thread. Continuing it creates the continuing person's conversation, whose first
+turn IS the run, linked to it, as scheduled-run products do (see the prior art in
+[planned tasks](planned-tasks.md#why-it-is-shaped-this-way)).
+
+`POST /api/conversations/:type/:id/from-run/:runId` (`api/src/conversations/router.ts`, `continueRun` in
+`service.ts`) is open to an organization admin of the owner, as the run routes are. It creates a conversation
+with the run's agent, titled from the task, and appends the run's two messages (`runAsMessages`: the task's prompt,
+then what the agent produced) so the next turn replays them like any history; the person then types the
+follow-up. The conversation carries `fromRunId`, and the answer is `201`, or `200` with the person's existing
+conversation when they already continued that run: it is one conversation per run and person. The guard is the
+unique index `from-run-active-keys` on `{ fromRunId, userId, archivedAt }` (partial, on `fromRunId`): including
+`archivedAt` lets a person who deleted their continuation (an archive, not a removal) start another. `fromRunId`
+is written last, so a concurrent call loses on the index after seeding its own copy, purges it and answers the
+winner's, which is never seen half-seeded. Two admins continuing the same run get two threads. Any finished
+run can be continued, a handled or a `done` one too; a run still `running` is refused with `409` (its parts are
+partial). Continuing a `needs-attention` run also closes its follow-up
+([planned tasks](planned-tasks.md#follow-ups)), on the existing-conversation path too: marking is idempotent, and
+that closes a follow-up left open by a crash between seeding and marking. In the UI, Continue shows on any
+finished run, Mark as handled only on an open follow-up. A task run's first message carries, beside the text the
+model reads (framed in English, `taskTurnText`), a `data-task-prompt` part with the task's title and prompt: the
+model never sees a data part, and the UI shows the prompt under the title in the reader's language.
 
 ## Spend
 
@@ -581,9 +729,10 @@ classifier, the tripwire, the approval reviewer and the summarizer's compaction 
 like one.
 
 Who is billed is decided by `usageIdentityFor` (`api/src/conversations/operations.ts`). A configured
-autonomous agent is keyed on the **agent** (`autonomous-agent:<id>`, role `admin`, so no per-profile
-quota applies — the credit cap and per-run budget are its bounds): it is an org-owned service identity,
-and a planned task's run has no instructing user at all. The personal assistant bills as the **person** using
+autonomous agent is keyed on the **agent** (`autonomous-agent:<id>`), held to the quotas' autonomous agent
+line (`autonomousAgent`, by default 2,500 credits a month, `defaultAutonomousAgentQuota`) besides the credit
+cap and the per-run budget: it is an org-owned service identity, and a planned task's run has no instructing
+user at all. The personal assistant bills as the **person** using
 it, with their effective role, so per-profile and untrusted-pool quotas apply to them.
 
 ## Where it is going

@@ -13,9 +13,11 @@
  * WHAT CHANGED BEHAVIOURALLY, and these tests are the record of it: the browser loop had an
  * ACTIVATION model — retained state was sent only on turns where the model had no history to
  * integrate from (first turn, post-compaction, post-reset), with keyed events deduped against it so
- * the same fact did not arrive twice. The server sends state on EVERY turn and drains events. That is
- * simpler by a whole concept and costs a small block of tokens per turn; it is a deliberate trade and
- * the tests below assert the simple contract rather than the old one.
+ * the same fact did not arrive twice. The server then sent the whole state on EVERY turn, folded into
+ * the last message for that request only, which made each turn re-send the history after it past the
+ * provider's cached prefix. It now tells the state by stored INCREMENTS (host-increments.ts): the whole
+ * state once, then only the keys that changed, each turn's increment replayed in its place; events are
+ * drained. The tests below assert that contract.
  */
 import { test } from 'playwright/test'
 import assert from 'node:assert/strict'
@@ -108,14 +110,44 @@ test.describe('Host context reaching the model', () => {
     assert.doesNotMatch(answer, /- page: datasets\b/)
   })
 
-  test('state reaches EVERY turn, not only the first', async () => {
-    // The contract that replaced activation. Asserted explicitly because it is the behaviour change:
-    // under the browser loop the second turn would NOT have carried the state block.
+  /** What the model was sent, as the mock's `what did you see` seam reports it. */
+  const whatWasSeen = async (socket: AgentSessionClient) => JSON.parse(await ask(socket, 'what did you see')) as { hostBlocks: string[] }
+
+  test('an unchanged page tells nothing new, and the first turn is replayed as it was sent', async () => {
+    // The contract that replaced "state on every turn": a block folded in for one request and dropped from
+    // the next made every turn re-send the history after it, past the provider's cached prefix.
     const { socket } = await openSession()
     socket.send({ type: 'host-state', state: { page: 'the datasets list' } })
+    const first = await whatWasSeen(socket)
+    const second = await whatWasSeen(socket)
+    assert.equal(first.hostBlocks.length, 1)
+    assert.match(first.hostBlocks[0], /- page: the datasets list/)
+    assert.deepEqual(second.hostBlocks, first.hostBlocks, 'no new block, the first one unchanged')
+  })
 
-    assert.match(await ask(socket, 'where am i'), /- page: the datasets list/)
-    assert.match(await ask(socket, 'where am i'), /- page: the datasets list/, 'the second turn too')
+  test('a change is told as the changed key only, and a withdrawn key as no longer reported', async () => {
+    const { socket } = await openSession()
+    socket.send({ type: 'host-state', state: { page: 'datasets', org: 'Org 1', dialog: 'the create form' } })
+    await ask(socket, 'hello')
+    socket.send({ type: 'host-state', state: { page: 'one dataset', dialog: null } })
+    const seen = await whatWasSeen(socket)
+    assert.equal(seen.hostBlocks.length, 2)
+    const last = seen.hostBlocks[1]
+    assert.match(last, /- page: one dataset/)
+    assert.match(last, /- dialog: \(no longer reported\)/)
+    assert.doesNotMatch(last, /- org:/)
+  })
+
+  test('the turn\'s record starts with what the page told it', async () => {
+    const { socket } = await openSession()
+    socket.send({ type: 'host-state', state: { page: 'the datasets list' } })
+    await ask(socket, 'hello')
+    const conversationId = socket.conversationId()
+    const messages = (await user.get(`/api/test-env/conversations/${OWNER}/${conversationId}/messages`)).data.results as any[]
+    const reply = messages.find(message => message.role === 'assistant')
+    assert.equal(reply.parts[0].type, 'data-host-context')
+    assert.deepEqual(reply.parts[0].data.state, { page: 'the datasets list' })
+    assert.equal(reply.parts[0].data.intro, true)
   })
 
   test('what the person did reaches the model once, and is then drained', async () => {
@@ -130,12 +162,15 @@ test.describe('Host context reaching the model', () => {
 
     const second = await ask(socket, 'what happened')
     assert.doesNotMatch(second, /clicked save/)
+    // Replayed in the first turn's place, not told again.
+    const told = (await whatWasSeen(socket)).hostBlocks.filter(block => block.includes('clicked save'))
+    assert.equal(told.length, 1)
   })
 
   test('an event and the retained state arrive as separate blocks, not duplicated', async () => {
     // A keyed report is retained as state AND buffered as an event, so both blocks used to carry it and
     // the model read the same fact twice in one turn. The state block alone reports it now (unkeyed
-    // events still go in the events block): see withHostContext, and its unit test for the exact rule.
+    // events still go in the events block): see nextIncrement, and its unit test for the exact rule.
     const { socket } = await openSession()
     socket.send({ type: 'host-state', state: { page: 'datasets' } })
     socket.send({ type: 'host-events', events: [{ name: 'clicked save', at: Date.now() }] })
@@ -148,9 +183,9 @@ test.describe('Host context reaching the model', () => {
   })
 
   test('the run records what the page said and what the model could call', async () => {
-    // Neither is in the conversation: host blocks are folded in at call time and not stored, and the
-    // stored turn records the calls made, never the tools offered. So the run's telemetry is the only
-    // place a reader — the export, a simulation judge — can learn either.
+    // The stored turn records the calls made, never the tools offered, so the run's telemetry is the only
+    // place a reader — the export, a simulation judge — can learn them; and it records the page's
+    // increment as the text the model read, beside the part stored in the record.
     const { socket } = await openSession({ tools: [{ name: 'select_row', description: 'selects a row', inputSchema: { type: 'object' } }] })
     socket.send({ type: 'host-state', state: { page: 'the datasets list' } })
     await ask(socket, 'hello')

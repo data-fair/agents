@@ -10,7 +10,6 @@ import { tool, jsonSchema } from 'ai'
 import type { Tool } from 'ai'
 import type { AgentEvent } from '@data-fair/lib-vue-agents'
 import { isMediaToolResult } from '@agents/shared/tool-result'
-import { wrapHiddenContext } from '@agents/shared/hidden-context'
 import Debug from 'debug'
 
 const debug = Debug('df-agents:host-events')
@@ -134,8 +133,13 @@ export class HostEventStore {
   private state = new Map<string, AgentEvent>()
   private recent: AgentEvent[] = []
   private pending: AgentEvent[] = []
+  /** When the page last reported anything, a value or a withdrawal: what a wake waits to go quiet (waits.ts). */
+  lastChangeAt = 0
+  private keys = new Set<string>()
 
   push (event: AgentEvent): void {
+    this.lastChangeAt = Date.now()
+    if (event.key) this.keys.add(event.key)
     if (event.key) {
       this.state.set(event.key, event)
       // Map.set keeps an existing key's position, so the first entry is always the
@@ -168,6 +172,7 @@ export class HostEventStore {
   }
 
   withdraw (key: string): void {
+    this.lastChangeAt = Date.now()
     this.state.delete(key)
   }
 
@@ -176,6 +181,12 @@ export class HostEventStore {
   }
 
   hasPending (): boolean { return this.pending.length > 0 }
+
+  /**
+   * Every key the page has reported on this socket, withdrawn ones included: what tells a page value from a
+   * one-off event in a tool result's block (host-placement.ts foldToldWithResults).
+   */
+  knownKeys (): ReadonlySet<string> { return this.keys }
 
   takePending (): AgentEvent[] {
     const pending = this.pending
@@ -321,99 +332,11 @@ export function withServerFacts (store: FactStore | null, facts: AgentEvent[]): 
   }
 }
 
-/**
- * Fold what the page has reported into the last user message of a history, for one model call.
- *
- * Without it the store would be write-only: the socket fills it, `wait_for_user_action` drains its
- * events, and the retained STATE would never be told to the model — an assistant asked "what am I
- * looking at?" would have the answer in memory beside it and no way to read it.
- *
- * Three decisions:
- *
- *  - The LAST USER message, not the system prompt. The system prompt is the stable, cacheable prefix
- *    and page state changes every turn; and state presented as a standing instruction reads to the
- *    model as a rule rather than as an observation.
- *  - Inside the hidden-context wrapper, so the moderation gate classifies it as part of the user turn
- *    (it deliberately does not strip the wrapper) and trace reconstruction splits it back out.
- *  - Events are DRAINED. Being told twice is worse than being told late: a model shown the same click
- *    in two consecutive turns will often act on it twice.
- *
- * Returns the history unchanged when there is nothing to report, and when there is no user message to
- * attach to — a decoration with nowhere to go is dropped rather than given a turn of its own, which
- * would put a message in the history that nobody sent.
- */
-export function withHostContext<M extends { role: string, content: unknown }> (
-  history: M[],
-  // Null for a turn with no page attached (an HTTP-driven autonomous turn): it has no host state, but
-  // may still carry `trailing` blocks.
-  store: { snapshot: () => HostStateSnapshot, hasPending: () => boolean, takePending: () => AgentEvent[] } | null,
-  // Appended AFTER the host blocks, so they are the last thing the model reads before the person's
-  // words — which is the position a reminder needs (see interruptedWaitReminder).
-  trailing: string[] = [],
-  // Told what was folded in, for the run's telemetry: the blocks are not stored with the message, so
-  // this is the only record of what the page said to the model.
-  measure?: { text: string }
-): M[] {
-  const snapshot = store?.snapshot()
-  // Drained whole, but only the UNKEYED events are reported: a keyed event is a state change, and the
-  // state block above already says what that state is now; sending both would tell the model the same
-  // fact twice in one turn. (Mid-turn,
-  // events appended to a tool result keep their keyed entries: there is no state block there.)
-  const events = store?.hasPending() ? store.takePending().filter(event => !event.key) : []
-  const blocks = [
-    // `state` only, and keyed on `state.length` rather than on `hasHostState` — which is also true for
-    // a store holding nothing but recent actions, and would then emit a state block with no state in
-    // it. Recent actions are left out because this runs EVERY turn: the model is continuously
-    // grounded, so re-listing past actions beside the events block that just reported them tells it
-    // the same thing twice, and a model told an action twice often does it twice.
-    snapshot?.state.length ? formatHostState(snapshot, { includeRecent: false }) : null,
-    events.length ? formatHostEvents(events) : null,
-    ...trailing
-  ].filter((block): block is string => !!block)
-  if (!blocks.length) return history
-
-  const at = history.map(message => message.role).lastIndexOf('user')
-  if (at === -1) return history
-  const target = history[at]
-  const hidden = blocks.join('\n\n')
-  if (measure) measure.text = hidden
-  const next = [...history]
-
-  // BOTH content shapes, and the array one is the one that matters.
-  //
-  // This originally handled only `content: string` and returned the history untouched otherwise,
-  // reasoning that a multi-part message (an image, a file) needed a part inserted rather than a
-  // string concatenated. That reasoning was right and the consequence was that the feature NEVER
-  // RAN: `convertToModelMessages` gives every user message an array of parts, so the guard rejected
-  // the normal case and the model was never told what was on the page. The unit tests passed because
-  // their fixtures used string content, which the real pipeline does not produce.
-  if (typeof target.content === 'string') {
-    next[at] = { ...target, content: wrapHiddenContext(hidden, target.content) }
-    return next
-  }
-  if (!Array.isArray(target.content)) return history
-
-  const parts = target.content as Array<{ type?: string, text?: string }>
-  const firstText = parts.findIndex(part => part?.type === 'text' && typeof part.text === 'string')
-  if (firstText === -1) {
-    // Nothing to wrap around — an attachment-only turn. The context is prepended as its own part so
-    // the model still gets it, without inventing a visible half for the wrapper to sit above.
-    next[at] = { ...target, content: [{ type: 'text', text: hidden }, ...parts] }
-    return next
-  }
-  // Wrapped around the FIRST text part, so the blocks sit ahead of the person's words exactly as
-  // they do in the string case, and `splitHiddenContext` can still recover the visible half.
-  const decorated = [...parts]
-  decorated[firstText] = {
-    ...parts[firstText],
-    text: wrapHiddenContext(hidden, parts[firstText].text ?? '')
-  }
-  next[at] = { ...target, content: decorated }
-  return next
-}
+/** What the first state block of a conversation says of itself; later increments say less (host-increments.ts). */
+export const HOST_STATE_INTRO = 'Current state of the application, as reported by the application (not written by the user). These arrive automatically, and cover what the application chose to publish — dialogs and overlays usually are not in it. Work from what is here; where it does not say, tell the user plainly you cannot see that part of their screen:'
 
 export function formatHostState (snapshot: HostStateSnapshot, opts?: { includeRecent?: boolean }): string {
-  const lines = [HOST_STATE_OPEN, 'Current state of the application, as reported by the application (not written by the user). These arrive automatically, and cover what the application chose to publish — dialogs and overlays usually are not in it. Work from what is here; where it does not say, tell the user plainly you cannot see that part of their screen:']
+  const lines = [HOST_STATE_OPEN, HOST_STATE_INTRO]
   for (const e of snapshot.state) lines.push(`- ${e.key}: ${e.detail ?? ''}`)
   // `recent` re-tells what happened, which is what an ACTIVATION turn needs: the model has no history
   // to integrate from (first turn, after a reset, after compaction) so it has to be re-grounded. A

@@ -175,10 +175,12 @@ export const startAgentSessions = (server: Server) => {
         }
       },
       // The person acted on the page: if the bound conversation is waiting on them, this answers it.
-      onHostEvents: async () => {
+      // Not awaited: the wake waits for the page to settle, and the frames it waits for come through this
+      // same in-order chain. The wait's atomic claim settles a race with a prompt or a Stop sent meanwhile.
+      onHostEvents: () => {
         const conversationId = boundConversationId
         if (!conversationId) return
-        await wakeIfAnswered(conversationId, agentSession)
+        wakeIfAnswered(conversationId, agentSession)
           .catch(err => { log.error('could not wake a conversation on its pending wait', { code: 'conversation-wake', err }) })
       },
       onPrompt: async (content, hiddenContext) => {

@@ -218,12 +218,13 @@ test.describe('the trace of a script', () => {
     assert.match(description, /\{ text, files/)
   })
 
-  test('a tool\'s own description is not repeated in the script\'s signatures: the model reads it in the tool\'s definition', async () => {
+  test('a tool the script calls as the model does is not restated: the model reads it in the tool\'s definition', async () => {
     const lookup = tool({ description: 'Look up one road closure by its id.', title: 'Lookup', inputSchema: jsonSchema({ type: 'object', properties: { id: { type: 'string' } } }), execute: async () => '' })
     const fixed: any = { lookup: { tool: lookup, server: 'dev' }, ls: { tool: plain(async () => []), server: 'files', ...FILE_CODE_SIGNATURES.ls } }
     const description = String(createScriptTool(codeFacingTools({ names: Object.keys(fixed), fixed, page: { page_tool: lookup }, callPath: {}, trace: trace() })).description)
-    assert.match(description, /lookup: \(input: \{[^}]*id\?: string/)
+    assert.doesNotMatch(description, /lookup:|page_tool:/)
     assert.doesNotMatch(description, /Look up one road closure|Lookup/)
+    assert.match(description, /ls: \(input: \{/, 'a script-specific signature stays')
     assert.match(description, /\/\*\* List your files/, 'a script-specific description stays')
   })
 
@@ -233,9 +234,11 @@ test.describe('the trace of a script', () => {
     const fixed: any = { export_closures: { tool: plain(async () => ''), server: 'dev', codeOutputSchema: codeOutputSchemaFor(undefined) } }
     // a turn with files (a configured agent's): the description says how a script reads them
     const description = String(createScriptTool(codeFacingTools({ names: ['export_closures'], fixed, page: {}, callPath: {}, trace: trace() }), { offer: { files: true } }).description)
-    assert.match(description, /export_closures: \(input: \{[^}]*\}\) => Promise<ToolResult>;/)
-    // Named once, declared in the tools' own block, not written out in every signature.
-    const alias = description.slice(description.indexOf('type ToolResult = '), description.indexOf('declare const tools'))
+    assert.doesNotMatch(description, /export_closures:/)
+    assert.match(description, /A tool returns a ToolResult \(an MCP tool with a structured result, its object\)/)
+    // Declared once, in a TypeScript block of its own.
+    const start = description.indexOf('type ToolResult = ')
+    const alias = description.slice(start, description.indexOf('```', start))
     assert.match(alias, /^type ToolResult = string \|/)
     assert.match(alias, /text: string/)
     assert.match(alias, /files: \{[^}]*file_path: string[^}]*sha256: string[^}]*\}\[\]/)
@@ -246,7 +249,7 @@ test.describe('the trace of a script', () => {
   test('the shared return type is declared once however many tools return it', async () => {
     const fixed: any = Object.fromEntries(['a', 'b', 'c'].map(name => [name, { tool: plain(async () => ''), server: 'dev', codeOutputSchema: codeOutputSchemaFor(undefined) }]))
     const description = String(createScriptTool(codeFacingTools({ names: Object.keys(fixed), fixed, page: {}, callPath: {}, trace: trace() })).description)
-    assert.equal(description.match(/Promise<ToolResult>/g)?.length, 3)
+    assert.equal(description.match(/Promise<ToolResult>/g), null)
     assert.equal(description.match(/Record<string, unknown>/g)?.length, 1)
     assert.equal(description.match(/type ToolResult =/g)?.length, 1)
   })
@@ -284,6 +287,57 @@ test.describe('the trace of a script', () => {
     const ungated = createScriptTool(codeFacingTools({ names: ['write'], fixed, page: {}, callPath: {}, trace: trace() }))
     assert.match(String(await ungated.execute!({ js: 'try { await tools.write({ v: "x" }) } catch (e) { return e.message }' }, { toolCallId: 'cm2', messages: [], context: {} })), /needs a review/)
     assert.deepEqual(ran, ['read', 'write:yes'])
+  })
+
+  test('a nested draft edit runs through the wrapper without a pause, its trace keeping the draft record and the change', async () => {
+    const change = {
+      target: { title: 'Page', draft: true },
+      summary: { fields: { changed: 1, added: 0, removed: 0 }, lines: { added: 0, removed: 0, unchanged: 0 }, noChange: false, persists: false },
+      changes: [{ path: '/title', kind: 'value' as const, before: 'a', after: 'b' }],
+      cut: false,
+      at: '2026-12-07T00:00:00.000Z'
+    }
+    const review = { route: 'reviewer+person' as const, cls: 'write' as const, kind: 'action' as const }
+    const ran: string[] = []
+    const fixed = { edit: { tool: plain(async () => { ran.push('edit'); return 'ok' }), server: 'data-fair', review } }
+    const reviewer: string[] = []
+    const gate = createReviewGate({
+      tools: () => ({ edit: { server: 'data-fair', review, ownServer: true, preview: async () => change } }),
+      history: [],
+      surface: 'chat',
+      review: async () => { reviewer.push('called'); return { outcome: 'deny', reason: 'r', code: 'judged', exposed: false, at: '' } },
+      exposure: () => ({ exposed: false, tools: [] })
+    })
+    const pauses = createScriptPauses(async () => true)
+    const t = trace()
+    const tools = codeFacingTools({
+      names: ['edit'],
+      fixed,
+      page: {},
+      callPath: {},
+      trace: t,
+      pauses,
+      review: { reviewNested: (...args) => gate.reviewNested(...args), noteNested: name => gate.noteNested(name), changeOf: id => gate.changeOf(id) }
+    })
+    const out = await createScriptTool(tools, { pauses }).execute!({ js: 'return await tools.edit({})' }, { toolCallId: 'cmD', messages: [], context: {} })
+    t.finish('cmD')
+    assert.equal(out, 'ok')
+    assert.deepEqual(ran, ['edit'])
+    assert.equal(pauses.paused.size, 0, 'no pause for a person')
+    assert.deepEqual(reviewer, [], 'the reviewer is not called')
+    const nested = traces[traces.length - 1].parts.filter((p: any) => p.type === 'dynamic-tool')
+    assert.equal(nested[0].toolMetadata.review.code, 'draft')
+    assert.deepEqual(nested[0].toolMetadata.change, change)
+  })
+
+  test('a nested call is executed with the preview revision its approval was decided on, and without one otherwise', async () => {
+    const seen: unknown[] = []
+    const execute = async (_input: any, options: any) => { seen.push(options?.previewRevision); return 'ok' }
+    const fixed = { edit: { tool: tool({ description: 'd', inputSchema: jsonSchema({ type: 'object', properties: {} }), execute }), server: 'data-fair' } }
+    const revisions: Record<string, string> = { 'cmR:tool-1': 'rev-1' }
+    const tools = codeFacingTools({ names: ['edit'], fixed, page: {}, callPath: {}, trace: trace(), previewRevisionOf: (name, id) => name === 'edit' ? revisions[id] : undefined })
+    await createScriptTool(tools).execute!({ js: 'await tools.edit({}); await tools.edit({}); return "done"' }, { toolCallId: 'cmR', messages: [], context: {} })
+    assert.deepEqual(seen, ['rev-1', undefined])
   })
 
   test('a nested call whose review failed fails with the unavailable text, not a denial', async () => {

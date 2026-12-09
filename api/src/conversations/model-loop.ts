@@ -10,7 +10,8 @@ import { streamText, isStepCount, convertToModelMessages, NoSuchToolError, type 
 // 'ai' does not re-export JSONObject; @ai-sdk/provider is where the library declares it.
 import type { JSONObject } from '@ai-sdk/provider'
 import { STEP_LIMIT, repeatedCallGuard, loopGuardPrepareStep, repeatedCallNudge, STREAM_IDLE_TIMEOUT_MS, createIdleWatchdog } from './loop-guards.ts'
-import { toolDefinitionOf, saveToolDefinitions } from './tool-definitions.ts'
+import { toolDefinitionOf, saveToolDefinitions, type ToolDefinition } from './tool-definitions.ts'
+import { prefixHash } from './compaction-policy.ts'
 import type { AutonomousAgent, ConversationRun } from '#types'
 import { withCallPath, describeFileArguments, type CallPathContext } from '../files/call-path.ts'
 import { buildSystemPrompt, turnOffersApprovals, modelTools, type ToolSet, usageIdentityFor, partsText, withAppendedText, type RunStopReason, type MessagePart } from './operations.ts'
@@ -39,16 +40,18 @@ import { createPartsRecorder, resultSettlement, errorSettlement, type CallSettle
 import { tokenCountsOf, quotaStopText } from '../usage/operations.ts'
 import type { MemoryDocument } from '../memory/operations.ts'
 import { mayBePageTool, REPORT_OUTCOME_TOOL_NAME } from './service-tool-names.ts'
-import { createStepContext } from './step-context.ts'
+import { createStepContext, pageToolsKey } from './step-context.ts'
 import { deferrableNames, definitionsTokens, shouldDefer, catalogEntries, createLoadTools, loadedToolNames, loadedInSteps, isHeldBack, toolOrderFor, notLoadedMessage, LOAD_TOOLS_TOOL_NAME } from './tool-loading.ts'
 import { liveRuns } from './live-runs.ts'
 import type { ServerGuide } from '../mcp-servers/guides.ts'
+import { isBuiltInServerId } from '../mcp-servers/operations.ts'
 import log from '@data-fair/lib-node/log.js'
 import { createTurnTripwire } from '../tripwire/service.ts'
 import { describeSource, withheldErrorText, webhookCallId, tripExplanationInstruction, LATE_TRIP_NOTICE, NOT_RUN_AFTER_TRIP, type TripRecord } from '../tripwire/operations.ts'
 import { webhookPayloadsOf } from '../tasks/operations.ts'
 import { createTurnReviewer } from '../approval-review/service.ts'
 import { createReviewGate, type GateTool } from '../approval-review/gate.ts'
+import { previewRevisionOf } from '../approval-review/change.ts'
 import { earlierCallsOf, exposureOf, reviewerDenialText, type ReviewContext } from '../approval-review/operations.ts'
 
 const debug = Debug('df-agents:autonomous-agent-executor')
@@ -160,7 +163,10 @@ export const runModelLoop = async (ctx: ModelLoopContext): Promise<TurnResult> =
   // numbered from 1; a reminder pass numbers on from its first pass's steps.
   const stepOffset = continuation?.steps ?? 0
   const removed: NonNullable<NonNullable<ConversationRun['context']>['removed']> =
-    (historyContext?.cleared ?? []).map(toolCallId => ({ toolCallId, step: stepOffset + 1, reason: 'cleared' as const }))
+    [
+      ...(historyContext?.cleared ?? []).map(toolCallId => ({ toolCallId, step: stepOffset + 1, reason: 'cleared' as const })),
+      ...(loaded.prefixCleared ?? []).map(toolCallId => ({ toolCallId, step: stepOffset + 1, reason: 'prefix-changed' as const }))
+    ]
   const stepRecords: NonNullable<NonNullable<ConversationRun['context']>['steps']> = []
   let lastInstructions = systemPrompt
   const noteStep = (step: number, instructions: string, injected: string | null) => {
@@ -346,13 +352,34 @@ export const runModelLoop = async (ctx: ModelLoopContext): Promise<TurnResult> =
   // A LATE VERDICT stops the turn too (stopWhen, prepareStep below), but the model may already have asked for
   // calls in the step under way: none of them runs. report_outcome stays, for a task run's explanation step.
   let lateTripped: TripRecord | undefined
+  /**
+   * A SAVE STORES WHAT WAS REVIEWED: the revision of the preview a call's approval was decided on (this turn's, else
+   * the change on the card a person approved), for a call of the platform's own server. Its execution sends it back
+   * (PreviewRevisionOption, api/src/mcp-servers/client.ts) and the server refuses a storing call whose form session
+   * moved since — the SDK settles every approval of a step before running any, so a draft edit of the same step
+   * could otherwise land between a save's preview and the save. Sent whenever present: the server checks only storing calls.
+   */
+  const storedRevisions = loaded.previewRevisions ?? {}
+  const revisionFor = (name: string, toolCallId: string): string | undefined => {
+    const sourced = pageNames.has(name) ? undefined : tools[name]
+    if (!sourced?.server || !isBuiltInServerId(sourced.server)) return undefined
+    return previewRevisionOf(gate ? gate.changeOf(toolCallId) : undefined) ?? storedRevisions[toolCallId]
+  }
   const afterTripGate = (name: string, tool: Tool): Tool => !tool.execute || name === REPORT_OUTCOME_TOOL_NAME
     ? tool
-    : { ...tool, execute: async (args: any, opts: any) => { if (lateTripped) throw new Error(NOT_RUN_AFTER_TRIP); return await tool.execute!(args, opts) } }
+    : {
+        ...tool,
+        execute: async (args: any, opts: any) => {
+          if (lateTripped) throw new Error(NOT_RUN_AFTER_TRIP)
+          const previewRevision = opts?.toolCallId ? revisionFor(name, opts.toolCallId) : undefined
+          return await tool.execute!(args, previewRevision ? { ...opts, previewRevision } : opts)
+        }
+      }
   const assembleTools = async () => {
     // The service's own tools are never page tools, even when a page registers one by that name
     // (./service-tool-names.ts): the page's would answer under the service's name.
-    const pageTools = pageSession ? Object.fromEntries(Object.entries(browserToolSet(pageSession, undefined, screen)).filter(([name]) => mayBePageTool(name))) : {}
+    // Not screened by the tripwire: the page is one of ours (isScreened, api/src/tripwire/operations.ts).
+    const pageTools = pageSession ? Object.fromEntries(Object.entries(browserToolSet(pageSession)).filter(([name]) => mayBePageTool(name))) : {}
     pageNames = new Set(Object.keys(pageTools))
     const mainTools: Record<string, Tool> = { ...fixedTools, ...pageTools }
     if (deferring) mainTools[LOAD_TOOLS_TOOL_NAME] = createLoadTools(deferrable)
@@ -371,8 +398,9 @@ export const runModelLoop = async (ctx: ModelLoopContext): Promise<TurnResult> =
         trace: codeTrace,
         turnCalls: scriptCalls,
         // The gate is built below, once the map exists; a script runs only after both.
-        ...(reviewer ? { review: { reviewNested: (...args) => gate!.reviewNested(...args), noteNested: name => gate!.noteNested(name) } } : {}),
-        ...(scriptPauses ? { pauses: scriptPauses } : {})
+        ...(reviewer ? { review: { reviewNested: (...args) => gate!.reviewNested(...args), noteNested: name => gate!.noteNested(name), changeOf: id => gate!.changeOf(id) } } : {}),
+        ...(scriptPauses ? { pauses: scriptPauses } : {}),
+        previewRevisionOf: revisionFor
       }), {
         reviewed: !!reviewer,
         ...(scriptPauses ? { pauses: scriptPauses } : {}),
@@ -413,7 +441,10 @@ export const runModelLoop = async (ctx: ModelLoopContext): Promise<TurnResult> =
       ...(typeof title === 'string' && title ? { title } : {}),
       ...(sourced?.checkedArgs ? { checked: sourced.checkedArgs } : {}),
       ...(sourced?.annotations ? { annotations: sourced.annotations } : {}),
-      ...(sourced?.review ? { review: sourced.review } : {})
+      ...(sourced?.review ? { review: sourced.review } : {}),
+      // What the call would change, from its server's preview tool, cut short when the turn is aborted.
+      ...(sourced?.preview ? { preview: (input: unknown) => sourced.preview!(input, abortSignal) } : {}),
+      ...(sourced?.server && isBuiltInServerId(sourced.server) ? { ownServer: true } : {})
     }
   }
   const gate = reviewer && createReviewGate({
@@ -444,11 +475,14 @@ export const runModelLoop = async (ctx: ModelLoopContext): Promise<TurnResult> =
     const description = toolDescription(liveTools[nestedName])
     const files = await describeFileArguments(sourced?.fileArgs, interrupt.input, callPath.files)
     const review = gate?.recordOf(interrupt.toolCallId)
+    const change = gate?.changeOf(interrupt.toolCallId)
     return {
-      nested: { toolName: nestedName, input: interrupt.input, ...(typeof title === 'string' ? { title } : {}), ...(sourced?.server ? { serverId: sourced.server } : {}) },
+      // Its call id: the resumed call finds the revision of the change this card showed (storedPreviewRevisions).
+      nested: { toolName: nestedName, toolCallId: interrupt.toolCallId, input: interrupt.input, ...(typeof title === 'string' ? { title } : {}), ...(sourced?.server ? { serverId: sourced.server } : {}) },
       ...(description ? { description } : {}),
       ...(files ? { files } : {}),
-      ...(review ? { review } : {})
+      ...(review ? { review } : {}),
+      ...(change ? { change } : {})
     }
   }
 
@@ -491,11 +525,23 @@ export const runModelLoop = async (ctx: ModelLoopContext): Promise<TurnResult> =
   const idleWatchdog = createIdleWatchdog(STREAM_IDLE_TIMEOUT_MS, () => {
     idleAbort.abort(new Error(`the model stream went silent for ${STREAM_IDLE_TIMEOUT_MS / 1000}s`))
   })
+  // Each tool's definition as sent, rendered once per tool object, for the request's prefix hash (prepareStep).
+  const definitions = new Map<string, { tool: Tool, definition: Promise<ToolDefinition> }>()
+  const definitionOf = (name: string, tool: Tool): Promise<ToolDefinition> => {
+    const known = definitions.get(name)
+    if (known?.tool === tool) return known.definition
+    const definition = toolDefinitionOf(name, tool)
+    definitions.set(name, { tool, definition })
+    return definition
+  }
+  let stepsPrepared = false
   // Context between steps (./step-context.ts): composed AFTER the loop guards' rebuild, which owns `messages`.
   const stepContext = createStepContext(budget, {
     imageInput: entry.imageInput,
+    ...(loaded.toolContext ? { initial: loaded.toolContext } : {}),
     onRemoved: (toolCallId, reason, step) => {
-      if (!removed.some(known => known.toolCallId === toolCallId && known.reason === reason)) removed.push({ toolCallId, step, reason })
+      // A result the turn's history already recorded as removed is not recorded again as merely carried ('cleared').
+      if (!removed.some(known => known.toolCallId === toolCallId && (known.reason === reason || (reason === 'cleared' && known.reason !== 'image-earlier' && known.reason !== 'image-unsupported')))) removed.push({ toolCallId, step, reason })
     }
   })
   // The step a trip leaves the model to explain it (stopWhen, prepareStep), and whether it did: when it did, its
@@ -563,8 +609,11 @@ export const runModelLoop = async (ctx: ModelLoopContext): Promise<TurnResult> =
         await assembleTools()
         debug('tool set refreshed mid-turn: %d tool(s)', Object.keys(liveTools).length)
       }
-      // The active tools, in the order they are sent: a load appends to the list (toolOrderFor), it does not insert.
-      const active = deferring ? toolOrderFor(Object.keys(liveTools), deferrable, loadedTools, pageNames) : undefined
+      // The active tools, in the order they are sent: a load appends to the list (toolOrderFor), it does not insert, and
+      // the page's tools come last. Sent on every turn: without a toolOrder the SDK sorts the tools alphabetically, and
+      // a page tool then lands among the others, rewriting the list from there.
+      const order = toolOrderFor(Object.keys(liveTools), deferrable, loadedTools, pageNames)
+      const active = deferring ? order : undefined
       for (const [name, offered] of Object.entries(liveTools)) {
         if (!isActive(name)) continue
         if (!offeredTools.has(name)) offeredTools.set(name, sourceOf(name))
@@ -576,9 +625,13 @@ export const runModelLoop = async (ctx: ModelLoopContext): Promise<TurnResult> =
         stepInstructions = promptFor()
         debug('page skills changed mid-turn: prompt rebuilt')
       }
+      // What this request sends before the messages: when it differs from the previous request's (this turn's, or the
+      // last one of the previous turn), the old tool results are cleared (step-context.ts).
+      const prefix = prefixHash(await Promise.all(order.map(name => definitionOf(name, liveTools[name] as Tool))), stepInstructions ?? systemPrompt)
+      stepsPrepared = true
       const guarded = loopGuardPrepareStep(options)
       noteStep(step, stepInstructions ?? systemPrompt, repeatedCallNudge(options.steps))
-      return { ...guarded, messages: stepContext(guarded.messages, step), ...(stepInstructions ? { instructions: stepInstructions } : {}), ...(active ? { activeTools: active, toolOrder: active } : {}) }
+      return { ...guarded, messages: stepContext(guarded.messages, step, prefix), ...(stepInstructions ? { instructions: stepInstructions } : {}), ...(active ? { activeTools: active } : {}), toolOrder: order }
     },
     // A call to a listed tool not loaded yet: it is not in the step's tools, so the SDK fails it as unknown; the
     // model reads how to load it instead of the list of every tool it has.
@@ -630,6 +683,9 @@ export const runModelLoop = async (ctx: ModelLoopContext): Promise<TurnResult> =
   const { parts, appendText } = recorder
   // A second pass's record continues the first's: what the model said, then what it was told.
   if (continuation) parts.push(...continuation.parts, { type: 'data-outcome-reminder', data: { text: continuation.note } } as MessagePart)
+  // What the page told this turn heads its record, the place every later turn reads it from
+  // (host-placement.ts). A second pass is a task run's, which has no page.
+  if (loaded.hostPart) parts.unshift(loaded.hostPart)
   const live = liveRuns.get(run.id)
   if (live) live.parts = () => parts
 
@@ -815,8 +871,10 @@ export const runModelLoop = async (ctx: ModelLoopContext): Promise<TurnResult> =
         automaticApprovals.set(part.toolCall.toolCallId, { id: part.approvalId, ...(part.signature ? { signature: part.signature } : {}) })
         const call = parts.find(p => p.type === 'dynamic-tool' && p.toolCallId === part.toolCall.toolCallId)
         const review = gate?.recordOf(part.toolCall.toolCallId)
-        if (call && call.type === 'dynamic-tool' && review) {
-          call.toolMetadata = { ...call.toolMetadata, review: review as unknown as JSONObject }
+        // What its server previewed it would change, beside the review: a later review reads it (earlierCallsOf).
+        const change = gate?.changeOf(part.toolCall.toolCallId)
+        if (call && call.type === 'dynamic-tool' && (review || change)) {
+          call.toolMetadata = { ...call.toolMetadata, ...(review ? { review: review as unknown as JSONObject } : {}), ...(change ? { change: change as unknown as JSONObject } : {}) }
           sendMessageFrame()
           await persistStructure()
         }
@@ -843,11 +901,13 @@ export const runModelLoop = async (ctx: ModelLoopContext): Promise<TurnResult> =
           const files = await describeFileArguments(tools[part.toolCall.toolName]?.fileArgs, part.toolCall.input, callPath.files)
           // The reviewer's view, when it judged the call first: stored, so a reload shows the card with it.
           const review = gate?.recordOf(part.toolCall.toolCallId)
+          // What its server previewed it would change, for the person deciding (a person-only call's too).
+          const change = gate?.changeOf(part.toolCall.toolCallId)
           Object.assign(call, {
             state: 'approval-requested',
             approval: { id: part.approvalId, ...(part.reason ? { requestReason: part.reason } : {}), ...(part.signature ? { signature: part.signature } : {}) },
-            ...(description || files || review
-              ? { toolMetadata: { ...call.toolMetadata, ...(description ? { description } : {}), ...(files ? { files } : {}), ...(review ? { review: review as unknown as JSONObject } : {}) } }
+            ...(description || files || review || change
+              ? { toolMetadata: { ...call.toolMetadata, ...(description ? { description } : {}), ...(files ? { files } : {}), ...(review ? { review: review as unknown as JSONObject } : {}), ...(change ? { change: change as unknown as JSONObject } : {}) } }
               : {})
           })
           sendMessageFrame()
@@ -965,6 +1025,11 @@ export const runModelLoop = async (ctx: ModelLoopContext): Promise<TurnResult> =
     idleWatchdog.stop()
     streamEnded = true
     await latePersists
+    // What the last request sent, for the next turn's history (step-context.ts): kept once a step was prepared, also
+    // when the turn failed after it, since the request went out.
+    if (stepsPrepared && target.saveToolContext) {
+      await target.saveToolContext({ ...stepContext.state(), ...(pageSession ? { pageTools: pageToolsKey(pageSession.tools()) } : {}) }).catch(err => log.error('could not keep the turn\'s tool context', { code: 'run-tool-context', runId: run.id, err }))
+    }
   }
 
   const steps = (await result.steps).length

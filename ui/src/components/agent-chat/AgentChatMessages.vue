@@ -51,6 +51,13 @@
                   :color="isActionPrompt(message) ? 'accent' : 'secondary'"
                   variant="flat"
                 >
+                  <div
+                    v-if="message.taskTitle"
+                    class="text-caption font-weight-bold"
+                    data-testid="task-prompt-title"
+                  >
+                    {{ t('taskPrompt', { title: message.taskTitle }) }}
+                  </div>
                   {{ message.content }}
                 </v-card>
               </div>
@@ -68,6 +75,14 @@
               v-else
               class="text-body-medium"
             >
+              <!-- The agent's face, once per answer: on the first of its consecutive messages. -->
+              <owner-avatar
+                v-if="avatarOwner && messages[index - 1]?.role !== 'assistant'"
+                :owner="avatarOwner"
+                :size="24"
+                :show-tooltip="false"
+                class="mb-1"
+              />
               <!-- In the order it happened: the calls a step made show between the text before and after them. -->
               <template
                 v-for="(block, blockIndex) in messageBlocks[index]"
@@ -138,6 +153,7 @@
                         :description="invocation.description"
                         :files="invocation.files"
                         :review="invocation.review"
+                        :change="invocation.change"
                         :agent-path="agentPath"
                         :locked="!!invocation.approvalLocked"
                         :failure="chatError"
@@ -158,6 +174,7 @@
                           :description="invocation.description"
                           :files="invocation.files"
                           :review="invocation.decision.review"
+                          :change="invocation.change"
                           :agent-path="agentPath"
                           :decided="invocation.decision.person"
                           readonly
@@ -188,7 +205,7 @@
                             v-for="group in scriptCallGroups(message, invocation)"
                             :key="group.label"
                             size="x-small"
-                            variant="tonal"
+                            variant="outlined"
                             label
                             :color="group.failed ? 'error' : undefined"
                             class="mr-1 mb-1"
@@ -204,6 +221,7 @@
                           :description="invocation.description"
                           :files="invocation.files"
                           :review="invocation.review"
+                          :change="invocation.change"
                           :agent-path="agentPath"
                           :locked="!!invocation.approvalLocked"
                           :failure="chatError"
@@ -367,7 +385,7 @@
           <v-alert
             type="error"
             density="compact"
-            variant="tonal"
+            variant="outlined"
           >
             {{ chatError }}
           </v-alert>
@@ -393,6 +411,7 @@
 fr:
   reasoning: Raisonnement
   hiddenContext: Contexte ajouté par la page, non affiché
+  taskPrompt: "Tâche planifiée « {title} »"
   scriptTitle: Script
   scriptDone: Script terminé.
   jumpToBottom: Aller en bas
@@ -437,6 +456,7 @@ fr:
 en:
   reasoning: Reasoning
   hiddenContext: Context added by the page, not shown
+  taskPrompt: "Planned task “{title}”"
   scriptTitle: Script
   scriptDone: Script finished.
   jumpToBottom: Jump to bottom
@@ -481,6 +501,7 @@ en:
 </i18n>
 
 <script lang="ts" setup>
+import type { AvatarOwner } from '@agents/shared/autonomous-agent-identity'
 import { ref, reactive, watch, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAutoScrollBottom } from '@data-fair/lib-vue/auto-scroll-bottom.js'
@@ -491,6 +512,7 @@ import ApprovalCard from './ApprovalCard.vue'
 import ToolCallDetail from './ToolCallDetail.vue'
 import ToolChip from './ToolChip.vue'
 import FoldedNote from './FoldedNote.vue'
+import OwnerAvatar from '@data-fair/lib-vuetify/owner-avatar.vue'
 import { builtinToolLabel } from '~/utils/builtin-tool-labels'
 import { WAIT_TOOL_NAME } from '@agents/shared/agent-activity'
 import type { MermaidFailure } from '~/utils/mermaid'
@@ -531,12 +553,15 @@ const props = withDefaults(defineProps<{
   // A transcript read to audit it (the admin review, a task run): a call opens on what went in and what
   // came back, and a script's panel shows its source and its value around the calls it made.
   showToolDetails?: boolean
+  // Whose avatar the agent shows beside its answers (lib-vuetify's owner-avatar). None: the answers stand alone.
+  avatarOwner?: AvatarOwner
 }>(), {
   activity: null,
   showTraces: false,
   agentPath: undefined,
   readonly: false,
-  showToolDetails: false
+  showToolDetails: false,
+  avatarOwner: undefined
 })
 
 const isActionPrompt = (message: ChatMessage) => {

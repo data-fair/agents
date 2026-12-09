@@ -54,6 +54,12 @@ Three properties it holds, each load-bearing rather than incidental:
 - **A result smaller than its own placeholder is skipped**, because clearing it would grow the context.
   That needs no knob and is what keeps a short tool error readable.
 
+The page's increments follow the same rule on the turn whose history tier 1 cleared: only the
+`KEEP_TOOL_RESULTS` latest are still placed before their turns, and this turn's increment tells again
+the state they no longer carry ([host events](./host-events.md)). They are placed after the decision,
+so the fill it measures leaves them out: a few thousand characters of undercount. The per-step tier 1
+does not touch them.
+
 ### The placeholder is the load-bearing part
 
 A cleared result is replaced by text naming the tool, the server it came from when the provenance
@@ -132,6 +138,46 @@ deterministic placeholder (computed from the tier-0 bounded text both times), so
 byte-identical from step to step and the provider's cache of it survives. The decision to clear more is
 taken on the uncleared messages, and nothing here touches the record.
 
+### Tier 1 on a prefix change
+
+Providers cache a request as tools → system → messages. When what comes before the messages changes, the
+whole history is sent uncached anyway. That happens 3 to 4 times a run on the back-office assistant: page
+tools follow the screen, a load adds a tool, a page's skills rewrite the prompt. A clear then costs no cache
+write of its own, and every later request reads a smaller prefix. So tier 1 has a **second trigger**:
+`prepareStep` hashes the step's tool definitions in the order sent and its instructions (`prefixHash`). When
+that hash differs from the previous request's, every eligible result but the newest `KEEP_TOOL_RESULTS` is
+cleared, whatever the fill (`clearAtLeast: 0`: `CLEAR_AT_LEAST_SHARE` protects a cached prefix, and this
+one is already lost). It is recorded as `prefix-changed`. There is no tier 2 here: a blocking, billed call
+right as the person moves.
+
+**Across turns.** Without more, a result cleared mid-turn would come back whole at the next turn's start,
+unless the history was over budget again. That would be a second break, right after the first. So the
+turn's last state, the hash and the cleared ids still in the request, is kept on the conversation
+(`toolContext`, a cache like `compaction`, saved once a step was prepared). The next turn's history clears
+those ids again (`applyClearedIds`, the same placeholder bytes) before anything reads it. The host
+increments then treat those results as telling nothing (`foldToldWithResults`), so the turn's increment
+re-sends what they told, at the end of the request rather than inside the prefix. The step context starts
+from that state: its first request compares its hash with the previous turn's last. A task run has no
+`toolContext`: each starts fresh.
+
+**A navigation between turns** is the main case: the person moves, then writes. The prefix change is then
+known before the first step, from the page's tool names (`toolContext.pageTools` against the page's tools
+now). The old results are cleared in the history (`turnStartHistory`), before the turn's increment is folded
+from it. Cleared at the first step instead, after the fold, what only those results told of the page would
+be missing for the whole turn.
+
+Known limits, each costing one extra uncached request, never a wrong context:
+- A change at a turn's start that the page's tool names do not show (its skills, the day's date line, a load)
+  is found at the first step: what the results it clears told of the page is told again only at the next turn.
+  The same holds for a change mid-turn.
+- A result the turn's history cleared at start for the budget is not carried. If the carried clears bring the
+  next turn under budget, it comes back whole with the increments that turn trimmed, and the prefix breaks.
+  Carrying it would also need the trimmed increments carried.
+- The second pass of a task run starts a fresh step context: the first pass's clears are not carried into it.
+
+The risk to watch is a model calling a tool again for data a cleared result held. If it shows, the fallback
+is to clear only the results of tools no longer offered.
+
 **No summarisation mid-turn.** Tier 2 is a blocking, billed model call; the recap is keyed on stored
 messages, which a turn in progress has not written yet; and masking old observations matches summarisation
 at about half the cost (Lindenbauer et al., "The Complexity Trap", arXiv 2508.21433: on SWE-bench Verified,
@@ -158,7 +204,8 @@ changed:
   runs name its generation only, since the conversation keeps only the latest recap and a summary per turn
   would repeat it until the next compaction.
 - **`context.removed`** — each tool result the model was sent a placeholder for, from the step it first was:
-  cleared by tier 1 (by the turn's history, step 1, or before a later step), or an image not sent
+  cleared by tier 1 (by the turn's history, step 1, or before a later step; `prefix-changed` when the request's
+  prefix changed, [above](#tier-1-on-a-prefix-change); a result an earlier turn cleared is `cleared`), or an image not sent
   (`image-earlier`, `image-unsupported`, [Images](#images)). Tier 0 is not recorded: the record is bounded the
   same way.
 - **`context.steps`** — what a step was given beyond the history: instructions other than the run's
@@ -169,7 +216,8 @@ changed:
   `tool-definitions` collection, one document per distinct set (`api/src/conversations/tool-definitions.ts`):
   most runs of an agent are offered the same set, and task runs accumulate with no retention limit.
 
-With `systemPrompt`, `hostContext` (the page's state and events folded into the last user message), a task
+With `systemPrompt`, `hostContext` (what the page told that turn, stored at the head of its record and sent
+again before it on later turns: [host events](./host-events.md)), a task
 run's `taskTitle` (which heads the message it is given) and the action-button hidden context kept in the user
 message, that is everything the model was sent. A task's reminder pass adds to its first pass's record
 (`mergeRunInputs`). The review page marks each where it applies (`ui/src/utils/review-context.ts`): a recap

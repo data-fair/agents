@@ -7,12 +7,15 @@ import type { LanguageModelUsage } from 'ai'
 import type { AccountKeys } from '@data-fair/lib-express'
 import type { EffectiveRole } from '../auth.ts'
 
+/** The line of the quotas settings a spender is held to: a person's role, or an autonomous agent's own line. */
+export type QuotaRole = EffectiveRole | 'autonomousAgent'
+
 /** Who a model call's spend is attributed to, and which quotas and pool apply to it. */
 export interface UsageIdentity {
   trackPerUser: boolean
   usageUserId?: string
   usageUserName?: string
-  role: EffectiveRole
+  role: QuotaRole
   isUntrusted: boolean
   // sentinel userId of the shared pool this request contributes to, if any
   poolId?: string
@@ -76,7 +79,7 @@ export interface SelfQuota {
 }
 
 export interface SelfUsage {
-  role: 'admin' | 'contrib' | 'user' | 'external' | 'anonymous'
+  role: QuotaRole
   quota: SelfQuota
   account: { status: 'ok' | 'exhausted', resetsAt?: string, used?: number, limit?: number }
 }

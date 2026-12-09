@@ -12,7 +12,7 @@ import {
   type UsageDimension,
   type PlatformDimension
 } from './service.ts'
-import { getRawSettings, getSettings, defaultQuotas } from '../settings/service.ts'
+import { getRawSettings, getSettings, defaultQuotas, withQuotaDefaults } from '../settings/service.ts'
 import { resolveUsageIdentity, getSelfUsage } from './enforce.ts'
 import { getCreditInfo } from '../limits/service.ts'
 
@@ -96,7 +96,7 @@ router.get('/:type/:id', async (req, res, next) => {
       getCreditInfo(owner)
     ])
 
-    const quotas = settings?.quotas ?? defaultQuotas
+    const quotas = withQuotaDefaults(settings?.quotas)
 
     const result: Record<string, unknown> = { quotas, credits }
 

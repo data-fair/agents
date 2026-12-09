@@ -147,6 +147,44 @@ test.describe('wait_for_user_action over the socket', () => {
     assert.equal(messages.filter((m: any) => m.role === 'user').length, 1)
   })
 
+  test('a wake turn tells what changed on the page since the wait\'s result, and not what the result told', async () => {
+    const { socket, conversationId } = await handOver()
+    // A refresh rides in the answer as a follower; the page then withdrew it, which only the turn can tell.
+    socket.send({ type: 'host-state', state: { page: 'the new dataset' } })
+    socket.send({ type: 'host-state', state: { page: null } })
+    socket.send({ type: 'host-events', events: [{ name: 'clicked Create', detail: 'the wizard', at: Date.now() }] })
+    const frames = await collect(socket, all => turnEnds(all).length > 0)
+    assert.equal(turnEnds(frames)[0].stopReason, 'completed')
+    assert.match(String(waitPart(frames, 'output-available')?.output), /page: the new dataset/)
+
+    const wake = (await runs(conversationId)).find(r => r.trigger === 'wake')
+    assert.match(wake.hostContext, /- page: \(no longer reported\)/)
+    assert.doesNotMatch(wake.hostContext, /clicked Create/, 'the wait\'s result told it')
+    // Stored at the head of the wake turn's record, the place the next turns replay it from.
+    const messages = (await user.get(`/api/test-env/conversations/${OWNER}/${conversationId}/messages`)).data.results
+    const record = messages.filter((m: any) => m.role === 'assistant').at(-1)
+    assert.equal(record.parts[0].type, 'data-host-context')
+  })
+
+  test('the wake waits for the page to settle: a redirect reported just after the click rides in the answer', async () => {
+    const { socket, conversationId } = await handOver()
+    socket.send({ type: 'host-state', state: { wizard: '{"ready":true}' } })
+    await new Promise(resolve => setTimeout(resolve, 100))
+    // The click's own event, then the page's redirect once the creation call came back.
+    socket.send({ type: 'host-events', events: [{ name: 'dataset-created', detail: 'd1', at: Date.now() }] })
+    await new Promise(resolve => setTimeout(resolve, 150))
+    // As a page reports it (useAgentState): a keyed event, not the chat's host-state frame.
+    socket.send({ type: 'host-events', events: [{ name: 'location', key: 'location', detail: '/dataset/d1', at: Date.now() }] })
+    const frames = await collect(socket, all => turnEnds(all).length > 0)
+    assert.equal(turnEnds(frames)[0].stopReason, 'completed')
+
+    const output = String(waitPart(frames, 'output-available')?.output)
+    assert.match(output, /dataset-created/)
+    assert.match(output, /location: \/dataset\/d1/, 'the redirect is in the answer')
+    const wake = (await runs(conversationId)).find(r => r.trigger === 'wake')
+    assert.doesNotMatch(wake.hostContext ?? '', /location/, 'the answer told it: the turn does not tell it again')
+  })
+
   test('the waiting label clears once the wait is answered', async () => {
     const { socket } = await handOver()
     socket.send({ type: 'host-events', events: [{ name: 'clicked Create', at: Date.now() }] })

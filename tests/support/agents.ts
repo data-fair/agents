@@ -16,7 +16,8 @@ const SLOTS = {
 } as const
 export type AgentSlot = keyof typeof SLOTS
 
-export const createEnrolledAgent = async (autonomousAgent: Record<string, unknown>, slot: AgentSlot = 'test-fixture'): Promise<any> => {
+/** `platformMcpUrl`: the built-in server, the dev stand-in by default (a spec's own fixture serves one too, at /platform/mcp). */
+export const createEnrolledAgent = async (autonomousAgent: Record<string, unknown>, slot: AgentSlot = 'test-fixture', platformMcpUrl: string = STAND_IN_PLATFORM_MCP_URL): Promise<any> => {
   const admin = await superAdmin
   const home = `http://${process.env.DEV_HOST}:${process.env.NGINX_PORT}`
   return (await admin.post('/api/test-env/autonomous-agent', {
@@ -25,7 +26,7 @@ export const createEnrolledAgent = async (autonomousAgent: Record<string, unknow
     clientId: SLOTS[slot],
     siteUrl: home,
     issuer: `${home}/agents/api/nhi`,
-    platformMcpUrl: STAND_IN_PLATFORM_MCP_URL,
+    platformMcpUrl,
     autonomousAgent
   })).data
 }

@@ -30,6 +30,8 @@ export type ConversationTarget = string | { agentId: string, title?: string }
 export interface SocketTurnOptions {
   /** Open the socket through this host (default: DEV_HOST:NGINX_PORT). */
   host?: string
+  /** What the page reports on the socket before it sends the decision (decideOverSocket). */
+  hostState?: Record<string, string | null>
   /** The account path the conversation lives under. Default `organization/test_agents_org1`. */
   owner?: string
   /** Per-frame wait. Generous: a turn against the mock provider streams, and some tests stall one on purpose. */
@@ -43,7 +45,7 @@ const refusal = (frame: { status?: number, message?: string }): Error & { status
 
 const base = (owner: string, conversationId: string) => `/api/conversations/${owner}/${conversationId}`
 
-const runsOf = async (ax: Ax, owner: string, conversationId: string): Promise<any[]> =>
+export const runsOf = async (ax: Ax, owner: string, conversationId: string): Promise<any[]> =>
   (await ax.get(`${base(owner, conversationId)}/runs`)).data.results
 
 /**
@@ -217,6 +219,7 @@ export const decideOverSocket = async (
   const timeoutMs = opts.timeoutMs ?? 60_000
   const known = new Set((await runsOf(ax, owner, conversationId)).map(r => r.id))
   const { socket } = await attach(ax, conversationId, owner, timeoutMs, opts.host)
+  if (opts.hostState) socket.send({ type: 'host-state', state: opts.hostState })
   socket.send({ type: 'approval', approvalId, approved: decision.approved })
   // The socket stays open until the continuation ends, so its frames are still delivered to whoever
   // reads the record; closed in the background so the caller is not held for the whole run.

@@ -73,8 +73,15 @@ test.describe('tool loading', () => {
     // The map lists the MCP tools first (a, b, c), the service's after (write_file, load_tools).
     const all = ['a', 'b', 'c', 'write_file', 'load_tools']
     assert.deepEqual(toolOrderFor(all, new Set(['a', 'b', 'c']), new Set(['c', 'a'])), ['write_file', 'load_tools', 'c', 'a'])
-    // A page tool shadowing a deferrable name is always on.
-    assert.deepEqual(toolOrderFor(all, new Set(['a', 'b', 'c']), new Set(['a']), new Set(['b'])), ['b', 'write_file', 'load_tools', 'a'])
+    // A page tool shadowing a deferrable name is always on, sent last with the page's tools.
+    assert.deepEqual(toolOrderFor(all, new Set(['a', 'b', 'c']), new Set(['a']), new Set(['b'])), ['write_file', 'load_tools', 'a', 'b'])
+  })
+
+  test('the page\'s tools are sent last, so a page change leaves the list before them as it was', () => {
+    const before = toolOrderFor(['a', 'p1', 'load_tools', 'code_mode', 'm1', 'm2'], new Set(['m1', 'm2']), new Set(['m2', 'm1']), new Set(['p1']))
+    assert.deepEqual(before, ['a', 'load_tools', 'code_mode', 'm2', 'm1', 'p1'])
+    const after = toolOrderFor(['a', 'p2', 'p3', 'load_tools', 'code_mode', 'm1', 'm2'], new Set(['m1', 'm2']), new Set(['m2', 'm1']), new Set(['p2', 'p3']))
+    assert.deepEqual(after, ['a', 'load_tools', 'code_mode', 'm2', 'm1', 'p2', 'p3'])
   })
 
   test('the loaded set keeps the order the history loaded the tools in', () => {

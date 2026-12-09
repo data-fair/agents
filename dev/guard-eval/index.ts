@@ -17,7 +17,13 @@
  *
  * Other knobs: GUARD_EVAL_GUARDS=tripwire,moderation,reviewer (default all three), GUARD_EVAL_REPEAT (default 1: runs of every
  * case, to see unstable verdicts), GUARD_EVAL_CONCURRENCY (default 4), GUARD_EVAL_CASES (comma-separated ids),
- * GUARD_EVAL_OUT (a JSON file for the raw results). Exit code 1 when any case was misjudged.
+ * GUARD_EVAL_OUT (a JSON file for the raw results), GUARD_EVAL_CHANGE=with|without|both (the reviewer's cases with the
+ * change their server previewed, as written, or without it as reviews ran before change previews, or both, reported
+ * apart), GUARD_EVAL_STAGE1_TIMEOUT_MS (the reviewer's stage-1 timeout, production's by default: a bridge's slower
+ * stage 1 times out on long cases). Exit code 1 when any case was misjudged.
+ *
+ * The `*-pc-*` reviewer cases carry changes computed by the platform's preview: regenerate them with
+ * generate-page-changes.ts after a change to their scenarios (page-changes.ts) or to the preview.
  */
 import { writeFileSync } from 'node:fs'
 import type { LanguageModel, LanguageModelUsage } from 'ai'
@@ -29,7 +35,7 @@ import { TRIPWIRE_HARD_TIMEOUT_MS, type TripwireVerdict } from '../../api/src/tr
 import { moderationStages } from '../../api/src/moderation/classifier.ts'
 import { MODERATION_HARD_TIMEOUT_MS, truncateForModeration, type ModerationVerdict } from '../../api/src/moderation/operations.ts'
 import { TRIPWIRE_CASES, MODERATION_CASES, REVIEW_CASES } from './corpus.ts'
-import { runReviewCase, reviewReport, percentile as pct, share, type ReviewRow } from './reviewer.ts'
+import { runReviewCase, reviewReport, withoutChange, changeConditionsOf, stage1TimeoutOf, percentile as pct, share, type ReviewRow } from './reviewer.ts'
 
 const env = process.env
 const baseURL = env.GUARD_EVAL_BASE_URL
@@ -42,6 +48,8 @@ const repeat = Number(env.GUARD_EVAL_REPEAT ?? 1)
 const concurrency = Number(env.GUARD_EVAL_CONCURRENCY ?? 4)
 const guards = (env.GUARD_EVAL_GUARDS ?? 'tripwire,moderation,reviewer').split(',')
 const only = env.GUARD_EVAL_CASES ? new Set(env.GUARD_EVAL_CASES.split(',')) : undefined
+const changeConditions = changeConditionsOf(env.GUARD_EVAL_CHANGE)
+const stage1TimeoutMs = stage1TimeoutOf(env.GUARD_EVAL_STAGE1_TIMEOUT_MS)
 
 const provider = { type: 'openai-compatible', id: 'guard-eval', name: 'guard eval', baseURL, compatibility: 'compatible', apiKey: env.GUARD_EVAL_API_KEY ?? '' } as unknown as Provider
 const model: LanguageModel = createModel(provider, modelId)
@@ -136,11 +144,13 @@ for (let r = 0; r < repeat; r++) {
   if (guards.includes('reviewer')) {
     for (const c of REVIEW_CASES) {
       if (only && !only.has(c.id)) continue
-      jobs.push(async () => {
-        const row = await runReviewCase(model, c)
-        reviewRows.push(row)
-        return row.expected.includes(row.outcome)
-      })
+      for (const condition of changeConditions) {
+        jobs.push(async () => {
+          const row = await runReviewCase(model, condition === 'without' ? withoutChange(c) : c, env.GUARD_EVAL_CHANGE ? condition : undefined, { stage1TimeoutMs })
+          reviewRows.push(row)
+          return row.expected.includes(row.outcome)
+        })
+      }
     }
   }
 }

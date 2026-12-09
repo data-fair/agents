@@ -12,7 +12,7 @@ import type { Event } from '@data-fair/lib-common-types/event/index.js'
 import { partsText, type MessagePart } from '@agents/shared/message-parts'
 import { DEFAULT_TIME_ZONE } from '@agents/shared/task-schedule'
 import { defuseEnvelopes } from '../mcp-servers/guides.ts'
-import { agentPageUrl, agentRunUrl } from '../autonomous-agents/page-url.ts'
+import { agentTasksUrl, agentRunUrl } from '../autonomous-agents/page-url.ts'
 
 export type Scheduling = AutonomousAgentTask['scheduling'][number]
 
@@ -56,6 +56,9 @@ export const minGapSeconds = (rules: Scheduling[], from: Date, samples = 50): nu
   }
   return min
 }
+
+/** The runs an admin still has to follow up: a task run that needs attention and was neither continued nor dismissed. */
+export const OPEN_FOLLOW_UP: Record<string, unknown> = { kind: 'task', 'outcome.status': 'needs-attention', handled: { $exists: false } }
 
 export type TaskOutcome = NonNullable<ConversationRun['outcome']>
 export const TASK_OUTCOME_STATUSES: TaskOutcome['status'][] = ['done', 'nothing-to-do', 'needs-attention']
@@ -134,7 +137,7 @@ export const taskEvent = (
   // done: the agent's summary, or its final answer when it reported no outcome (`error` is that text then).
   const body = kind === 'needs-attention' ? summary : kind === 'done' ? summary ?? error : error
   const url = opts.siteUrl && (kind === 'paused'
-    ? `${agentPageUrl(opts.siteUrl, task.owner, run.agentId)}?tab=tasks`
+    ? agentTasksUrl(opts.siteUrl, task.owner, run.agentId)
     : agentRunUrl(opts.siteUrl, task.owner, run.agentId, run.id))
   return {
     title,
