@@ -148,7 +148,8 @@ Delivery, in `api/src/conversations/executor.ts` and `api/src/agent-session/brow
    page values a tool result still sent reported in its `<host-events>` block (an action's
    result, a wait's answer) count as told too (`foldToldWithResults`): a line counts when its
    name is one of the page's keys, the others are one-off events, and a cleared result says
-   nothing any more.
+   nothing any more. Only the block ending the result is read (one earlier in it is the
+   tool's own output), with its tags as written or as the provenance envelope defuses them.
 
 The whole state used to be folded into the last user message of every request and never
 stored: the next turn rebuilt that message without it, so every turn re-sent the history

@@ -45,23 +45,29 @@ function resultText (output: unknown): string {
   return ''
 }
 
+// The block's tags as the model reads them: as written (a wait's answer), or defused by the provenance envelope
+// of a tool result (defuseEnvelopes in mcp-servers/guides.ts), which escapes them as `<\host-events>`.
+const OPENS = new Set([HOST_EVENTS_OPEN, '<\\host-events>'])
+const CLOSES = new Set([HOST_EVENTS_CLOSE, '<\\/host-events>'])
+
 /**
- * The page values the `<host-events>` blocks of a text told (appendHostEvents, formatWaitAnswer): lines
- * `- <time> <name>: <value>` whose name is one of the page's keys. The others are one-off events. A value
- * cut by a line break reads as another value, so it is told again: the safe side.
+ * The page values the `<host-events>` block ending a tool result told (appendHostEvents, formatWaitAnswer):
+ * lines `- <time> <name>: <value>` whose name is one of the page's keys. The others are one-off events. Only
+ * the block that ends the result, before its envelope's close, is the application's: one earlier in it is the
+ * tool's own output. A value cut by a line break reads as another value, so it is told again: the safe side.
  */
 function toldInText (text: string, keys: ReadonlySet<string>): Array<[string, string]> {
+  const lines = text.trimEnd().split('\n')
+  if (lines.at(-1) === '</tool-result>') lines.pop()
+  if (!CLOSES.has(lines.at(-1) ?? '')) return []
+  let open = lines.length - 2
+  while (open >= 0 && !OPENS.has(lines[open])) open--
   const out: Array<[string, string]> = []
-  let inBlock = false
-  for (const line of text.split('\n')) {
-    if (line === HOST_EVENTS_OPEN) inBlock = true
-    else if (line === HOST_EVENTS_CLOSE) inBlock = false
-    else if (inBlock) {
-      const match = line.match(/^- \S+ ([^:]+): (.*)$/)
-      if (match && keys.has(match[1])) out.push([match[1], match[2]])
-    }
+  for (const line of lines.slice(open + 1, -1)) {
+    const match = line.match(/^- \S+ ([^:]+): (.*)$/)
+    if (match && keys.has(match[1])) out.push([match[1], match[2]])
   }
-  return out
+  return open < 0 ? [] : out
 }
 
 /**
