@@ -17,7 +17,7 @@
  *
  * ONE way to start a conversation, for both: the socket is told which agent the next thread is with,
  * and the server creates it on the first message (see the `hello` frame). Nothing is created by opening
- * the chat, switching agent or asking for a new conversation, so a thread nobody spoke in never exists.
+ * the chat or asking for a new conversation, so a thread nobody spoke in never exists.
  */
 
 import { ref, shallowRef, computed, watch, onScopeDispose, readonly, type Ref } from 'vue'
@@ -52,11 +52,15 @@ export interface UseSessionChatOptions {
    * list shows, so two threads of the same agent are distinguishable. */
   title?: string
   /**
-   * Opening resumes the tab's conversation WHATEVER its agent, and the chat switches to that agent: the
-   * back office when its host named none, where a picker lets the person move between agents. Otherwise
-   * opening resumes the tab's conversation only when it is with `agentId`.
+   * The conversation to open, one of the person's threads with `agentId` (an agent's page opens the one
+   * picked in its list). Unset: the tab's own conversation with `agentId` when it has one, else a new one.
    */
-  resumeAnyAgent?: boolean
+  conversationId?: string
+  /**
+   * Without `conversationId`, a new conversation rather than the tab's own: an agent's page names its thread
+   * in its url, and its bare url is a new conversation.
+   */
+  startNew?: boolean
   /**
    * No signed-in person: the thread lives as long as the socket, and the caller proves it is a browser
    * with simple-directory's anonymous action token.
@@ -381,7 +385,7 @@ export function useSessionChat (options: UseSessionChatOptions) {
    * It unbinds the conversation too, so nothing shows as open until the socket says what it is bound to.
    */
   /**
-   * Whether the person chose the conversation on screen in this chat — picked its agent, opened it
+   * Whether the person chose the conversation on screen in this chat — opened it
    * from the history, or wrote in it — rather than the chat landing on it by itself (the start
    * resumes the tab's conversation, even in a drawer nobody has opened yet).
    */
@@ -442,30 +446,6 @@ export function useSessionChat (options: UseSessionChatOptions) {
   }
 
   /**
-   * The agent picker's move: a new conversation with that agent, as picking a project or a GPT does
-   * elsewhere. The agent's earlier conversations are in the history.
-   *
-   * Conversations never change agent: a thread's identity is the agent that answered in it, so
-   * re-running older turns under a new persona would misrepresent both. Nothing is created until the
-   * first message, and the hello is what reports a revoked grant immediately.
-   *
-   * Re-selecting the current agent is a no-op — a new thread with it is what the dedicated control is
-   * for, and doing it here would drop the conversation for a click that changed nothing.
-   */
-  const switchAgent = async (agentId: string) => {
-    if (agentId === activeAgentId.value) return
-    await newConversation(agentId)
-    chosen = true
-  }
-
-  /** Select the next conversation's agent: what the picker lands on when the agent the chat was opened
-   * with is not offered, while no conversation is open. */
-  const setActiveAgent = (agentId: string) => {
-    activeAgentId.value = agentId
-    if (!conversationId.value) agent.reset({ agentId })
-  }
-
-  /**
    * The page's own events, forwarded up the socket instead of into a local store.
    *
    * Raw events, not a digest: the server holds the SAME `HostEventStore` class, so forwarding them
@@ -496,9 +476,17 @@ export function useSessionChat (options: UseSessionChatOptions) {
     aggregator.start()
     // A visitor's thread is created only for a browser that proves itself with an action token.
     if (options.anonymous) await refreshAnonymousToken()
+    // The conversation the host named: the person chose it, and a refusal of it is shown rather than
+    // replaced by a new thread they did not ask for.
+    if (options.conversationId) {
+      conversationId.value = options.conversationId
+      chosen = true
+      agent.connect({ conversationId: options.conversationId })
+      return
+    }
     // The tab's own conversation, if it has one with this chat's agent (see readTabConversation).
-    const resumed = readTabConversation()
-    if (resumed && (options.resumeAnyAgent || resumed.agentId === activeAgentId.value)) {
+    const resumed = options.startNew ? undefined : readTabConversation()
+    if (resumed && resumed.agentId === activeAgentId.value) {
       activeAgentId.value = resumed.agentId
       conversationId.value = resumed.id
       restoring = true
@@ -574,7 +562,7 @@ export function useSessionChat (options: UseSessionChatOptions) {
     /**
      * Send an action button's prompt. A button asks the page's ASSISTANT — its hidden context names the
      * page's WebMCP tools, which only an assistant is offered (usesPageTools) — so a chat whose open
-     * conversation is with a configured agent (resumed from the history, or picked) leaves it for a new
+     * conversation is with another agent (a thread opened from the history) leaves it for a new
      * one with the assistant it was opened with, rather than handing the page's request to an
      * autonomous agent. A chat opened on a configured agent takes no action at all. Whether that move
      * is asked first is the component's call (actionLeavesConversation).
@@ -612,13 +600,10 @@ export function useSessionChat (options: UseSessionChatOptions) {
       return newConversation()
     },
 
-    /** The chat's current agent — the picker's selection, and what a new conversation is created with. */
+    /** The chat's current agent: the open conversation's, and what a new conversation is created with. */
     activeAgentId: readonly(activeAgentId),
-    /** Open an existing conversation from the history list. */
+    /** Open an existing conversation: from the history list, or the one a host names. */
     openConversation,
-    /** Change agent: a new conversation with it (see switchAgent). */
-    switchAgent,
-    setActiveAgent,
 
     /** Report what is true on the page, for the model's context. */
     reportHostState: agent.reportHostState,

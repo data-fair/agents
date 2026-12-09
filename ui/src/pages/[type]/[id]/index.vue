@@ -31,6 +31,7 @@
           <usage-card
             :account-type="accountType"
             :account-id="accountId"
+            subscription-link
           />
           <monitoring-global-section
             :account-type="accountType"

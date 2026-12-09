@@ -92,6 +92,6 @@ test.describe('org credit cap enforcement', () => {
 
     const res = await test1Admin.get('/api/usage/organization/test_agents_org1')
     assert.equal(res.status, 200)
-    assert.deepEqual(res.data.credits, { limit: 42, consumption: 7 })
+    assert.deepEqual(res.data.credits, { limit: 42, consumption: 7, subscribed: true })
   })
 })

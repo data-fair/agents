@@ -22,7 +22,7 @@ import ucs2length from "ajv/dist/runtime/ucs2length.js";
 
 const export0 = validate22;
 const schema26 = {"$id":"export0","$ref":"https://github.com/data-fair/agents/autonomous-agent/form-mission#"};
-const schema27 = {"$id":"https://github.com/data-fair/agents/autonomous-agent/form-mission","x-exports":["vjsf"],"x-vjsf":{"xI18n":true,"pluginsImports":["@koumoul/vjsf-markdown"]},"x-vjsf-locales":["en","fr"],"type":"object","additionalProperties":false,"required":["title","persona"],"layout":{"title":null},"properties":{"title":{"type":"string","maxLength":131,"title":"Name","__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-mission#/properties/title","errorMessage":{}},"persona":{"type":"string","layout":"textarea","title":"Persona","description":"Who this autonomous agent is: its role, tone and scope. Becomes the system prompt.","__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-mission#/properties/persona","errorMessage":{}},"instructions":{"type":"string","layout":"textarea","title":"Instructions","description":"How it should work: procedures, constraints, what to do when unsure. The automatic review of its changes reads these instructions too: say which changes are routine (\"updating the until date of a closure is routine\") and what is out of bounds (\"only work on the datasets X and Y\").","__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-mission#/properties/instructions","errorMessage":{}}},"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-mission#","errorMessage":{"required":{"title":"required information","persona":"required information"}}};
+const schema27 = {"$id":"https://github.com/data-fair/agents/autonomous-agent/form-mission","x-exports":["vjsf"],"x-vjsf":{"xI18n":true,"pluginsImports":["@koumoul/vjsf-markdown"]},"x-vjsf-locales":["en","fr"],"type":"object","additionalProperties":false,"required":["title","persona"],"layout":{"title":null},"properties":{"title":{"type":"string","maxLength":150,"title":"Name","__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-mission#/properties/title","errorMessage":{}},"persona":{"type":"string","layout":"textarea","title":"Persona","description":"Who this autonomous agent is: its role, tone and scope. Becomes the system prompt.","__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-mission#/properties/persona","errorMessage":{}},"instructions":{"type":"string","layout":"textarea","title":"Instructions","description":"How it should work: procedures, constraints, what to do when unsure. The automatic review of its changes reads these instructions too: say which changes are routine (\"updating the until date of a closure is routine\") and what is out of bounds (\"only work on the datasets X and Y\").","__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-mission#/properties/instructions","errorMessage":{}}},"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-mission#","errorMessage":{"required":{"title":"required information","persona":"required information"}}};
 const func1 = ucs2length.default;
 const obj0 = {"required":"missingProperty","dependencies":"property","dependentRequired":"property"};
 
@@ -73,8 +73,8 @@ errors++;
 if(data.title !== undefined){
 let data0 = data.title;
 if(typeof data0 === "string"){
-if(func1(data0) > 131){
-const err3 = {instancePath:instancePath+"/title",schemaPath:"https://github.com/data-fair/agents/autonomous-agent/form-mission#/properties/title/maxLength",keyword:"maxLength",params:{limit: 131},message:"must NOT have more than 131 characters",schema:131,parentSchema:schema27.properties.title,data:data0};
+if(func1(data0) > 150){
+const err3 = {instancePath:instancePath+"/title",schemaPath:"https://github.com/data-fair/agents/autonomous-agent/form-mission#/properties/title/maxLength",keyword:"maxLength",params:{limit: 150},message:"must NOT have more than 150 characters",schema:150,parentSchema:schema27.properties.title,data:data0};
 if(vErrors === null){
 vErrors = [err3];
 }
@@ -260,7 +260,7 @@ const compiledLayout = {
       required: true,
 
       constraints: {
-        maxLength: 131
+        maxLength: 150
       }
     },
 

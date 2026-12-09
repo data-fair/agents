@@ -145,7 +145,10 @@ export class AgentsMongo {
         // The admin review list: one account's consented threads, newest activity first.
         'review-keys': [{ 'owner.type': 1, 'owner.id': 1, consentedToReview: 1, lastMessageAt: -1 }, {}],
         // The archive sweep, which runs daily over the whole collection and would otherwise scan it.
-        'archive-keys': [{ archivedAt: 1, lastMessageAt: 1 }, {}]
+        'archive-keys': [{ archivedAt: 1, lastMessageAt: 1 }, {}],
+        // One ACTIVE continuation of a task run per person: the backstop of continueRun against concurrent calls.
+        // An archived one (archivedAt set) no longer collides, so the person may continue the run again after deleting it.
+        'from-run-active-keys': [{ fromRunId: 1, userId: 1, archivedAt: 1 }, { unique: true, partialFilterExpression: { fromRunId: { $exists: true } } }]
       },
       messages: {
         // The read path: one conversation's messages in order. Unique so a duplicate seq
@@ -164,7 +167,9 @@ export class AgentsMongo {
         // the boot sweep that marks orphaned runs interrupted
         'status-keys': [{ status: 1 }, {}],
         'task-keys': [{ taskId: 1, startedAt: -1 }, {}],
-        'agent-keys': [{ agentId: 1, startedAt: -1 }, {}]
+        'agent-keys': [{ agentId: 1, startedAt: -1 }, {}],
+        // The open follow-ups of an account (api/src/tasks/operations.ts OPEN_FOLLOW_UP): the dashboard's count.
+        'follow-up-keys': [{ 'owner.type': 1, 'owner.id': 1, kind: 1, 'outcome.status': 1, handled: 1 }, {}]
       },
       'script-pauses': {
         // One paused script per code_mode call of a conversation, replaced when it pauses again.

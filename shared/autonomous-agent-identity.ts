@@ -12,9 +12,15 @@ export function autonomousAgentSubject (agentId: string): string {
   return `autonomous-agent:${agentId}`
 }
 
-/** Readable in simple-directory's own identity list; the subject carries the agent id. */
+/**
+ * The agent's own name: simple-directory draws the identity's avatar from its initials, and shows it in its
+ * identity list, where the identity is already marked as non-human. The subject carries the agent id.
+ *
+ * No suffix: the `initials` library simple-directory uses takes a parenthesized part of a name as the initials
+ * themselves, so "Veille (autonomous agent)" drew "Aut" on every agent's avatar.
+ */
 export function autonomousAgentNhiName (title: string): string {
-  return `${title} (autonomous agent)`
+  return title
 }
 
 /**
@@ -64,3 +70,9 @@ export function autonomousAgentNhiBody (opts: {
     ...(opts.scopes?.length ? { scopes: opts.scopes } : {})
   }
 }
+
+/**
+ * The agent's face, in the shape lib-vuetify's `owner-avatar` takes: its identity, a simple-directory user whose
+ * avatar simple-directory always serves (initials with a robot badge until one is uploaded).
+ */
+export type AvatarOwner = { type: 'user', id: string, name: string }

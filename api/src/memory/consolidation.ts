@@ -28,7 +28,7 @@ import { getSettings } from '../settings/service.ts'
 import { resolveRoleModel } from '../models/service.ts'
 import { CACHED_PREFIX_PROVIDER_OPTIONS } from '../models/operations.ts'
 import { chargeModelCall } from '../usage/charge.ts'
-import { checkAccountCreditCap } from '../usage/enforce.ts'
+import { checkAccountCreditCap, enforceQuotas } from '../usage/enforce.ts'
 import log from '@data-fair/lib-node/log.js'
 
 const debug = Debug('df-agents:memory-consolidation')
@@ -140,16 +140,21 @@ const conversationsSince = async (agentId: string, since: string, now: Date): Pr
 }
 
 const consolidate = async (agent: AutonomousAgent, now: Date): Promise<ConsolidationResult> => {
-  // A pass is a real model call billed to the organization, so it never runs past the cap.
-  if (await checkAccountCreditCap(agent.owner)) {
+  // A pass is a real model call billed to the organization, under the agent's own identity: it never runs
+  // past the account cap, nor past the agent's own quota line, as its turns do not.
+  const settings = await getSettings(agent.owner)
+  const identity = usageIdentityFor(agent, { owner: agent.owner })
+  const stopped = (await checkAccountCreditCap(agent.owner))
+    ? 'credit-cap'
+    : (await enforceQuotas(agent.owner, settings.quotas ?? {} as any, identity)) ? 'quota' : undefined
+  if (stopped) {
     await mongo.autonomousAgents.updateOne({ id: agent.id }, { $set: { 'memoryConsolidation.deferredAt': now.toISOString() } })
-    return { consolidated: false, reason: 'credit-cap' }
+    return { consolidated: false, reason: stopped }
   }
   const since = agent.memoryConsolidation?.until ?? new Date(now.getTime() - CONSOLIDATE_LOOKBACK_DAYS * 24 * 60 * 60000).toISOString()
   const { until, conversations } = await conversationsSince(agent.id, since, now)
   const transcript = conversationsForConsolidation(conversations)
 
-  const settings = await getSettings(agent.owner)
   const { model, entry } = resolveRoleModel(settings, 'assistant')
   const documents = await loadMemory(agentStoreId(agent.id))
   const withdrawn = new AbortController()
@@ -160,7 +165,6 @@ const consolidate = async (agent: AutonomousAgent, now: Date): Promise<Consolida
   // spent that step's tokens. On the assistant role: a multi-step tool-calling pass deciding what to keep
   // and what to merge is judgement work, not a background chore for a small model. At its prices, under the agent's own identity, and with no
   // run: a consolidation has none, so its cost lives in usage only.
-  const identity = usageIdentityFor(agent, { owner: agent.owner })
   let generated
   try {
     generated = await generateText({

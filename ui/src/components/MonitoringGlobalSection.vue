@@ -6,6 +6,20 @@
       md="4"
     >
       <v-select
+        v-model="period"
+        :items="periodItems"
+        :label="t('period')"
+        density="compact"
+        hide-details
+        variant="outlined"
+      />
+    </v-col>
+    <v-col
+      cols="12"
+      sm="6"
+      md="4"
+    >
+      <v-select
         v-model="dimension"
         :items="dimensionItems"
         :label="t('breakdown')"
@@ -16,57 +30,33 @@
     </v-col>
   </v-row>
 
-  <v-row>
-    <v-col>
-      <v-card variant="outlined">
-        <v-card-title class="text-title-medium">
-          {{ t('monthlyUsage') }}
-        </v-card-title>
-        <v-card-text>
-          <monitoring-account-histogram
-            v-if="monthlyFetch.data.value"
-            :entries="monthlyFetch.data.value.entries"
-            :dimension="dimension || null"
-          />
-        </v-card-text>
-      </v-card>
-    </v-col>
-  </v-row>
-
-  <v-row>
-    <v-col>
-      <v-card variant="outlined">
-        <v-card-title class="text-title-medium">
-          {{ t('dailyUsage') }}
-        </v-card-title>
-        <v-card-text>
-          <monitoring-account-histogram
-            v-if="dailyFetch.data.value"
-            :entries="dailyFetch.data.value.entries"
-            :dimension="dimension || null"
-          />
-        </v-card-text>
-      </v-card>
-    </v-col>
-  </v-row>
+  <!-- One chart at a time: the period is picked like the breakdown. -->
+  <monitoring-account-histogram
+    v-if="historyFetch.data.value"
+    :entries="historyFetch.data.value.entries"
+    :dimension="dimension || null"
+    data-testid="usage-history-chart"
+  />
 </template>
 
 <i18n lang="yaml">
 fr:
-  monthlyUsage: Consommation mensuelle (12 mois)
-  dailyUsage: Consommation journalière (30 jours)
+  period: Période
+  monthly: Par mois, 12 derniers mois
+  daily: Par jour, 30 derniers jours
   breakdown: Répartition
   total: Total
-  byModelRole: Par rôle de modèle
+  byModelRole: Par usage du modèle
   byModel: Par modèle
   byProfile: Par profil utilisateur
   byTokenClass: Par classe de jetons
 en:
-  monthlyUsage: Monthly usage (12 months)
-  dailyUsage: Daily usage (30 days)
+  period: Period
+  monthly: By month, last 12 months
+  daily: By day, last 30 days
   breakdown: Breakdown
   total: Total
-  byModelRole: By model role
+  byModelRole: By model use
   byModel: By model
   byProfile: By user profile
   byTokenClass: By token class
@@ -87,6 +77,11 @@ const props = defineProps<{
 const { t } = useI18n()
 
 const dimension = ref<UsageDimension | ''>('')
+const period = ref<'monthly' | 'daily'>('monthly')
+const periodItems = computed(() => [
+  { title: t('monthly'), value: 'monthly' },
+  { title: t('daily'), value: 'daily' }
+])
 
 const dimensionItems = computed(() => [
   { title: t('total'), value: '' },
@@ -98,11 +93,8 @@ const dimensionItems = computed(() => [
 
 const dimensionQuery = computed(() => dimension.value ? `&dimension=${dimension.value}` : '')
 
-const monthlyFetch = useFetch<{ entries: UsageEntry[] }>(
-  () => `${$apiPath}/usage/${props.accountType}/${props.accountId}/history?scope=account-monthly&months=12${dimensionQuery.value}`
-)
-
-const dailyFetch = useFetch<{ entries: UsageEntry[] }>(
-  () => `${$apiPath}/usage/${props.accountType}/${props.accountId}/history?scope=account-daily&days=30${dimensionQuery.value}`
-)
+const historyFetch = useFetch<{ entries: UsageEntry[] }>(() => {
+  const range = period.value === 'monthly' ? 'scope=account-monthly&months=12' : 'scope=account-daily&days=30'
+  return `${$apiPath}/usage/${props.accountType}/${props.accountId}/history?${range}${dimensionQuery.value}`
+})
 </script>

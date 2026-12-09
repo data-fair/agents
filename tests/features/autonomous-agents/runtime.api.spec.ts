@@ -3,12 +3,12 @@
  */
 import { test } from 'playwright/test'
 import assert from 'node:assert/strict'
-import { axiosAuth, superAdmin, clean } from '../../support/axios.ts'
+import { axiosAuth, superAdmin, clean, defaultQuotas } from '../../support/axios.ts'
 import { awaitRun } from '../../support/turn.ts'
 import { putMockSettings, mockModels, mockModelRef } from '../../support/settings.ts'
 import { startMcpFixture, type McpFixture } from '../../support/mcp-fixture.ts'
 import { partsText } from '../../../api/src/conversations/operations.ts'
-import { startTurnOverSocket, turnOverSocket, runOf } from '../../../dev/socket-turn.ts'
+import { startTurnOverSocket, turnOverSocket, runOf, runsOf } from '../../../dev/socket-turn.ts'
 
 /**
  * The tool calls of a stored turn, read out of its ordered parts.
@@ -83,9 +83,12 @@ test.describe('Autonomous agent conversations', () => {
   })
 
   test('listing without an agentId returns this person\'s usable threads', async () => {
+    await putMockSettings(admin, 'organization/test_agents_org1')
     const agent = await createAgent()
-    const { conversationId } = await turnOverSocket(orgAdmin, { agentId: agent.id, title: 'Used' }, 'hello')
+    await turnOverSocket(orgAdmin, { agentId: agent.id, title: 'Configured' }, 'hello')
+    const { conversationId } = await turnOverSocket(orgAdmin, { agentId: 'back-office-assistant', title: 'Used' }, 'hello')
 
+    // the chat's history is the personal assistants' threads: a configured agent's have their own page
     const list = await orgAdmin.get('/api/conversations/organization/test_agents_org1')
     assert.equal(list.status, 200)
     assert.deepEqual(list.data.results.map((c: any) => c.id), [conversationId])
@@ -124,29 +127,21 @@ test.describe('Autonomous agent conversations', () => {
     assert.equal(oneAgent.results.some((c: any) => c.id === theirs.conversationId), false)
   })
 
-  test('the agents list offers the personal assistant and the enabled autonomous agents this person may instruct', async () => {
+  test('mine offers the enabled autonomous agents this person may instruct', async () => {
     await putMockSettings(admin, 'organization/test_agents_org1')
     const agent = await createAgent({ instructors: [{ mode: 'member', type: 'user', id: 'test_agents_org1_user' }] })
     await createAgent({ title: 'Disabled', enabled: false })
     await createAgent({ title: 'Hidden' })
 
-    const adminList = (await orgAdmin.get('/api/conversations/organization/test_agents_org1/agents')).data.results
-    // The personal assistant is offered because the mock settings grant every role a model quota; it
-    // is exactly the gate conversation creation applies.
-    assert.ok(adminList.some((a: any) => a.id === 'back-office-assistant'))
+    const adminList = (await orgAdmin.get('/api/autonomous-agents/organization/test_agents_org1/mine')).data.results
     assert.ok(adminList.some((a: any) => a.id === agent.id))
-    assert.deepEqual(Object.keys(adminList[0]).sort(), ['id', 'title'], 'an entry is an id and a title, nothing more')
     assert.ok(adminList.some((a: any) => a.title === 'Hidden'), 'an account admin may instruct every enabled agent')
     assert.ok(!adminList.some((a: any) => a.title === 'Disabled'), 'a disabled agent must not be offered')
 
     // A listed instructor sees their agent, not the agents they were not granted: being able to
-    // enumerate every configured agent is itself a disclosure. The personal assistant is absent for
-    // them here because defaultQuotas grants no `user` quota — the same gate that would refuse their
-    // first personal-assistant message, so the picker not offering it is the honest answer.
-    const memberList = (await orgMember.get('/api/conversations/organization/test_agents_org1/agents')).data.results
-    assert.ok(memberList.some((a: any) => a.id === agent.id))
-    assert.ok(!memberList.some((a: any) => a.id === 'back-office-assistant'))
-    assert.ok(!memberList.some((a: any) => a.title === 'Hidden'))
+    // enumerate every configured agent is itself a disclosure.
+    const memberList = (await orgMember.get('/api/autonomous-agents/organization/test_agents_org1/mine')).data.results
+    assert.deepEqual(memberList.map((a: any) => a.id), [agent.id])
   })
 
   test('prompting a conversation appends the message and bumps the seq', async () => {
@@ -591,6 +586,30 @@ test.describe('Autonomous agent model loop', () => {
     assert.match(partsText(assistant.parts), /remembered/, 'the tool result of turn 1 must have reached the model on turn 2')
   })
 
+  test('a change of the instructions between turns clears the old tool results, and the next turn starts from them', async () => {
+    const over = { mcpServers: [{ serverId: 'dev-public-mcp' }] }
+    const agent = await createAgent(over)
+    await enrol(agent.id)
+    const { conversationId } = await runTurn({ agentId: agent.id }, `call tool echo {"value":"${'a'.repeat(800)}"}`)
+    for (const letter of ['b', 'c', 'd']) await runTurn(conversationId, `call tool echo {"value":"${letter.repeat(800)}"}`)
+    const firstCall = (await runTurn(conversationId, 'recall')).messages
+      .flatMap((m: any) => m.parts ?? []).find((p: any) => p.toolCallId && p.input?.value?.startsWith('a')).toolCallId
+    // Same tools, same instructions: nothing cleared so far.
+    const before = (await runsOf(orgAdmin, 'organization/test_agents_org1', conversationId)).flatMap((r: any) => r.context?.removed ?? [])
+    assert.deepEqual(before, [])
+
+    // The instructions change: the request's prefix does, and the oldest result goes (the newest 3 stay).
+    await admin.put(`/api/autonomous-agents/organization/test_agents_org1/${agent.id}`, agentBody({ ...over, persona: 'You answer very briefly.' }))
+    await enrol(agent.id)
+    const changed = await runTurn(conversationId, 'recall')
+    assert.equal(changed.run.status, 'done')
+    assert.deepEqual(changed.run.context?.removed, [{ toolCallId: firstCall, step: 1, reason: 'prefix-changed' }])
+
+    // The next turn, same prefix: the result stays cleared, carried rather than cleared again.
+    const next = await runTurn(conversationId, 'recall')
+    assert.deepEqual(next.run.context?.removed, [{ toolCallId: firstCall, step: 1, reason: 'cleared' }])
+  })
+
   test('a stored message that no longer matches the message model fails the turn, loudly', async () => {
     // The stored `parts` schema is loose on purpose — the state machine belongs to the library — so
     // nothing on the write path would catch a document the library no longer accepts. The read-side
@@ -789,6 +808,47 @@ test.describe('Autonomous agent budgets, quotas and abort', () => {
     const flat = JSON.stringify(usage)
     assert.match(flat, new RegExp(`autonomous-agent:${agent.id}`), 'spend must be keyed on the agent')
     assert.doesNotMatch(flat, /test_agents_org1_admin/, 'the instructing user must not be billed for an autonomous run')
+  })
+
+  test("an autonomous agent's own quota refuses its turns once spent, whoever instructs it", async () => {
+    const agent = await createAgent()
+    await enrol(agent.id)
+    // A daily window of 0.25 credits (monthly / 4): the first priced turn passes the check with nothing
+    // spent yet, and spends more than that.
+    await putMockSettings(admin, 'organization/test_agents_org1', {
+      models: mockModels({ inputPricePerMillion: 1000, outputPricePerMillion: 1000 }),
+      quotas: { ...defaultQuotas, autonomousAgent: { unlimited: false, monthlyLimit: 1 } }
+    })
+    const first = await startTurn(agent.id, 'hello')
+    const firstRun = await awaitRun(orgAdmin, first.conv.id, first.runId)
+    assert.equal(firstRun.status, 'done')
+    assert.ok(firstRun.credits > 0.25, `the first turn must spend past the daily window, spent ${firstRun.credits}`)
+
+    // The instructor is an admin, unlimited on the admin line: the agent's own line still applies.
+    const second = await startTurn(agent.id, 'hello again')
+    const secondRun = await awaitRun(orgAdmin, second.conv.id, second.runId)
+    assert.equal(secondRun.status, 'error')
+    assert.equal(secondRun.credits ?? 0, 0)
+    const assistant = (await messagesOf(second.conv.id)).find((m: any) => m.role === 'assistant')
+    assert.match(partsText(assistant.parts), /could not run/i)
+  })
+
+  // 0 is "no access" on every line of the table: a person's 0 refuses at the door (assertRoleQuota),
+  // an agent's must refuse its turns, not read as "no limit".
+  test('an autonomous agent line of 0 refuses its turns', async () => {
+    const agent = await createAgent()
+    await enrol(agent.id)
+    await putMockSettings(admin, 'organization/test_agents_org1', {
+      quotas: { ...defaultQuotas, autonomousAgent: { unlimited: false, monthlyLimit: 0 } }
+    })
+    const { conv, runId } = await startTurn(agent.id, 'hello')
+    const run = await awaitRun(orgAdmin, conv.id, runId)
+    assert.equal(run.status, 'error')
+    assert.equal(run.credits ?? 0, 0)
+    // the agent's line, not the instructor's: the chat must not tell them their own quota is used up
+    const assistant = (await messagesOf(conv.id)).find((m: any) => m.role === 'assistant')
+    const refusal = assistant.parts.find((p: any) => p.type === 'data-refusal')
+    assert.equal(refusal.data.scope, 'agent')
   })
 
   test('the per-run credit budget stops a turn that would otherwise keep calling tools', async () => {

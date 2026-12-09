@@ -29,13 +29,16 @@ import type { UsageIdentity } from '../usage/operations.ts'
 import type { getSettings } from '../settings/service.ts'
 import type { AgentSession } from '../agent-session/session.ts'
 import type { TurnSurface, TaskOutcome } from './service-tools.ts'
-import { withHostContext, chatFactsOnly, withServerFacts, personRoleFact, siteFact, LOCATION_KEY } from '../agent-session/host-events.ts'
+import { chatFactsOnly, withServerFacts, personRoleFact, siteFact, LOCATION_KEY } from '../agent-session/host-events.ts'
 import { usesPageTools } from '../agent-session/personal-agent.ts'
 import { isPersonalAgentId } from '@agents/shared/agent-audit'
 import { MODERATION_REFUSAL } from '../moderation/operations.ts'
 import { loadHistory, compactHistory, type HistoryContext } from './turn-history.ts'
+import { turnStartHistory, pageToolsKey, type ToolContext } from './step-context.ts'
+import { keptIncrements, placeIncrements, foldToldWithResults } from './host-placement.ts'
+import { nextIncrement, renderIncrement, HOST_CONTEXT_PART, type HostIncrement } from '../agent-session/host-increments.ts'
 import { pendingWaitReminder, settleInterruptedParts, type InterruptReason, type StopCause } from './interrupted-turn.ts'
-import { updateMessage, settleStoredToolPart, repauseStoredScript, storeEarlierScriptTrace, finishRun, conversationCost, type ApprovedCallsEnd } from './service.ts'
+import { updateMessage, settleStoredToolPart, repauseStoredScript, storeEarlierScriptTrace, finishRun, conversationCost, saveToolContext, type ApprovedCallsEnd } from './service.ts'
 import { storeScriptPause, scriptPauseOf, dropScriptPause } from '../code-mode/pauses.ts'
 import type { CodeModeApprovalInterrupt } from '@ai-sdk/code-mode'
 import type { ScriptDecision, ScriptSpent } from '../code-mode/code-tools.ts'
@@ -164,8 +167,16 @@ export interface TurnTarget {
    */
   messageSeq?: number
   /** The model's context for this turn, within budget, as it is sent. */
-  /** `previewRevisions`: the revision of the change each stored call was decided on, by call id (a replayed approval sends it). */
-  history: (request: TurnHistoryRequest) => Promise<{ messages: ModelMessage[], credits: number, hostContext: string, context?: HistoryContext, previewRevisions?: Record<string, string> }>
+  /**
+   * `prefixCleared`: results cleared before the first step because the page's tools changed since the last turn.
+   * `previewRevisions`: the revision of the change each stored call was decided on, by call id (a replayed approval sends it).
+   */
+  history: (request: TurnHistoryRequest) => Promise<{ messages: ModelMessage[], credits: number, hostContext: string, context?: HistoryContext, hostPart?: MessagePart, toolContext?: ToolContext, prefixCleared?: string[], previewRevisions?: Record<string, string> }>
+  /**
+   * Keep what the turn's last request sent (step-context.ts state) for the next turn's history: a conversation's turns
+   * follow each other; a task run starts fresh, and has none.
+   */
+  saveToolContext?: (state: ToolContext) => Promise<void>
   /** Persist the turn's structure as it stands: called when a call opens or settles. */
   persist: (parts: MessagePart[]) => Promise<void>
   frames: TurnFrames
@@ -240,42 +251,56 @@ export const conversationTarget = (
     messageSeq,
     history: async ({ identity, budget, settings, abortSignal, agentId }) => {
       const loaded = await loadHistory(run.conversationId, messageSeq, conversation)
-      const compacted = await compactHistory(
-        run,
-        identity,
-        loaded,
-        budget,
-        settings,
-        abortSignal,
-        { agentId }
-      )
-      // What the page has reported, folded into the last user turn at CALL time.
-      //
-      // In the last USER message rather than in the system prompt, for two reasons: the system prompt is the stable, cacheable prefix and page state
-      // changes every turn, and state presented as a standing instruction reads to the model as a rule
-      // rather than as an observation. Not persisted — it decorates this request only, so the stored
-      // conversation stays a record of what was said rather than of what was on screen each time.
-      //
-      // Plus, when the person's latest message interrupted a wait, the reminder that they were waited on
-      // (port of main's #75): LAST in the hidden block, so it is the final thing the model reads before
-      // their words. In the interrupted wait's own result it sat in history ahead of the new question, and
-      // judged runs answered the question and never waited again.
-      const reminder = pendingWaitReminder(compacted.messages)
-      const hostBlocks = { text: '' }
-      // An agent that does not work through its page (usesPageTools) is told the chat's own facts only.
-      const pageStore = session && (usesPageTools(agentId) ? session.hostEvents : chatFactsOnly(session.hostEvents, session.chatFactKeys))
-      // A configured agent is told who it talks to (the person's role in its organization) and on which site.
-      const configured = !isPersonalAgentId(agentId)
-      const facts = [
-        ...(configured && run.triggeredByRole ? [personRoleFact(run.triggeredByRole)] : []),
-        ...(configured && conversation.siteUrl ? [siteFact(conversation.siteUrl)] : [])
-      ]
-      const store = withServerFacts(pageStore ?? null, facts)
-      const history = store || reminder
-        ? withHostContext(compacted.messages, store, reminder ? [reminder] : [], hostBlocks)
-        : compacted.messages
-      return { messages: history, credits: compacted.credits, hostContext: hostBlocks.text, context: compacted.context, previewRevisions: loaded.previewRevisions }
+      // The results the previous turn's last request sent cleared, cleared again before anything reads the history, and
+      // the old ones cleared when the page's tools changed since (turnStartHistory): the increment below then tells
+      // again what they told (foldToldWithResults), and an unchanged prefix stays as it was sent.
+      const toolContext = conversation.toolContext
+      const pageTools = session && usesPageTools(agentId) ? pageToolsKey(session.tools()) : undefined
+      const start = turnStartHistory(loaded.messages, toolContext, pageTools, budget)
+      const compacted = await compactHistory(run, identity, { ...loaded, messages: start.messages }, budget, settings, abortSignal, { agentId })
+      // What the page reported, told by stored increments (agent-session/host-increments.ts): the keys
+      // that changed since the increments still sent told them, the events drained, then the reminder that
+      // the person was waited on, LAST so it is the final thing the model reads before their words (in the
+      // interrupted wait's own result it sat ahead of the new question, and judged runs answered the
+      // question and never waited again).
+      const kept = keptIncrements(loaded.hostIncrements, compacted.context)
+      let increment: HostIncrement | null = null
+      // An APPROVAL run tells nothing, and leaves the events pending for the next turn: the SDK executes
+      // the decided calls only when the history ends on the tool message holding the decision, and an
+      // increment placed after it left the approved call unrun and unanswered.
+      if (run.trigger !== 'approval') {
+        const reminder = pendingWaitReminder(compacted.messages)
+        // An agent that does not work through its page (usesPageTools) is told the chat's own facts only.
+        const pageStore = session && (usesPageTools(agentId) ? session.hostEvents : chatFactsOnly(session.hostEvents, session.chatFactKeys))
+        // A configured agent is told who it talks to (the person's role in its organization) and on which site.
+        const configured = !isPersonalAgentId(agentId)
+        const facts = [
+          ...(configured && run.triggeredByRole ? [personRoleFact(run.triggeredByRole)] : []),
+          ...(configured && conversation.siteUrl ? [siteFact(conversation.siteUrl)] : [])
+        ]
+        const store = withServerFacts(pageStore ?? null, facts)
+        increment = nextIncrement(
+          // The page values a tool result still sent reported after an action count as told too.
+          foldToldWithResults(kept, compacted.messages, compacted.seqs, session?.hostEvents.knownKeys() ?? new Set()),
+          store?.snapshot(),
+          store?.hasPending() ? store.takePending() : [],
+          reminder ? [reminder] : []
+        )
+      }
+      const told = [...kept, ...(increment ? [{ seq: messageSeq, increment }] : [])]
+      const messages = placeIncrements(compacted.messages, compacted.seqs, told.map(entry => ({ seq: entry.seq, text: renderIncrement(entry.increment) })))
+      return {
+        messages,
+        credits: compacted.credits,
+        hostContext: increment ? renderIncrement(increment) : '',
+        context: compacted.context,
+        ...(toolContext || start.prefixCleared.length ? { toolContext: { ...toolContext, cleared: [...(toolContext?.cleared ?? []), ...start.prefixCleared] } } : {}),
+        ...(start.prefixCleared.length ? { prefixCleared: start.prefixCleared } : {}),
+        ...(increment ? { hostPart: { type: HOST_CONTEXT_PART, data: increment } as unknown as MessagePart } : {}),
+        previewRevisions: loaded.previewRevisions
+      }
     },
+    saveToolContext: async (state) => { await saveToolContext(run.conversationId, state) },
     persist: async (parts) => { await updateMessage(run.conversationId, messageSeq, { parts, pending: true }) },
     frames: {
       delta: (kind, text) => { watcher()?.send({ type: 'delta', kind, text }) },

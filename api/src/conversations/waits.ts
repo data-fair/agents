@@ -63,10 +63,33 @@ export const settlePendingWait = async (conversationId: string, answer: (wait: P
 }
 
 /**
+ * How long the page must stay quiet before a wake takes its answer, and the most it is waited for. The
+ * followers of the person's gesture come after it: data-fair reports a dataset's creation, then its
+ * redirect to the dataset page once the call returns. Taken after one macrotask, a judged run's wake turn
+ * read the creation page as the location and the wizard as still open.
+ */
+export const WAKE_QUIET_MS = 300
+export const WAKE_SETTLE_MAX_MS = 2000
+
+const settling = new Set<string>()
+
+const pageSettled = async (session: AgentSession): Promise<void> => {
+  const started = Date.now()
+  for (;;) {
+    const now = Date.now()
+    const quietFor = now - session.hostEvents.lastChangeAt
+    const left = WAKE_SETTLE_MAX_MS - (now - started)
+    if (quietFor >= WAKE_QUIET_MS || left <= 0) return
+    await new Promise(resolve => setTimeout(resolve, Math.min(WAKE_QUIET_MS - quietFor, left)))
+  }
+}
+
+/**
  * Continue a conversation whose pending wait the person has just answered on the page.
  *
  * Called when the socket receives host events, and when a turn that handed over ends (an answer may
- * have arrived while it was finishing). The answer is what the wait tool used to return inside the
+ * have arrived while it was finishing). Once the page has settled (`pageSettled`), so the turn reads it
+ * as it is after the gesture. The answer is what the wait tool used to return inside the
  * turn — the first thing the person did, then the followers of the same gesture and the refreshes
  * that arrived meanwhile — so the settled call and the turn that continues from it read exactly as
  * before. A `wake` run carries no message of the person's: its history ends on that settled result.
@@ -86,10 +109,16 @@ export const wakeIfAnswered = async (conversationId: string, session: AgentSessi
   const handedOverAt = waiting.pendingWait.location
   const notNews = (event: { key?: string, detail?: string }) => event.key === LOCATION_KEY && handedOverAt !== undefined && event.detail === handedOverAt
   if (!session.hostEvents.hasWaitAnswer(notNews)) return
-  // One macrotask, as the wait tool did, so the followers of the same gesture (a keyed location event
-  // posted right after a creation event) ride in the same answer.
-  await new Promise(resolve => setTimeout(resolve, 0))
-  const events = session.hostEvents.takeWaitAnswer(notNews)
+  // One settler per conversation: the frames that arrive meanwhile are the followers it waits for.
+  if (settling.has(conversationId)) return
+  settling.add(conversationId)
+  let events: ReturnType<typeof session.hostEvents.takeWaitAnswer>
+  try {
+    await pageSettled(session)
+    events = session.hostEvents.takeWaitAnswer(notNews)
+  } finally {
+    settling.delete(conversationId)
+  }
   if (!events) return
   // A call the gate stopped in the SAME step as the wait (the handover won, so the turn ended `waiting`)
   // is rejected, as a new message rejects it: the person moved on without deciding, and the wake turn

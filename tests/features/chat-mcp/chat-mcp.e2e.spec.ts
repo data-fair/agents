@@ -21,7 +21,7 @@ test.describe('Chat MCP UI', () => {
     await expect(page.getByRole('heading', { name: 'Chat MCP Dev', level: 1 })).toBeVisible()
     await expect(page.getByLabel('Data')).toBeVisible()
 
-    await page.getByRole('button', { name: /Settings|Paramètres/ }).click()
+    await page.getByRole('button', { name: /Conversation info|Informations sur la conversation/ }).click()
     await page.getByRole('tab', { name: 'Tools' }).click()
 
     // Listed under the page's own source, with the description the page declared (discovery is asynchronous, hence the timeout).

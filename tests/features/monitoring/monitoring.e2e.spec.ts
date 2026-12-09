@@ -43,7 +43,7 @@ test.describe('Monitoring UI', () => {
     await expect(dayButtons).toHaveCount(7)
   })
 
-  test('Shows the monthly and daily histograms, stackable with a breakdown selector', async ({ page, goToWithAuth }) => {
+  test('Shows one histogram, monthly or daily, stackable with a breakdown selector', async ({ page, goToWithAuth }) => {
     const admin = await superAdmin
     await putMockSettings(admin, 'user/test_agents_standalone')
 
@@ -63,14 +63,15 @@ test.describe('Monitoring UI', () => {
     await goToWithAuth('/agents/admin/user/test_agents_standalone', 'test_agents_superadmin', { adminMode: true })
 
     await page.locator('#section-activity').scrollIntoViewIfNeeded()
-    await expect(page.getByText('Monthly usage (12 months)')).toBeVisible()
-    await expect(page.getByText('Daily usage (30 days)')).toBeVisible()
-
-    await page.locator('#section-activity .v-select').click()
-    await page.getByRole('option', { name: 'By model role' }).click()
-
-    // both account histograms still render, now stacked
-    await expect(page.locator('#section-activity canvas')).toHaveCount(2)
+    // one chart at a time, its period picked like its breakdown
+    await expect(page.locator('#section-activity canvas')).toHaveCount(1)
+    await page.locator('#section-activity .v-select').filter({ hasText: 'Breakdown' }).click()
+    await page.getByRole('option', { name: 'By model use' }).click()
+    await expect(page.locator('#section-activity canvas')).toHaveCount(1)
+    await expect(page.getByText('No data available')).toHaveCount(0)
+    await page.locator('#section-activity .v-select').filter({ hasText: 'Period' }).click()
+    await page.getByRole('option', { name: 'By day, last 30 days' }).click()
+    await expect(page.locator('#section-activity canvas')).toHaveCount(1)
     await expect(page.getByText('No data available')).toHaveCount(0)
   })
 

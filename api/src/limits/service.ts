@@ -29,9 +29,13 @@ export async function getLimits (owner: AccountKeys): Promise<Limits> {
   return limits
 }
 
-export async function getCreditInfo (owner: AccountKeys): Promise<{ limit: number, consumption: number }> {
+/**
+ * The account's credit allowance and consumption. `subscribed`: the record was pushed by the customers
+ * service (a subscription), not the defaults one created on first read.
+ */
+export async function getCreditInfo (owner: AccountKeys): Promise<{ limit: number, consumption: number, subscribed: boolean }> {
   const limits = await getLimits(owner)
-  return { limit: limits.ai_credits!.limit!, consumption: limits.ai_credits!.consumption! }
+  return { limit: limits.ai_credits!.limit!, consumption: limits.ai_credits!.consumption!, subscribed: !limits.defaults }
 }
 
 /** Called from recordUsage — keeps the customers-facing consumption counter in

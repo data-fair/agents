@@ -111,8 +111,11 @@ system prompt and 30 tools, ~4.7k tokens; cached tokens of ~10.9k, each variant 
 DeepSeek keeps its cache up to the changed tool; GLM loses most of it. Either way the following request is
 cached again, so a load costs about one uncached request, once. This is why loads are sticky and the catalog
 never changes, and why a load **appends**: each step sends the always-on tools first, in the map's order, then the
-loaded ones in the order they were loaded (`toolOrderFor`, passed as the SDK's `toolOrder` with `activeTools`).
-In the map the MCP tools come first, so without it a load would insert near the head of the list. `tool_choice: 'none'` must not be sent: GreenPT then drops the tools from the prompt.
+loaded ones in the order they were loaded, then **the page's tools last** (`toolOrderFor`, passed as the SDK's
+`toolOrder`, with `activeTools` when deferring). In the map the MCP tools come first, so without it a load would
+insert near the head of the list. The page's tools change on every navigation: last, they leave the whole list
+before them as it was. `toolOrder` is sent on every turn, deferring or not: without it the SDK sorts the tools
+alphabetically, and a page tool lands among the others. `tool_choice: 'none'` must not be sent: GreenPT then drops the tools from the prompt.
 
 ## In simulations
 

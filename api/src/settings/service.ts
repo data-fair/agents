@@ -9,11 +9,11 @@ import memoize from 'memoizee'
 import mongo from '#mongo'
 import type { Settings } from '#types'
 import { securityKey } from '../cipher/service.ts'
-import { decryptProviderApiKeys, defaultQuotas, defaultModeration } from './operations.ts'
+import { decryptProviderApiKeys, defaultQuotas, defaultModeration, withQuotaDefaults } from './operations.ts'
 
 // defined in operations.ts (pure, importable without #mongo/#config), re-exported
 // here because service.ts is where every consumer already reads them from
-export { defaultQuotas, defaultModeration }
+export { defaultQuotas, defaultModeration, withQuotaDefaults }
 
 export const emptySettings = (owner: AccountKeys): Settings => ({
   owner, providers: [], models: [], quotas: defaultQuotas, reviewPersonalAssistant: false, moderation: defaultModeration
@@ -54,5 +54,6 @@ export const getRawSettings = async (owner: AccountKeys): Promise<Settings | nul
  * than null.
  */
 export const getSettings = async (owner: AccountKeys): Promise<Settings> => {
-  return (await getRawSettings(owner)) ?? emptySettings(owner)
+  const settings = (await getRawSettings(owner)) ?? emptySettings(owner)
+  return { ...settings, quotas: withQuotaDefaults(settings.quotas) }
 }

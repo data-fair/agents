@@ -1,6 +1,6 @@
 /**
- * stateful E2E tests of an autonomous agent's activity: the Task runs and Conversations tabs of its page, and
- * a task run's own page, read like a conversation. Runs are seeded through the API, with the mock model.
+ * stateful E2E tests of an autonomous agent's activity: the Runs and Conversations views of its page, and
+ * a task run's view, read like a conversation. Runs are seeded through the API, with the mock model.
  */
 
 import { readFile } from 'node:fs/promises'
@@ -51,11 +51,11 @@ const skippedRun = async (agentId: string) => {
   await admin.post(`${agentBase(agentId)}/tasks/${task.id}/run`).catch(() => {})
 }
 
-const openRuns = async (page: Page, goToWithAuth: any, agentId: string, tab = 'runs') => {
-  await goToWithAuth(`/agents/organization/test_agents_org1/agents/${agentId}?tab=${tab}`, 'test_agents_superadmin', asSuperAdmin)
+const openRuns = async (page: Page, goToWithAuth: any, agentId: string, view = 'runs') => {
+  await goToWithAuth(`/agents/organization/test_agents_org1/agents/${agentId}?view=${view}`, 'test_agents_superadmin', asSuperAdmin)
 }
 const openRun = async (page: Page, goToWithAuth: any, agentId: string, runId: string) => {
-  await goToWithAuth(`/agents/organization/test_agents_org1/agents/${agentId}/runs/${runId}`, 'test_agents_superadmin', asSuperAdmin)
+  await goToWithAuth(`/agents/organization/test_agents_org1/agents/${agentId}?view=run&run=${runId}`, 'test_agents_superadmin', asSuperAdmin)
 }
 const runItem = (page: Page, text: string) => page.getByTestId('agent-run').filter({ hasText: text })
 
@@ -81,7 +81,7 @@ test.describe('Agent page, activity', () => {
       const reported = runItem(page, 'Reported digest')
       await expect(reported).toContainText('Run manually')
       // the outcome alone: "Done" is implied by it, and it never also reads as "no outcome"
-      await expect(reported).toContainText('Needs attention')
+      await expect(reported).toContainText('To follow up')
       await expect(reported).not.toContainText('Done')
       await expect(reported.getByTestId('agent-run-no-outcome')).toHaveCount(0)
       await expect(reported).toContainText('Two datasets are stale')
@@ -105,7 +105,7 @@ test.describe('Agent page, activity', () => {
 
       await runItem(page, 'Silent digest').click()
       await expect(page.getByTestId('task-run-view').getByTestId('agent-run-no-outcome')).toHaveText('No outcome reported, even after a reminder')
-      await page.getByTestId('task-run-view').getByRole('link', { name: 'Back to the agent' }).click()
+      await page.getByTestId('agent-menu-runs').click()
 
       // the status filter
       await page.getByRole('combobox').filter({ hasText: 'Status' }).click()
@@ -118,18 +118,39 @@ test.describe('Agent page, activity', () => {
     }
   })
 
-  test('a task run opens on its page, read as the review page reads a conversation, and its export downloads as a .jsonl', async ({ page, goToWithAuth }) => {
+  test('open follow-ups are marked, and filtered from the query', async ({ page, goToWithAuth }) => {
+    const agentId = await createAgent()
+    await Promise.all([
+      runTask(agentId, 'Reported digest', 'call tool report_outcome {"status":"needs-attention","summary":"Two datasets are stale"}'),
+      runTask(agentId, 'Silent digest', 'ignore the reminder')
+    ])
+    // the shape of a link to the open follow-ups
+    await openRuns(page, goToWithAuth, agentId, 'runs&followUp=open')
+    const filter = page.getByTestId('agent-runs-follow-up-filter').getByRole('checkbox')
+    await expect(filter).toBeChecked({ timeout: 20000 })
+    await expect(page.getByTestId('agent-run')).toHaveCount(1)
+    await expect(runItem(page, 'Reported digest').getByTestId('agent-run-follow-up')).toBeVisible()
+
+    await filter.uncheck()
+    await expect(page).not.toHaveURL(/followUp=/)
+    await expect(page.getByTestId('agent-run')).toHaveCount(2)
+    await expect(runItem(page, 'Silent digest').getByTestId('agent-run-follow-up')).toHaveCount(0)
+    await filter.check()
+    await expect(page).toHaveURL(/followUp=open/)
+    await expect(page.getByTestId('agent-run')).toHaveCount(1)
+  })
+
+  test('a task run opens in the page, read as the review page reads a conversation, and its export downloads as a .jsonl', async ({ page, goToWithAuth }) => {
     const agentId = await createAgent()
     const runId = await runTask(agentId, 'Greeting', 'hello')
     await openRuns(page, goToWithAuth, agentId)
     await runItem(page, 'Greeting').click()
 
-    await expect(page).toHaveURL(new RegExp(`/agents/${agentId}/runs/${runId}$`))
+    await expect(page).toHaveURL(new RegExp(`/agents/${agentId}\\?view=run&run=${runId}$`))
     const view = page.getByTestId('task-run-view')
-    await expect(view).toContainText('Greeting')
-    // the message the model was given as the user's turn (the task's title, then its prompt), the mock's answer
-    // as the agent's, in the chat's own transcript
-    await expect(view.locator('.agent-chat__user-bubble')).toHaveText(/^Planned task "Greeting":\s+hello$/)
+    // the task's title, then its prompt, as a person reads them (the model read them framed in English), the
+    // mock's answer as the agent's, in the chat's own transcript
+    await expect(view.locator('.agent-chat__user-bubble')).toHaveText(/^\s*Planned task “Greeting”\s+hello\s*$/)
     await expect(view.locator('.assistant-content').filter({ hasText: 'world' })).toHaveCount(1)
     // read-only: nothing to type into
     await expect(view.getByRole('textbox')).toHaveCount(0)
@@ -162,9 +183,9 @@ test.describe('Agent page, activity', () => {
     const lines = (await readFile(await download.path(), 'utf8')).trim().split('\n').map(line => JSON.parse(line))
     expect(lines[0].type).toBe('meta')
 
-    // back to the agent, on the task runs tab
-    await view.getByRole('link', { name: 'Back to the agent' }).click()
-    await expect(page).toHaveURL(/tab=runs/)
+    // back to the runs, from the menu (no back button: the host's crumbs lead back)
+    await page.getByTestId('agent-menu-runs').click()
+    await expect(page).toHaveURL(/view=runs/)
     await expect(runItem(page, 'Greeting')).toBeVisible()
   })
 
@@ -191,7 +212,7 @@ test.describe('Agent page, activity', () => {
     const started = await startTurnOverSocket(orgAdmin, { agentId }, 'hello', { hiddenContext: 'The open dataset is "roads".' })
     await awaitRunEnd(agentId, started.runId)
 
-    await openRuns(page, goToWithAuth, agentId, 'conversations')
+    await openRuns(page, goToWithAuth, agentId, 'history')
     const row = page.getByTestId('review-row')
     await expect(row).toHaveCount(1, { timeout: 20000 })
     await expect(row.getByText('hello', { exact: true })).toBeVisible()
@@ -206,7 +227,7 @@ test.describe('Agent page, activity', () => {
     await expect(hidden).toContainText('The open dataset is "roads".')
   })
 
-  test('conversations are listed one per conversation, apart from task runs, and open on the review page', async ({ page, goToWithAuth }) => {
+  test('conversations are listed one per conversation, apart from task runs, and open in the agent\'s page', async ({ page, goToWithAuth }) => {
     const agentId = await createAgent()
     await runTask(agentId, 'Task digest', 'hello')
     // two turns of one conversation: one row
@@ -223,16 +244,16 @@ test.describe('Agent page, activity', () => {
     await expect(runItem(page, 'Task digest')).toBeVisible()
     await expect(page.getByTestId('agent-run')).toHaveCount(1)
 
-    await openRuns(page, goToWithAuth, agentId, 'conversations')
+    await openRuns(page, goToWithAuth, agentId, 'history')
     const rows = page.getByTestId('review-row')
     await expect(rows).toHaveCount(1, { timeout: 20000 })
     await expect(rows).toContainText('hello')
     await rows.click()
-    await expect(page).toHaveURL(new RegExp(`/agents/organization/test_agents_org1/review/${first.conversationId}`))
+    await expect(page).toHaveURL(new RegExp(`/agents/${agentId}\\?view=history&conversation=${first.conversationId}$`))
     await expect(page.locator('.agent-chat__user-bubble').first()).toHaveText('hello')
 
-    // a conversation run's page (a tripwire or reviewer notification can name one) sends on to the review
+    // a conversation run's page (a tripwire or reviewer notification can name one) sends on to its conversation
     await openRun(page, goToWithAuth, agentId, second.runId)
-    await expect(page).toHaveURL(new RegExp(`/agents/organization/test_agents_org1/review/${first.conversationId}`), { timeout: 20000 })
+    await expect(page).toHaveURL(new RegExp(`/agents/${agentId}\\?view=history&conversation=${first.conversationId}$`), { timeout: 20000 })
   })
 })

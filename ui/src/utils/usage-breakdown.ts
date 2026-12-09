@@ -18,7 +18,7 @@ const VALUE_ORDER: Partial<Record<UsageDimension, string[]>> = {
   // 'tools' is a removed role: records written before its removal still carry it, so it stays
   // displayable (and ordered) for the history they cover. Usage records are never rewritten.
   modelRole: ['assistant', 'tools', 'summarizer', 'moderator'],
-  profile: ['admin', 'contrib', 'user', 'external', 'anonymous'],
+  profile: ['admin', 'contrib', 'user', 'external', 'anonymous', 'autonomousAgent'],
   tokenType: ['input', 'cachedInput', 'output']
 }
 
@@ -44,6 +44,7 @@ export function formatBreakdownValue (dimension: UsageDimension, value: string):
     return slash === -1 ? value : value.slice(slash + 1)
   }
   if (dimension === 'tokenType') return TOKEN_TYPE_LABELS[value] ?? value
+  if (dimension === 'profile' && value === 'autonomousAgent') return 'Autonomous agent'
   if (dimension === 'modelRole' || dimension === 'profile') {
     return value.charAt(0).toUpperCase() + value.slice(1)
   }

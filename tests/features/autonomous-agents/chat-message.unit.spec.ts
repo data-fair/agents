@@ -28,6 +28,26 @@ test.describe('autonomousAgentMessageToChat', () => {
     assert.deepEqual(chat.toolInvocations?.map(t => t.change), [change, { unavailable: true, at: 'x' }, undefined])
   })
 
+  test('a task run\'s prompt reads as the task\'s own, not as the model\'s English framing', async () => {
+    const { runAsMessages } = await import('../../../api/src/tasks/run-messages.ts')
+    const [prompt] = runAsMessages({ id: 'r1', taskTitle: 'Veille', prompt: 'Vérifie les jeux de données' })
+    // the model reads the framed text (data parts are not sent to it)
+    assert.match((prompt.parts[0] as any).text, /^Planned task "Veille"/)
+    const chat = autonomousAgentMessageToChat({ seq: 1, role: 'user', parts: prompt.parts as any })
+    assert.equal(chat.content, 'Vérifie les jeux de données')
+    assert.equal(chat.taskTitle, 'Veille')
+  })
+
+  test('what the page told the turn, at the head of its record, shows nothing', () => {
+    const chat = autonomousAgentMessageToChat({
+      ...base,
+      role: 'assistant',
+      parts: [{ type: 'data-host-context', data: { intro: true, state: { page: 'the datasets list' }, events: [], trailing: [] } } as any, { type: 'text', text: 'hello' }]
+    })
+    assert.equal(chat.content, 'hello')
+    assert.deepEqual(chat.blocks, [{ type: 'text', text: 'hello' }])
+  })
+
   test('carries role and content through', () => {
     const chat = autonomousAgentMessageToChat({ ...base, parts: [{ type: 'text', text: 'hello' }] })
     assert.equal(chat.role, 'user')

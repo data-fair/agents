@@ -122,9 +122,16 @@ export async function enforceQuotas (owner: AccountKeys, quotas: Quotas, identit
   // per-user (or per-IP) role cap
   if (identity.trackPerUser) {
     const roleLimits = quotas[identity.role]
+    // An autonomous agent's line is the agent's, not its instructor's: the chat says so.
+    const scope = identity.role === 'autonomousAgent' ? 'agent' : 'user'
+    // 0 is "no access" on every line: a person's 0 is already refused by assertRoleQuota, an
+    // autonomous agent's is refused here (no door check applies to the agent itself).
+    if (roleLimits && !roleLimits.unlimited && !roleLimits.monthlyLimit) {
+      return { allowed: false, reason: 'No access: quota of 0', scope, period: 'monthly', usage: 0, limit: 0, resetsAt: getMonthlyResetsAt() }
+    }
     if (roleLimits && !roleLimits.unlimited && roleLimits.monthlyLimit) {
       const usage = await getUsage(owner, identity.usageUserId)
-      return firstQuotaViolation([{ usage, limits: roleLimits, scope: 'user' }])
+      return firstQuotaViolation([{ usage, limits: roleLimits, scope }])
     }
   }
   return null

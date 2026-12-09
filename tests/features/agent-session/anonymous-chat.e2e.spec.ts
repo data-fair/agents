@@ -43,7 +43,7 @@ test.describe('Anonymous chat', () => {
     await expect(page.getByText('world')).toBeVisible()
 
     // Their own consumption is readable too, with the per-IP quota they are held to.
-    await page.getByRole('button', { name: /^Settings$/ }).click()
+    await page.getByRole('button', { name: /^Conversation info$/ }).click()
     await page.getByRole('tab', { name: 'Consumption' }).click()
     await expect(page.getByTestId('consumption-conversation')).not.toHaveText(/\b0 credits/)
     await page.getByRole('button', { name: 'Close' }).click()

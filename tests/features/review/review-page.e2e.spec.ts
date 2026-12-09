@@ -73,7 +73,7 @@ test.describe('Activity and review pages', () => {
 
     // The telemetry the conversation cannot carry. Per-call detail lives on the run: which model
     // answered, and what the turn cost.
-    await expect(page.getByText('1 turns', { exact: false })).toBeVisible({ timeout: 15000 })
+    await expect(page.getByText('1 turn', { exact: false })).toBeVisible({ timeout: 15000 })
     await expect(page.getByText('mock-model').first()).toBeVisible()
 
     // The whole replacement for the trace evaluator: one button, one file. Asserted through a real
