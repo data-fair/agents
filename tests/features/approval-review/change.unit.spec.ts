@@ -122,7 +122,12 @@ test('parseChange bounds the target text to 200 characters and counts it in the 
   const parsed = parseChange({ ...well(), target: { title: 'T'.repeat(5000), label: 'L'.repeat(5000) } }, NOW) as any
   assert.equal(parsed.target.title.length, 200)
   assert.equal(parsed.target.label.length, 200)
+  // a cut text says so where it is shown: the card and the reviewer read the title, not a flag
+  assert.equal(parsed.target.title, 'T'.repeat(199) + '…')
+  assert.equal(parsed.target.label, 'L'.repeat(199) + '…')
   assert.equal(parsed.cut, false)
+  const exact = parseChange({ ...well(), target: { title: 'T'.repeat(200) } }, NOW) as any
+  assert.equal(exact.target.title, 'T'.repeat(200))
 })
 
 test('parseChange: many tiny changes are cut within a time limit', () => {
