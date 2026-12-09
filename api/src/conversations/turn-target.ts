@@ -34,10 +34,12 @@ import { usesPageTools } from '../agent-session/personal-agent.ts'
 import { isPersonalAgentId } from '@agents/shared/agent-audit'
 import { MODERATION_REFUSAL } from '../moderation/operations.ts'
 import { loadHistory, compactHistory, type HistoryContext } from './turn-history.ts'
+import type { StepContextState } from './step-context.ts'
+import { applyClearedIds } from './compaction-policy.ts'
 import { keptIncrements, placeIncrements, foldToldWithResults } from './host-placement.ts'
 import { nextIncrement, renderIncrement, HOST_CONTEXT_PART, type HostIncrement } from '../agent-session/host-increments.ts'
 import { pendingWaitReminder, settleInterruptedParts, type InterruptReason, type StopCause } from './interrupted-turn.ts'
-import { updateMessage, settleStoredToolPart, repauseStoredScript, storeEarlierScriptTrace, finishRun, conversationCost, type ApprovedCallsEnd } from './service.ts'
+import { updateMessage, settleStoredToolPart, repauseStoredScript, storeEarlierScriptTrace, finishRun, conversationCost, saveToolContext, type ApprovedCallsEnd } from './service.ts'
 import { storeScriptPause, scriptPauseOf, dropScriptPause } from '../code-mode/pauses.ts'
 import type { CodeModeApprovalInterrupt } from '@ai-sdk/code-mode'
 import type { ScriptDecision, ScriptSpent } from '../code-mode/code-tools.ts'
@@ -166,7 +168,12 @@ export interface TurnTarget {
    */
   messageSeq?: number
   /** The model's context for this turn, within budget, as it is sent. */
-  history: (request: TurnHistoryRequest) => Promise<{ messages: ModelMessage[], credits: number, hostContext: string, context?: HistoryContext, hostPart?: MessagePart }>
+  history: (request: TurnHistoryRequest) => Promise<{ messages: ModelMessage[], credits: number, hostContext: string, context?: HistoryContext, hostPart?: MessagePart, toolContext?: StepContextState }>
+  /**
+   * Keep what the turn's last request sent (step-context.ts state) for the next turn's history: a conversation's turns
+   * follow each other; a task run starts fresh, and has none.
+   */
+  saveToolContext?: (state: StepContextState) => Promise<void>
   /** Persist the turn's structure as it stands: called when a call opens or settles. */
   persist: (parts: MessagePart[]) => Promise<void>
   frames: TurnFrames
@@ -241,7 +248,10 @@ export const conversationTarget = (
     messageSeq,
     history: async ({ identity, budget, settings, abortSignal, agentId }) => {
       const loaded = await loadHistory(run.conversationId, messageSeq, conversation)
-      const compacted = await compactHistory(run, identity, loaded, budget, settings, abortSignal, { agentId })
+      // The results the previous turn's last request sent cleared, cleared again before anything reads the history:
+      // the next increment then tells again what they told (foldToldWithResults), and the prefix stays as it was sent.
+      const toolContext = conversation.toolContext
+      const compacted = await compactHistory(run, identity, { ...loaded, messages: applyClearedIds(loaded.messages, toolContext?.cleared ?? []) }, budget, settings, abortSignal, { agentId })
       // What the page reported, told by stored increments (agent-session/host-increments.ts): the keys
       // that changed since the increments still sent told them, the events drained, then the reminder that
       // the person was waited on, LAST so it is the final thing the model reads before their words (in the
@@ -278,9 +288,11 @@ export const conversationTarget = (
         credits: compacted.credits,
         hostContext: increment ? renderIncrement(increment) : '',
         context: compacted.context,
+        ...(toolContext ? { toolContext } : {}),
         ...(increment ? { hostPart: { type: HOST_CONTEXT_PART, data: increment } as unknown as MessagePart } : {})
       }
     },
+    saveToolContext: async (state) => { await saveToolContext(run.conversationId, state) },
     persist: async (parts) => { await updateMessage(run.conversationId, messageSeq, { parts, pending: true }) },
     frames: {
       delta: (kind, text) => { watcher()?.send({ type: 'delta', kind, text }) },

@@ -369,14 +369,17 @@ fr:
   removedLine: "Étape {step} : résultat de {tool} ({reason})"
   removedReason:
     cleared: retiré pour libérer du contexte, remplacé par un espace réservé
+    prefix-changed: retiré quand les outils ou les instructions ont changé, remplacé par un espace réservé
     image-earlier: image non renvoyée, une image plus récente l'a remplacée
     image-unsupported: image non envoyée, ce modèle ne lit pas les images
   notSent:
     cleared: "Non renvoyé au modèle à partir du tour {turn}, étape {step} : retiré pour libérer du contexte"
+    prefix-changed: "Non renvoyé au modèle à partir du tour {turn}, étape {step} : retiré quand les outils ou les instructions ont changé"
     image-earlier: "Image non renvoyée au modèle à partir du tour {turn}, étape {step}"
     image-unsupported: "Image non envoyée au modèle (il ne lit pas les images)"
   notSentRun:
     cleared: "Non renvoyé au modèle à partir de l'étape {step} : retiré pour libérer du contexte"
+    prefix-changed: "Non renvoyé au modèle à partir de l'étape {step} : retiré quand les outils ou les instructions ont changé"
     image-earlier: "Image non renvoyée au modèle à partir de l'étape {step}"
     image-unsupported: "Image non envoyée au modèle (il ne lit pas les images)"
   stepInstructions: "Étape {step} : d'autres instructions que celles ci-dessus"
@@ -450,14 +453,17 @@ en:
   removedLine: "Step {step}: result of {tool} ({reason})"
   removedReason:
     cleared: removed to free context, replaced by a placeholder
+    prefix-changed: removed when the tools or the instructions changed, replaced by a placeholder
     image-earlier: image not sent again, a later image replaced it
     image-unsupported: image not sent, this model does not read images
   notSent:
     cleared: "Not sent to the model again from turn {turn}, step {step}: removed to free context"
+    prefix-changed: "Not sent to the model again from turn {turn}, step {step}: removed when the tools or the instructions changed"
     image-earlier: "Image not sent to the model again from turn {turn}, step {step}"
     image-unsupported: "Image not sent to the model (it does not read images)"
   notSentRun:
     cleared: "Not sent to the model again from step {step}: removed to free context"
+    prefix-changed: "Not sent to the model again from step {step}: removed when the tools or the instructions changed"
     image-earlier: "Image not sent to the model again from step {step}"
     image-unsupported: "Image not sent to the model (it does not read images)"
   stepInstructions: "Step {step}: other instructions than the ones above"

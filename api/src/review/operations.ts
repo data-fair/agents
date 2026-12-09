@@ -116,7 +116,7 @@ const GUIDE = [
   'run\'s `context` says how. `context.recap`: the messages up to `coversUpToSeq` were replaced by a summary',
   '(the `summary` is on the run that wrote it, `written: true`; later runs name its `generation`).',
   '`context.removed`: tool results the model got a placeholder for instead, from that `step` of the run on',
-  '(`cleared` to free context; `image-earlier`, `image-unsupported`: an image not sent). `context.steps`: a',
+  '(`cleared` to free context; `prefix-changed`: cleared when the tools or instructions changed; `image-earlier`, `image-unsupported`: an image not sent). `context.steps`: a',
   'step given other instructions than `systemPrompt`, or a message added after the history (`injected`).',
   'A user message starting with a `<hidden-context>` block carries what the page added to what the person typed.',
   'An agent reading this through its read_conversation tool passes the line (and offset) instead of using sed.'

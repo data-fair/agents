@@ -156,6 +156,21 @@ export default {
         // The run that wrote it, whose `context.recap` holds the summary for review: later runs name it only.
         runId: { type: 'string' }
       }
+    },
+    /**
+     * What the last turn's last request sent, for the next turn: a CACHE of what the model was sent, like `compaction`.
+     * `hash`: the request's prefix (tools, instructions; compaction-policy.ts prefixHash). `cleared`: the tool results
+     * it sent as placeholders, sent so again at the next turn's start, so a turn's history reads as the last request
+     * did and the provider's cache of it holds (docs/architecture/context-management.md).
+     */
+    toolContext: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['cleared'],
+      properties: {
+        hash: { type: 'string' },
+        cleared: { type: 'array', items: { type: 'string' } }
+      }
     }
   }
 }

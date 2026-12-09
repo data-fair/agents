@@ -10,7 +10,8 @@ import { streamText, isStepCount, convertToModelMessages, NoSuchToolError, type 
 // 'ai' does not re-export JSONObject; @ai-sdk/provider is where the library declares it.
 import type { JSONObject } from '@ai-sdk/provider'
 import { STEP_LIMIT, repeatedCallGuard, loopGuardPrepareStep, repeatedCallNudge, STREAM_IDLE_TIMEOUT_MS, createIdleWatchdog } from './loop-guards.ts'
-import { toolDefinitionOf, saveToolDefinitions } from './tool-definitions.ts'
+import { toolDefinitionOf, saveToolDefinitions, type ToolDefinition } from './tool-definitions.ts'
+import { prefixHash } from './compaction-policy.ts'
 import type { AutonomousAgent, ConversationRun } from '#types'
 import { withCallPath, describeFileArguments, type CallPathContext } from '../files/call-path.ts'
 import { buildSystemPrompt, turnOffersApprovals, modelTools, type ToolSet, usageIdentityFor, partsText, withAppendedText, type RunStopReason, type MessagePart } from './operations.ts'
@@ -492,9 +493,20 @@ export const runModelLoop = async (ctx: ModelLoopContext): Promise<TurnResult> =
   const idleWatchdog = createIdleWatchdog(STREAM_IDLE_TIMEOUT_MS, () => {
     idleAbort.abort(new Error(`the model stream went silent for ${STREAM_IDLE_TIMEOUT_MS / 1000}s`))
   })
+  // Each tool's definition as sent, rendered once per tool object, for the request's prefix hash (prepareStep).
+  const definitions = new Map<string, { tool: Tool, definition: Promise<ToolDefinition> }>()
+  const definitionOf = (name: string, tool: Tool): Promise<ToolDefinition> => {
+    const known = definitions.get(name)
+    if (known?.tool === tool) return known.definition
+    const definition = toolDefinitionOf(name, tool)
+    definitions.set(name, { tool, definition })
+    return definition
+  }
+  let stepsPrepared = false
   // Context between steps (./step-context.ts): composed AFTER the loop guards' rebuild, which owns `messages`.
   const stepContext = createStepContext(budget, {
     imageInput: entry.imageInput,
+    ...(loaded.toolContext ? { initial: loaded.toolContext } : {}),
     onRemoved: (toolCallId, reason, step) => {
       if (!removed.some(known => known.toolCallId === toolCallId && known.reason === reason)) removed.push({ toolCallId, step, reason })
     }
@@ -580,9 +592,13 @@ export const runModelLoop = async (ctx: ModelLoopContext): Promise<TurnResult> =
         stepInstructions = promptFor()
         debug('page skills changed mid-turn: prompt rebuilt')
       }
+      // What this request sends before the messages: when it differs from the previous request's (this turn's, or the
+      // last one of the previous turn), the old tool results are cleared (step-context.ts).
+      const prefix = prefixHash(await Promise.all(order.map(name => definitionOf(name, liveTools[name] as Tool))), stepInstructions ?? systemPrompt)
+      stepsPrepared = true
       const guarded = loopGuardPrepareStep(options)
       noteStep(step, stepInstructions ?? systemPrompt, repeatedCallNudge(options.steps))
-      return { ...guarded, messages: stepContext(guarded.messages, step), ...(stepInstructions ? { instructions: stepInstructions } : {}), ...(active ? { activeTools: active } : {}), toolOrder: order }
+      return { ...guarded, messages: stepContext(guarded.messages, step, prefix), ...(stepInstructions ? { instructions: stepInstructions } : {}), ...(active ? { activeTools: active } : {}), toolOrder: order }
     },
     // A call to a listed tool not loaded yet: it is not in the step's tools, so the SDK fails it as unknown; the
     // model reads how to load it instead of the list of every tool it has.
@@ -972,6 +988,11 @@ export const runModelLoop = async (ctx: ModelLoopContext): Promise<TurnResult> =
     idleWatchdog.stop()
     streamEnded = true
     await latePersists
+    // What the last request sent, for the next turn's history (step-context.ts): kept once a step was prepared, also
+    // when the turn failed after it, since the request went out.
+    if (stepsPrepared && target.saveToolContext) {
+      await target.saveToolContext(stepContext.state()).catch(err => log.error('could not keep the turn\'s tool context', { code: 'run-tool-context', runId: run.id, err }))
+    }
   }
 
   const steps = (await result.steps).length

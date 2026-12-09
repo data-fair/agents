@@ -820,6 +820,14 @@ export const saveCompaction = async (
 }
 
 /**
+ * Keep what the turn's last request sent for the next turn (the conversation's `toolContext`): a CACHE of what the
+ * model was sent, like the compaction recap, never the record.
+ */
+export const saveToolContext = async (conversationId: string, toolContext: { hash?: string, cleared: string[] }) => {
+  await mongo.conversations.updateOne({ id: conversationId }, { $set: { toolContext } })
+}
+
+/**
  * Continue a task run as the person's own conversation: its two messages (the task's prompt, what the agent
  * produced) seed a thread the person then talks in. One conversation per run and person: a second call answers
  * the same one. The caller has checked the person is an organization admin of the owner.

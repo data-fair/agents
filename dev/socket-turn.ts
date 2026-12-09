@@ -45,7 +45,7 @@ const refusal = (frame: { status?: number, message?: string }): Error & { status
 
 const base = (owner: string, conversationId: string) => `/api/conversations/${owner}/${conversationId}`
 
-const runsOf = async (ax: Ax, owner: string, conversationId: string): Promise<any[]> =>
+export const runsOf = async (ax: Ax, owner: string, conversationId: string): Promise<any[]> =>
   (await ax.get(`${base(owner, conversationId)}/runs`)).data.results
 
 /**
