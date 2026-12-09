@@ -163,6 +163,24 @@ test.describe('wait_for_user_action over the socket', () => {
     assert.equal(record.parts[0].type, 'data-host-context')
   })
 
+  test('the wake waits for the page to settle: a redirect reported just after the click rides in the answer', async () => {
+    const { socket, conversationId } = await handOver()
+    socket.send({ type: 'host-state', state: { wizard: '{"ready":true}' } })
+    await new Promise(resolve => setTimeout(resolve, 100))
+    // The click's own event, then the page's redirect once the creation call came back.
+    socket.send({ type: 'host-events', events: [{ name: 'dataset-created', detail: 'd1', at: Date.now() }] })
+    await new Promise(resolve => setTimeout(resolve, 150))
+    socket.send({ type: 'host-state', state: { location: '/dataset/d1', wizard: null } })
+    const frames = await collect(socket, all => turnEnds(all).length > 0)
+    assert.equal(turnEnds(frames)[0].stopReason, 'completed')
+
+    const output = String(waitPart(frames, 'output-available')?.output)
+    assert.match(output, /dataset-created/)
+    assert.match(output, /location: \/dataset\/d1/, 'the redirect is in the answer')
+    const wake = (await runs(conversationId)).find(r => r.trigger === 'wake')
+    assert.match(wake.hostContext, /- location: \/dataset\/d1/, 'the turn reads the page after the redirect')
+  })
+
   test('the waiting label clears once the wait is answered', async () => {
     const { socket } = await handOver()
     socket.send({ type: 'host-events', events: [{ name: 'clicked Create', at: Date.now() }] })

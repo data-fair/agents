@@ -133,8 +133,11 @@ export class HostEventStore {
   private state = new Map<string, AgentEvent>()
   private recent: AgentEvent[] = []
   private pending: AgentEvent[] = []
+  /** When the page last reported anything, a value or a withdrawal: what a wake waits to go quiet (waits.ts). */
+  lastChangeAt = 0
 
   push (event: AgentEvent): void {
+    this.lastChangeAt = Date.now()
     if (event.key) {
       this.state.set(event.key, event)
       // Map.set keeps an existing key's position, so the first entry is always the
@@ -167,6 +170,7 @@ export class HostEventStore {
   }
 
   withdraw (key: string): void {
+    this.lastChangeAt = Date.now()
     this.state.delete(key)
   }
 

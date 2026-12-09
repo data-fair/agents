@@ -203,8 +203,10 @@ and since a click, a message and Stop can race, settling starts by claiming `pen
 atomic `$unset`: exactly one of them wins.
 
 - **They act on the page.** The session reports every host frame (`onHostEvents`), and
-  `wakeIfAnswered` (in the executor) checks the buffer: if it holds an answer, the call is settled
-  with a `<host-events>` block of it — the first thing the person did, then the followers of the
+  `wakeIfAnswered` (in the executor) checks the buffer: if it holds an answer, it waits for the page
+  to settle (`WAKE_QUIET_MS` = 300 ms without a frame, at most `WAKE_SETTLE_MAX_MS` = 2 s; one settler
+  per conversation, not awaited in the socket's in-order frame chain, which carries the frames it
+  waits for), then the call is settled with a `<host-events>` block of it — the first thing the person did, then the followers of the
   same gesture and the refreshes that arrived meanwhile, exactly what the blocking tool used to
   return — and a run with trigger `wake` starts. It carries no message of the person's: its history
   ends on that settled result, so the model continues as it did mid-turn. It is billed as the person
