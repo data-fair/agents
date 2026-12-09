@@ -1,11 +1,13 @@
 import { test } from 'playwright/test'
 import assert from 'node:assert/strict'
-import { foldTold, nextIncrement, renderIncrement, HOST_CHANGES_HEADER, type HostIncrement } from '../../../api/src/agent-session/host-increments.ts'
+import { nextIncrement, renderIncrement, HOST_CHANGES_HEADER, type HostIncrement } from '../../../api/src/agent-session/host-increments.ts'
 import { HOST_STATE_INTRO } from '../../../api/src/agent-session/host-events.ts'
+import { foldToldWithResults } from '../../../api/src/conversations/host-placement.ts'
 
 const snap = (state: Record<string, string>) => ({ state: Object.entries(state).map(([key, detail]) => ({ name: key, key, detail, at: 1000 })), recent: [] })
 const event = (name: string, at = 1000) => ({ name, at })
 const inc = (state: HostIncrement['state'], intro = false): HostIncrement => ({ intro, state, events: [], trailing: [] })
+const foldTold = (increments: HostIncrement[]) => foldToldWithResults(increments.map((increment, i) => ({ seq: i + 1, increment })), [], [], new Set())
 
 test.describe('host context increments', () => {
   test('the first increment tells the whole state, with the intro', () => {

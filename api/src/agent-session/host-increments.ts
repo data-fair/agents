@@ -37,18 +37,6 @@ export type HostIncrement = {
   trailing: string[]
 }
 
-/** What the increments still sent to the model have told, in order: the latest value per key. */
-export function foldTold (increments: HostIncrement[]): Record<string, string> {
-  const told: Record<string, string> = {}
-  for (const increment of increments) {
-    for (const [key, value] of Object.entries(increment.state)) {
-      if (value === null) delete told[key]
-      else told[key] = value
-    }
-  }
-  return told
-}
-
 /** This turn's increment against what was told, or null when it has nothing to tell. */
 export function nextIncrement (
   told: Record<string, string>,

@@ -11,6 +11,7 @@
 import type { ModelMessage } from 'ai'
 import { HOST_CONTEXT_PART, type HostIncrement } from '../agent-session/host-increments.ts'
 import { KEEP_TOOL_RESULTS } from './compaction-policy.ts'
+import { HOST_EVENTS_OPEN, HOST_EVENTS_CLOSE } from '../agent-session/host-events.ts'
 import type { HistoryContext } from './turn-history.ts'
 
 export type StoredIncrement = { seq: number, increment: HostIncrement }
@@ -34,6 +35,61 @@ export function keptIncrements (entries: StoredIncrement[], context: HistoryCont
   const covered = context.recap?.coversUpToSeq
   const afterRecap = covered === undefined ? entries : entries.filter(entry => entry.seq > covered)
   return context.cleared.length ? afterRecap.slice(-KEEP_TOOL_RESULTS) : afterRecap
+}
+
+/** A tool result's text as the model reads it. */
+function resultText (output: unknown): string {
+  const { type, value } = (output ?? {}) as { type?: string, value?: unknown }
+  if (type === 'text' && typeof value === 'string') return value
+  if (type === 'content' && Array.isArray(value)) return value.map((part: any) => part?.type === 'text' ? part.text ?? '' : '').join('\n')
+  return ''
+}
+
+/**
+ * The page values the `<host-events>` blocks of a text told (appendHostEvents, formatWaitAnswer): lines
+ * `- <time> <name>: <value>` whose name is one of the page's keys. The others are one-off events. A value
+ * cut by a line break reads as another value, so it is told again: the safe side.
+ */
+function toldInText (text: string, keys: ReadonlySet<string>): Array<[string, string]> {
+  const out: Array<[string, string]> = []
+  let inBlock = false
+  for (const line of text.split('\n')) {
+    if (line === HOST_EVENTS_OPEN) inBlock = true
+    else if (line === HOST_EVENTS_CLOSE) inBlock = false
+    else if (inBlock) {
+      const match = line.match(/^- \S+ ([^:]+): (.*)$/)
+      if (match && keys.has(match[1])) out.push([match[1], match[2]])
+    }
+  }
+  return out
+}
+
+/**
+ * What the model has been told of the page: the kept increments, and the page values that the tool results
+ * still sent reported after an action (a cleared result says nothing any more). In the order the model reads
+ * them: a turn's increment ahead of its results. `seqs` is aligned with `messages`; `keys` are the page's
+ * keys, which tell a value from a one-off event in a result's block.
+ */
+export function foldToldWithResults (kept: StoredIncrement[], messages: ModelMessage[], seqs: number[], keys: ReadonlySet<string>): Record<string, string> {
+  type Step = { seq: number, order: number, apply: (told: Record<string, string>) => void }
+  const steps: Step[] = kept.map(entry => ({
+    seq: entry.seq,
+    order: -1,
+    apply: told => {
+      for (const [key, value] of Object.entries(entry.increment.state)) {
+        if (value === null) delete told[key]
+        else told[key] = value
+      }
+    }
+  }))
+  messages.forEach((message, i) => {
+    if (message.role !== 'tool') return
+    const lines = message.content.flatMap(part => part.type === 'tool-result' ? toldInText(resultText(part.output), keys) : [])
+    if (lines.length) steps.push({ seq: seqs[i], order: i, apply: told => { for (const [key, value] of lines) told[key] = value } })
+  })
+  const told: Record<string, string> = {}
+  for (const step of steps.sort((a, b) => a.seq - b.seq || a.order - b.order)) step.apply(told)
+  return told
 }
 
 /**

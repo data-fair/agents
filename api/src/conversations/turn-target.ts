@@ -34,8 +34,8 @@ import { usesPageTools } from '../agent-session/personal-agent.ts'
 import { isPersonalAgentId } from '@agents/shared/agent-audit'
 import { MODERATION_REFUSAL } from '../moderation/operations.ts'
 import { loadHistory, compactHistory, type HistoryContext } from './turn-history.ts'
-import { keptIncrements, placeIncrements } from './host-placement.ts'
-import { foldTold, nextIncrement, renderIncrement, HOST_CONTEXT_PART, type HostIncrement } from '../agent-session/host-increments.ts'
+import { keptIncrements, placeIncrements, foldToldWithResults } from './host-placement.ts'
+import { nextIncrement, renderIncrement, HOST_CONTEXT_PART, type HostIncrement } from '../agent-session/host-increments.ts'
 import { pendingWaitReminder, settleInterruptedParts, type InterruptReason, type StopCause } from './interrupted-turn.ts'
 import { updateMessage, settleStoredToolPart, repauseStoredScript, storeEarlierScriptTrace, finishRun, conversationCost, type ApprovedCallsEnd } from './service.ts'
 import { storeScriptPause, scriptPauseOf, dropScriptPause } from '../code-mode/pauses.ts'
@@ -264,7 +264,8 @@ export const conversationTarget = (
         ]
         const store = withServerFacts(pageStore ?? null, facts)
         increment = nextIncrement(
-          foldTold(kept.map(entry => entry.increment)),
+          // The page values a tool result still sent reported after an action count as told too.
+          foldToldWithResults(kept, compacted.messages, compacted.seqs, session?.chatFactKeys ?? new Set()),
           store?.snapshot(),
           store?.hasPending() ? store.takePending() : [],
           reminder ? [reminder] : []

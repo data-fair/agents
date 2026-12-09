@@ -1,7 +1,7 @@
 import { test } from 'playwright/test'
 import assert from 'node:assert/strict'
 import type { ModelMessage } from 'ai'
-import { keptIncrements, placeIncrements, hostIncrementsOf } from '../../../api/src/conversations/host-placement.ts'
+import { keptIncrements, placeIncrements, hostIncrementsOf, foldToldWithResults } from '../../../api/src/conversations/host-placement.ts'
 import { HOST_CONTEXT_PART, type HostIncrement } from '../../../api/src/agent-session/host-increments.ts'
 import { KEEP_TOOL_RESULTS } from '../../../api/src/conversations/compaction-policy.ts'
 
@@ -73,5 +73,33 @@ test.describe('placing the host increments', () => {
       { seq: 3, role: 'assistant', parts: [{ type: 'text', text: 'no increment' }] }
     ]
     assert.deepEqual(hostIncrementsOf(stored), [entry(2)])
+  })
+})
+
+test.describe('what the tool results still sent told', () => {
+  const block = (...lines: string[]) => ['done', '', '<host-events>', 'Reported by the application:', ...lines, '</host-events>'].join('\n')
+  const keys = new Set(['location', 'wizard'])
+  const told = (location: string) => ({ seq: 2, increment: { intro: true, state: { location }, events: [], trailing: [] } as HostIncrement })
+
+  test('a page value a tool result told after the increment counts as told', () => {
+    const messages = [user('hi'), call('select'), result(block('- 10:00:01 location: /b', '- 10:00:01 dataset-created: d1'))]
+    const out = foldToldWithResults([told('/a')], messages, [2, 2, 2], keys)
+    assert.deepEqual(out, { location: '/b' }, 'the one-off event is not a page value')
+  })
+
+  test('an increment of a later turn wins over an earlier result', () => {
+    const messages = [user('hi'), call('select'), result(block('- 10:00:01 location: /b')), user('again')]
+    const later = { seq: 3, increment: { intro: false, state: { location: '/c' }, events: [], trailing: [] } as HostIncrement }
+    assert.deepEqual(foldToldWithResults([told('/a'), later], messages, [2, 2, 2, 3], keys), { location: '/c' })
+  })
+
+  test('the latest line per key in a result is the one told', () => {
+    const messages = [call('select'), result(block('- 10:00:01 wizard: {"ready":false}', '- 10:00:02 wizard: {"ready":true}'))]
+    assert.deepEqual(foldToldWithResults([], messages, [2, 2], keys), { wizard: '{"ready":true}' })
+  })
+
+  test('a cleared result tells nothing, and text outside a host-events block is not read', () => {
+    const messages = [call('select'), result('[earlier result of select removed to free context — 900 chars. Call the tool again if you still need it.]'), call('read'), result('- 10:00:01 location: /x')]
+    assert.deepEqual(foldToldWithResults([told('/a')], messages, [2, 2, 2, 2], keys), { location: '/a' })
   })
 })
