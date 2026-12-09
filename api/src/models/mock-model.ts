@@ -81,6 +81,15 @@ function isLoopGuardNudge (content: unknown): boolean {
   return /with the same arguments \d+ times in a row/i.test(messageText(content))
 }
 
+/**
+ * A user message holding only the page's increment: a wake turn's, placed after the wait's result
+ * (host-placement.ts). Not the person speaking, so the seams read past it.
+ */
+function isHostOnly (message: any): boolean {
+  if (message?.role !== 'user' || !Array.isArray(message.content) || !message.content.length) return false
+  return message.content.every((c: any) => c.type === 'text' && typeof c.text === 'string' && c.text.startsWith('<hidden-context>\n<host-'))
+}
+
 function getLastUserMessage (options: { prompt: string | Array<any> }): string {
   if (typeof options.prompt === 'string') {
     return options.prompt
@@ -91,7 +100,7 @@ function getLastUserMessage (options: { prompt: string | Array<any> }): string {
     // deliberately ignores it (a runaway model would too), so the seams below keep
     // reading the real user message and the guard's stop path is exercised.
     const userMessages = options.prompt.filter((p: any) => p.role === 'user' &&
-      !isLoopGuardNudge(p.content))
+      !isLoopGuardNudge(p.content) && !isHostOnly(p))
     const lastUserMsg = userMessages[userMessages.length - 1]
     if (lastUserMsg) {
       const content = lastUserMsg.content
@@ -116,8 +125,8 @@ function sentinelBody (text: string, tag: string): string | undefined {
 /** Text of the tool result that ended the prompt, when the last message is a tool message. */
 function lastToolResultText (prompt: string | Array<any>): string | undefined {
   if (!Array.isArray(prompt) || !prompt.length) return undefined
-  const last = prompt[prompt.length - 1]
-  if (last.role !== 'tool' || !Array.isArray(last.content)) return undefined
+  const last = prompt.findLast((message: any) => !isHostOnly(message))
+  if (last?.role !== 'tool' || !Array.isArray(last.content)) return undefined
   const part = last.content.find((c: any) => c.type === 'tool-result')
   const output = part?.output
   if (!output) return undefined
@@ -299,7 +308,7 @@ function processMockPrompt (lastMessage: string, prompt: string | Array<any>): M
 
   // If the most recent message in the prompt is a tool result, we already called a tool
   // in this step — respond with text instead of calling another tool
-  if (Array.isArray(prompt) && prompt.length > 0 && prompt[prompt.length - 1].role === 'tool') {
+  if (Array.isArray(prompt) && prompt.findLast((message: any) => !isHostOnly(message))?.role === 'tool') {
     // FAIL_AFTER_RESULT anywhere in the turn: the step after a tool result fails mid-stream, so a turn THROWS
     // after a call (the tripwire's late verdict on a failed turn, tests/features/tripwire).
     if (JSON.stringify(prompt).includes('FAIL_AFTER_RESULT')) return { type: 'error' }
