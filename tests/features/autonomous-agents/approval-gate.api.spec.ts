@@ -127,6 +127,18 @@ test.describe('The approval gate', () => {
     assert.deepEqual(fixture.invokedTools(), ['wipe_everything'], 'the double-execution guard')
   })
 
+  test('approving runs the call even when the page reported something new meanwhile', async () => {
+    // The SDK executes an approval only when the history ENDS on the tool message holding the decision: a
+    // host increment placed after it left the approved call unrun and unanswered. The approval run tells
+    // nothing; what changed is told at the next turn.
+    const { conv, approvalId } = await pendingApproval()
+    const { runId } = await decideOverSocketToRun(orgAdmin, conv.id, approvalId, { approved: true }, { hostState: { language: 'fr' } })
+    const run = await awaitRun(orgAdmin, conv.id, runId)
+    assert.equal(run.stopReason, 'completed')
+    assert.deepEqual(fixture.invokedTools(), ['wipe_everything'])
+    assert.equal(run.hostContext ?? '', '', 'the approval run tells nothing')
+  })
+
   test('a second decision is refused, and the tool still ran once', async () => {
     const { conv, approvalId } = await pendingApproval()
     const { runId } = await decideRun(conv.id, approvalId, { approved: true })

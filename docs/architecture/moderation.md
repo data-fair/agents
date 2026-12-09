@@ -90,13 +90,14 @@ The guard above judges what a person types. The main open risk of an agent is wh
 
 **Why a classifier, given adaptive attacks.** Adaptive attacks get past published detectors more than 90% of the time ("The Attacker Moves Second", Nasr, Carlini, Tramèr et al.), but they need many queries against the defense and its verdict. Here the attacker plants content and never sees whether it tripped. Each attempt that trips stops the run, leaves a record naming the source and, for a configured agent, alerts its admins. A tripwire does not have to be unbeatable to make an attack much more expensive. It is a **detection layer**, the role Anthropic gives the classifiers it runs over untrusted content entering the model's context. It is not the control that allows an action: that is the [approval reviewer](#approval-reviewer), which fails closed. Detectors catch explicit injections well and miss implicit ones (WAInjectBench), so the criterion is the explicit kind. The fit with this product is also better than with a coding agent: datasets, catalog metadata and pages about an organization's domain almost never address an AI agent, so the criterion can be strict and a false positive is rare and cheap to review.
 
-**What is scanned** (`isScanned`): the result of every tool whose `openWorldHint` annotation is not `false`. This is MCP's own mechanism, and MCP's default when the annotation is absent is "open world". It covers:
+**What is scanned** (`isScreened`): the result of every tool whose `openWorldHint` annotation is not `false`, except our own tools. This is MCP's own mechanism, and MCP's default when the annotation is absent is "open world". It covers:
 
 - the web tools (`openWorldHint: true`);
 - `code_mode`'s own return value, but never the nested calls inside a script, because data a script handles internally never reaches the model ([code mode](./code-mode.md));
-- every catalog and external MCP server, data-fair's included, since openapi-mcp declares no hint (data-fair can later declare `false` on operations whose output it fully controls);
-- the preview tools of data-fair and portals (`preview_application`, `preview_portal_page`), which declare `openWorldHint: true`: their text (the accessibility snapshot) is scanned, the screenshot is not (images are not scanned);
-- page tools (WebMCP), which carry no annotations the service could trust.
+- every catalog and external MCP server: third-party servers, with MCP's default;
+- the preview tools of data-fair and portals (`preview_application`, `preview_portal_page`), which declare `openWorldHint: true`: their text (the accessibility snapshot) is scanned, the screenshot is not (images are not scanned).
+
+**Our own tools are not scanned**: the page's tools (WebMCP) and the built-in data-fair servers (`isBuiltInServerId`), unless one declares `openWorldHint: true`. Their results are written by our front-ends and services, and these guide the agent in them: a dialog tool that opens a form says which form tools to use next and to hand the save button to the person with `wait_for_user_action`. The classifier cannot tell that guidance from an injection: in the assistant simulations of 2026-12-08, it withheld the result of every data-fair tool that opens a form (`navigate` to the creation wizard, `open_add_line_dialog`, `open_edit_line_dialog`), 4 runs of 4, and the person had to ask again. This is also the common practice of agent harnesses: content from the web is untrusted, the harness's own tools are trusted, and writes are gated by approval ([approval reviewer](#approval-reviewer)). The approval reviewer still counts a result of these tools as outside content read by the turn (`isScanned`): a dataset row read through the built-in server is content people wrote.
 
 Exceptions:
 
@@ -140,7 +141,7 @@ Reviewers see each call on its run (`calls` notes each classifier call `tripwire
 
 **Known gaps:**
 
-- Page content that reaches the model outside tool results is not scanned: host state, host events and action-button hidden context ([host events](./host-events.md)). It is the person's own page, sent again on every turn, so a trip there would need different handling from a withheld result. Page tools' results are scanned.
+- Page content is not scanned: host state, host events, action-button hidden context ([host events](./host-events.md)) and the page tools' results. Neither are the built-in data-fair servers' results. A dataset row or a form value written to address the agent reaches it unclassified; the approval reviewer, which counts these results as outside content, is what stands between it and a write.
 - A result that passed on fail-open within an aborted turn gets no late verdict, and can come back through `read_conversation`.
 
 **The tripwire detects; it does not decide whether an action is allowed.** That is the [approval reviewer](#approval-reviewer), which subsumes the two follow-ups of the tripwire's design, an automated approver and a deterministic content-based gate after Meta's "Agents Rule of Two": every change is reviewed now, and whether the turn read outside content is an input of the review.

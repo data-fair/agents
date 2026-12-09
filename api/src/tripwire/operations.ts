@@ -11,6 +11,8 @@ import { guardTag, wrapGuarded, neverFollow } from '../guard/operations.ts'
 import { wrapToolResult } from '../conversations/operations.ts'
 import type { TaskEvent } from '../tasks/operations.ts'
 import { agentRunUrl } from '../autonomous-agents/page-url.ts'
+import { isBuiltInServerId } from '../mcp-servers/operations.ts'
+import { BROWSER_TOOL_SERVER } from '../agent-session/page-server.ts'
 
 // Prefixed to the system prompt so tripwire requests are recognizable in logs, traces and provider dashboards.
 export const TRIPWIRE_TASK_MARKER = 'TRIPWIRE_TASK'
@@ -65,6 +67,21 @@ export const isScanned = (toolName: string, annotations?: Record<string, unknown
   if (toolName === 'read_skill') return false
   if (toolName === 'read_file') return true
   return annotations?.openWorldHint !== false
+}
+
+/**
+ * Whether the tripwire classifies a tool's result. The page's tools and the built-in data-fair servers are ours:
+ * their results are written by our own front-ends and services, which guide the agent in them (a form opened by
+ * a dialog tool says which form tools to use next), and that guidance tripped the classifier on every data-fair
+ * form opening of the 2026-12-08 runs. They are classified only when a tool declares an open world
+ * (`openWorldHint: true`: the previews of data-fair and portals). A third-party server keeps MCP's default.
+ *
+ * `isScanned` stays the approval reviewer's "read outside content": a dataset row read through a built-in server
+ * still counts there.
+ */
+export const isScreened = (toolName: string, annotations: Record<string, unknown> | undefined, server: string | undefined): boolean => {
+  if (server === BROWSER_TOOL_SERVER || isBuiltInServerId(server)) return annotations?.openWorldHint === true
+  return isScanned(toolName, annotations)
 }
 
 export const capForScan = (text: string): { text: string, cut: boolean } =>

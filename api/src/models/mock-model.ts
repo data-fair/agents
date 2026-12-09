@@ -81,6 +81,21 @@ function isLoopGuardNudge (content: unknown): boolean {
   return /with the same arguments \d+ times in a row/i.test(messageText(content))
 }
 
+/**
+ * A user message holding only the page's increment: a wake turn's, placed after the wait's result
+ * (host-placement.ts). Not the person speaking, so the seams read past it.
+ */
+function isHostOnly (message: any): boolean {
+  if (message?.role !== 'user' || !Array.isArray(message.content) || !message.content.length) return false
+  return message.content.every((c: any) => c.type === 'text' && typeof c.text === 'string' && c.text.startsWith('<hidden-context>\n<host-'))
+}
+
+/** The last message that is not the page's increment alone. */
+function lastNonHost (prompt: any[]): any {
+  for (let i = prompt.length - 1; i >= 0; i--) if (!isHostOnly(prompt[i])) return prompt[i]
+  return undefined
+}
+
 function getLastUserMessage (options: { prompt: string | Array<any> }): string {
   if (typeof options.prompt === 'string') {
     return options.prompt
@@ -91,7 +106,7 @@ function getLastUserMessage (options: { prompt: string | Array<any> }): string {
     // deliberately ignores it (a runaway model would too), so the seams below keep
     // reading the real user message and the guard's stop path is exercised.
     const userMessages = options.prompt.filter((p: any) => p.role === 'user' &&
-      !isLoopGuardNudge(p.content))
+      !isLoopGuardNudge(p.content) && !isHostOnly(p))
     const lastUserMsg = userMessages[userMessages.length - 1]
     if (lastUserMsg) {
       const content = lastUserMsg.content
@@ -99,8 +114,9 @@ function getLastUserMessage (options: { prompt: string | Array<any> }): string {
         return content
       }
       if (Array.isArray(content)) {
-        const textPart = content.find((c: any) => c.type === 'text') as any
-        return textPart?.text || ''
+        // Every text part, as a model reads them: the page's increment is a part of its own ahead of the
+        // person's words (host-placement.ts).
+        return content.filter((c: any) => c.type === 'text').map((c: any) => c.text ?? '').join('\n\n')
       }
     }
   }
@@ -115,8 +131,8 @@ function sentinelBody (text: string, tag: string): string | undefined {
 /** Text of the tool result that ended the prompt, when the last message is a tool message. */
 function lastToolResultText (prompt: string | Array<any>): string | undefined {
   if (!Array.isArray(prompt) || !prompt.length) return undefined
-  const last = prompt[prompt.length - 1]
-  if (last.role !== 'tool' || !Array.isArray(last.content)) return undefined
+  const last = lastNonHost(prompt)
+  if (last?.role !== 'tool' || !Array.isArray(last.content)) return undefined
   const part = last.content.find((c: any) => c.type === 'tool-result')
   const output = part?.output
   if (!output) return undefined
@@ -249,7 +265,12 @@ function processMockPrompt (lastMessage: string, prompt: string | Array<any>): M
         // How many of the person's messages reached the model: a moderation-struck exchange must not.
         userMessages: messages.filter((m: any) => m.role === 'user').length,
         interrupted: results.filter((r: string) => r.startsWith('Interrupted')),
-        reminder: /You were waiting for the person/.test(lastMessage)
+        reminder: /You were waiting for the person/.test(lastMessage),
+        // The page's state as told, increment by increment, in the order the history holds them: a
+        // turn replays the earlier ones unchanged (host-placement.ts).
+        hostBlocks: content('user')
+          .filter((c: any) => c.type === 'text' && typeof c.text === 'string' && c.text.startsWith('<hidden-context>\n<host-'))
+          .map((c: any) => c.text)
       })
     }
   }
@@ -293,7 +314,7 @@ function processMockPrompt (lastMessage: string, prompt: string | Array<any>): M
 
   // If the most recent message in the prompt is a tool result, we already called a tool
   // in this step — respond with text instead of calling another tool
-  if (Array.isArray(prompt) && prompt.length > 0 && prompt[prompt.length - 1].role === 'tool') {
+  if (Array.isArray(prompt) && lastNonHost(prompt)?.role === 'tool') {
     // FAIL_AFTER_RESULT anywhere in the turn: the step after a tool result fails mid-stream, so a turn THROWS
     // after a call (the tripwire's late verdict on a failed turn, tests/features/tripwire).
     if (JSON.stringify(prompt).includes('FAIL_AFTER_RESULT')) return { type: 'error' }

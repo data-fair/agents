@@ -54,6 +54,12 @@ Three properties it holds, each load-bearing rather than incidental:
 - **A result smaller than its own placeholder is skipped**, because clearing it would grow the context.
   That needs no knob and is what keeps a short tool error readable.
 
+The page's increments follow the same rule on the turn whose history tier 1 cleared: only the
+`KEEP_TOOL_RESULTS` latest are still placed before their turns, and this turn's increment tells again
+the state they no longer carry ([host events](./host-events.md)). They are placed after the decision,
+so the fill it measures leaves them out: a few thousand characters of undercount. The per-step tier 1
+does not touch them.
+
 ### The placeholder is the load-bearing part
 
 A cleared result is replaced by text naming the tool, the server it came from when the provenance
@@ -169,7 +175,8 @@ changed:
   `tool-definitions` collection, one document per distinct set (`api/src/conversations/tool-definitions.ts`):
   most runs of an agent are offered the same set, and task runs accumulate with no retention limit.
 
-With `systemPrompt`, `hostContext` (the page's state and events folded into the last user message), a task
+With `systemPrompt`, `hostContext` (what the page told that turn, stored at the head of its record and sent
+again before it on later turns: [host events](./host-events.md)), a task
 run's `taskTitle` (which heads the message it is given) and the action-button hidden context kept in the user
 message, that is everything the model was sent. A task's reminder pass adds to its first pass's record
 (`mergeRunInputs`). The review page marks each where it applies (`ui/src/utils/review-context.ts`): a recap

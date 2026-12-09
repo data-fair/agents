@@ -352,7 +352,8 @@ export const runModelLoop = async (ctx: ModelLoopContext): Promise<TurnResult> =
   const assembleTools = async () => {
     // The service's own tools are never page tools, even when a page registers one by that name
     // (./service-tool-names.ts): the page's would answer under the service's name.
-    const pageTools = pageSession ? Object.fromEntries(Object.entries(browserToolSet(pageSession, undefined, screen)).filter(([name]) => mayBePageTool(name))) : {}
+    // Not screened by the tripwire: the page is one of ours (isScreened, api/src/tripwire/operations.ts).
+    const pageTools = pageSession ? Object.fromEntries(Object.entries(browserToolSet(pageSession)).filter(([name]) => mayBePageTool(name))) : {}
     pageNames = new Set(Object.keys(pageTools))
     const mainTools: Record<string, Tool> = { ...fixedTools, ...pageTools }
     if (deferring) mainTools[LOAD_TOOLS_TOOL_NAME] = createLoadTools(deferrable)
@@ -630,6 +631,9 @@ export const runModelLoop = async (ctx: ModelLoopContext): Promise<TurnResult> =
   const { parts, appendText } = recorder
   // A second pass's record continues the first's: what the model said, then what it was told.
   if (continuation) parts.push(...continuation.parts, { type: 'data-outcome-reminder', data: { text: continuation.note } } as MessagePart)
+  // What the page told this turn heads its record, the place every later turn reads it from
+  // (host-placement.ts). A second pass is a task run's, which has no page.
+  if (loaded.hostPart) parts.unshift(loaded.hostPart)
   const live = liveRuns.get(run.id)
   if (live) live.parts = () => parts
 

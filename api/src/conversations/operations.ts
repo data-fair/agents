@@ -19,7 +19,7 @@ import { renderMemoryBlock, type MemoryDocument } from '../memory/operations.ts'
 import { renderGuidesBlock, defuseEnvelopes, type ServerGuide } from '../mcp-servers/guides.ts'
 import { renderToolCatalog, type CatalogEntry } from './tool-loading.ts'
 import { isPersonalAgentId } from '../agent-session/personal-agent.ts'
-import { isScanned, withheldErrorText, type ScreenInput, type ScreenResult } from '../tripwire/operations.ts'
+import { isScreened, withheldErrorText, type ScreenInput, type ScreenResult } from '../tripwire/operations.ts'
 import { pausedScriptDenialText } from '../code-mode/operations.ts'
 
 // Re-exported: the parts contract is shared/message-parts, and callers here already import from this
@@ -736,8 +736,9 @@ export const sourcedTools = (tools: Record<string, Tool>, server: string, annota
 export const modelTools = (set: ToolSet, callPath: (sourced: SourcedTool) => Tool = sourced => sourced.tool, screen?: ToolResultScreen): Record<string, Tool> =>
   Object.fromEntries(Object.entries(set).map(([name, sourced]) => {
     const tool = callPath(sourced)
-    // Screened when it brings outside text (isScanned: openWorldHint, MCP's own default being open world).
-    const screened = screen && isScanned(name, sourced.annotations) ? screen : undefined
+    // Screened when it brings outside text (isScreened: openWorldHint, MCP's own default being open world, our own
+    // servers trusted unless they declare an open world).
+    const screened = screen && isScreened(name, sourced.annotations, sourced.server) ? screen : undefined
     return [name, sourced.server && !sourced.selfEnveloped ? withProvenance({ [name]: tool }, () => sourced.server!, screened)[name] : tool]
   }))
 
