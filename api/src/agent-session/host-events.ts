@@ -135,9 +135,11 @@ export class HostEventStore {
   private pending: AgentEvent[] = []
   /** When the page last reported anything, a value or a withdrawal: what a wake waits to go quiet (waits.ts). */
   lastChangeAt = 0
+  private keys = new Set<string>()
 
   push (event: AgentEvent): void {
     this.lastChangeAt = Date.now()
+    if (event.key) this.keys.add(event.key)
     if (event.key) {
       this.state.set(event.key, event)
       // Map.set keeps an existing key's position, so the first entry is always the
@@ -179,6 +181,12 @@ export class HostEventStore {
   }
 
   hasPending (): boolean { return this.pending.length > 0 }
+
+  /**
+   * Every key the page has reported on this socket, withdrawn ones included: what tells a page value from a
+   * one-off event in a tool result's block (host-placement.ts foldToldWithResults).
+   */
+  knownKeys (): ReadonlySet<string> { return this.keys }
 
   takePending (): AgentEvent[] {
     const pending = this.pending

@@ -265,7 +265,7 @@ export const conversationTarget = (
         const store = withServerFacts(pageStore ?? null, facts)
         increment = nextIncrement(
           // The page values a tool result still sent reported after an action count as told too.
-          foldToldWithResults(kept, compacted.messages, compacted.seqs, session?.chatFactKeys ?? new Set()),
+          foldToldWithResults(kept, compacted.messages, compacted.seqs, session?.hostEvents.knownKeys() ?? new Set()),
           store?.snapshot(),
           store?.hasPending() ? store.takePending() : [],
           reminder ? [reminder] : []

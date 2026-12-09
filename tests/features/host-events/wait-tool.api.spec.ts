@@ -173,7 +173,8 @@ test.describe('wait_for_user_action over the socket', () => {
     // The click's own event, then the page's redirect once the creation call came back.
     socket.send({ type: 'host-events', events: [{ name: 'dataset-created', detail: 'd1', at: Date.now() }] })
     await new Promise(resolve => setTimeout(resolve, 150))
-    socket.send({ type: 'host-state', state: { location: '/dataset/d1', wizard: null } })
+    // As a page reports it (useAgentState): a keyed event, not the chat's host-state frame.
+    socket.send({ type: 'host-events', events: [{ name: 'location', key: 'location', detail: '/dataset/d1', at: Date.now() }] })
     const frames = await collect(socket, all => turnEnds(all).length > 0)
     assert.equal(turnEnds(frames)[0].stopReason, 'completed')
 
