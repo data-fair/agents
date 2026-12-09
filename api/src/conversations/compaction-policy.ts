@@ -9,6 +9,7 @@
  */
 
 import type { ModelMessage } from 'ai'
+import { createHash } from 'node:crypto'
 
 /** Share of the budget kept verbatim after a compaction. Also the hysteresis: a
  *  fresh compaction lands near this fill, so the next turn cannot re-trigger. */
@@ -133,6 +134,17 @@ export const KEEP_TOOL_RESULTS = 3
  * churn; once caching lands it becomes the knob deciding whether a clear is worth a cache write.
  */
 export const CLEAR_AT_LEAST_SHARE = 0.02
+
+/**
+ * What comes before the messages in a request, hashed: the tools in the order they are sent, then the instructions.
+ * Providers cache tools → system → messages, so when this changes the whole history is sent uncached anyway, and
+ * clearing old tool results then costs no cache write of its own (step-context.ts).
+ */
+export const prefixHash = (tools: Array<{ name: string, description?: string, inputSchema?: unknown }>, instructions: string): string => {
+  const hash = createHash('sha256')
+  for (const tool of tools) hash.update(JSON.stringify([tool.name, tool.description ?? '', tool.inputSchema ?? null])).update('\n')
+  return hash.update('\u0000').update(instructions).digest('hex')
+}
 
 export interface ClearingOptions {
   /** Most recent tool results to leave intact. */
@@ -276,6 +288,27 @@ export function clearOldToolResults (
     cleared[ref.message] = { ...message, content } as ModelMessage
   }
   return { clear: true, history: cleared, clearedCount: eligible.length, freedTokens, clearedToolCallIds: eligible.map(ref => ref.toolCallId) }
+}
+
+/**
+ * The results named by `ids` as placeholders: the ones a previous turn's last request sent cleared (the
+ * conversation's toolContext, step-context.ts), so this turn's history reads as that request did. The placeholder is
+ * computed from the result's text as clearOldToolResults computes it, so the bytes match. A result already a
+ * placeholder, or not in the history, is left as it is.
+ */
+export function applyClearedIds (history: ModelMessage[], ids: Iterable<string>): ModelMessage[] {
+  const wanted = new Set(ids)
+  if (!wanted.size) return history
+  const refs = toolResultsIn(history).filter(ref => wanted.has(ref.toolCallId) && !isClearedToolResultText(ref.text))
+  if (!refs.length) return history
+  const cleared = history.slice()
+  for (const ref of refs) {
+    const message = cleared[ref.message]
+    const content = (message.content as unknown[]).slice()
+    content[ref.part] = { ...(content[ref.part] as object), output: { type: 'text', value: clearedToolResultText(ref.toolName, ref.text.length, ref.text) } }
+    cleared[ref.message] = { ...message, content } as ModelMessage
+  }
+  return cleared
 }
 
 export interface ContextDecisionInput extends CompactionInput {

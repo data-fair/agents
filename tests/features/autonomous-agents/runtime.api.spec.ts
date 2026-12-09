@@ -8,7 +8,7 @@ import { awaitRun } from '../../support/turn.ts'
 import { putMockSettings, mockModels, mockModelRef } from '../../support/settings.ts'
 import { startMcpFixture, type McpFixture } from '../../support/mcp-fixture.ts'
 import { partsText } from '../../../api/src/conversations/operations.ts'
-import { startTurnOverSocket, turnOverSocket, runOf } from '../../../dev/socket-turn.ts'
+import { startTurnOverSocket, turnOverSocket, runOf, runsOf } from '../../../dev/socket-turn.ts'
 
 /**
  * The tool calls of a stored turn, read out of its ordered parts.
@@ -584,6 +584,30 @@ test.describe('Autonomous agent model loop', () => {
     const { run, assistant } = await runTurn(conversationId, 'recall')
     assert.equal(run.status, 'done')
     assert.match(partsText(assistant.parts), /remembered/, 'the tool result of turn 1 must have reached the model on turn 2')
+  })
+
+  test('a change of the instructions between turns clears the old tool results, and the next turn starts from them', async () => {
+    const over = { mcpServers: [{ serverId: 'dev-public-mcp' }] }
+    const agent = await createAgent(over)
+    await enrol(agent.id)
+    const { conversationId } = await runTurn({ agentId: agent.id }, `call tool echo {"value":"${'a'.repeat(800)}"}`)
+    for (const letter of ['b', 'c', 'd']) await runTurn(conversationId, `call tool echo {"value":"${letter.repeat(800)}"}`)
+    const firstCall = (await runTurn(conversationId, 'recall')).messages
+      .flatMap((m: any) => m.parts ?? []).find((p: any) => p.toolCallId && p.input?.value?.startsWith('a')).toolCallId
+    // Same tools, same instructions: nothing cleared so far.
+    const before = (await runsOf(orgAdmin, 'organization/test_agents_org1', conversationId)).flatMap((r: any) => r.context?.removed ?? [])
+    assert.deepEqual(before, [])
+
+    // The instructions change: the request's prefix does, and the oldest result goes (the newest 3 stay).
+    await admin.put(`/api/autonomous-agents/organization/test_agents_org1/${agent.id}`, agentBody({ ...over, persona: 'You answer very briefly.' }))
+    await enrol(agent.id)
+    const changed = await runTurn(conversationId, 'recall')
+    assert.equal(changed.run.status, 'done')
+    assert.deepEqual(changed.run.context?.removed, [{ toolCallId: firstCall, step: 1, reason: 'prefix-changed' }])
+
+    // The next turn, same prefix: the result stays cleared, carried rather than cleared again.
+    const next = await runTurn(conversationId, 'recall')
+    assert.deepEqual(next.run.context?.removed, [{ toolCallId: firstCall, step: 1, reason: 'cleared' }])
   })
 
   test('a stored message that no longer matches the message model fails the turn, loudly', async () => {

@@ -27,7 +27,7 @@
  */
 import type { ModelMessage } from 'ai'
 import { boundToolResult } from './operations.ts'
-import { clearOldToolResults, clearedToolResultText, toolResultText } from './compaction-policy.ts'
+import { clearOldToolResults, clearedToolResultText, isClearedToolResultText, toolResultText, applyClearedIds } from './compaction-policy.ts'
 import { estimateModelFill, limitModelImages } from './model-images.ts'
 
 type ResultPart = { type: 'tool-result', toolCallId: string, toolName: string, output: { type: string, value?: unknown } }
@@ -48,13 +48,52 @@ const mapResults = (messages: ModelMessage[], rewrite: (part: ResultPart) => Res
     return changed ? { ...message, content } as ModelMessage : message
   })
 
-export type RemovedReason = 'cleared' | 'image-earlier' | 'image-unsupported'
+export type RemovedReason = 'cleared' | 'prefix-changed' | 'image-earlier' | 'image-unsupported'
+
+/** What the next turn starts from (the conversation's toolContext): the last request's prefix hash and the ids cleared. */
+export interface StepContextState { hash?: string, cleared: string[] }
+
+/** As kept on the conversation: the step context's state, and the page's tool names of that last request. */
+export interface ToolContext extends StepContextState { pageTools?: string }
+
+/** The page's tool names as ToolContext keeps them: sorted, newline-joined. */
+export const pageToolsKey = (tools: Array<{ name: string }>): string => tools.map(tool => tool.name).sort().join('\n')
+
+/**
+ * The turn's history as the previous turn's last request sent it, and, when the page's tools changed since (the person
+ * navigated between turns), cleared there and then: before the turn's increment is folded from the history, so what
+ * those results told of the page is told again (foldToldWithResults reads a placeholder as telling nothing). Cleared
+ * at the first step instead, it would be lost for the turn. The first step's prefix then differs too, and clears
+ * nothing more. `pageTools`: the page's tool names now, sorted, newline-joined; undefined without page tools.
+ */
+export const turnStartHistory = (messages: ModelMessage[], toolContext: ToolContext | undefined, pageTools: string | undefined, budget: number): { messages: ModelMessage[], prefixCleared: string[] } => {
+  const carried = applyClearedIds(messages, toolContext?.cleared ?? [])
+  if (toolContext?.pageTools === undefined || pageTools === undefined || toolContext.pageTools === pageTools) return { messages: carried, prefixCleared: [] }
+  const decision = clearOldToolResults(carried, budget, { clearAtLeast: 0 })
+  return decision.clear ? { messages: decision.history, prefixCleared: decision.clearedToolCallIds } : { messages: carried, prefixCleared: [] }
+}
+
+export interface StepContext {
+  /**
+   * `step`: the step these messages are for, from 1. `prefix`: the hash of what the request sends before them
+   * (compaction-policy.ts `prefixHash`); a change from the previous request's clears the old tool results.
+   */
+  (messages: ModelMessage[], step?: number, prefix?: string): ModelMessage[]
+  state: () => StepContextState
+}
 
 export const createStepContext = (
   budget: number,
-  { imageInput, onRemoved }: { imageInput: boolean, onRemoved?: (toolCallId: string, reason: RemovedReason, step: number) => void }
-) => {
-  const cleared = new Set<string>()
+  { imageInput, onRemoved, initial }: {
+    imageInput: boolean
+    onRemoved?: (toolCallId: string, reason: RemovedReason, step: number) => void
+    /** The previous turn's state: its cleared ids are cleared again, so the history reads as the last request sent it. */
+    initial?: StepContextState
+  }
+): StepContext => {
+  const cleared = new Set<string>(initial?.cleared ?? [])
+  let lastPrefix = initial?.hash
+  let lastMessages: ModelMessage[] = []
   // The cleared ids re-applied to the tier-0 bounded messages; the placeholder depends on the bounded text only.
   const applyCleared = (bounded: ModelMessage[]) => cleared.size === 0
     ? bounded
@@ -62,6 +101,8 @@ export const createStepContext = (
       if (!cleared.has(part.toolCallId)) return part
       // Any output shape: clearOldToolResults clears a json result too, from the same text.
       const text = toolResultText(part.output)
+      // Already a placeholder: the turn's history wrote it (applyClearedIds); wrapped again, its size would change.
+      if (isClearedToolResultText(text)) return part
       return { ...part, output: { type: 'text', value: clearedToolResultText(part.toolName, text.length, text) } }
     })
   // Each removal reported once, at the first step it applied: an image or a cleared result stays removed after.
@@ -72,8 +113,7 @@ export const createStepContext = (
     reported.add(key)
     onRemoved?.(toolCallId, reason, step)
   }
-  // `step`: the step these messages are for, from 1.
-  return (messages: ModelMessage[], step = 1): ModelMessage[] => {
+  const context = (messages: ModelMessage[], step = 1, prefix?: string): ModelMessage[] => {
     const limited = limitModelImages(messages, { imageInput, onReplaced: (id, reason) => report(id, reason === 'earlier' ? 'image-earlier' : 'image-unsupported', step) })
     const bounded = mapResults(limited, part => {
       const text = textOf(part.output)
@@ -81,6 +121,18 @@ export const createStepContext = (
       const result = boundToolResult(text).result
       return result !== text ? { ...part, output: { type: 'text', value: result } } : part
     })
+    // A PREFIX CHANGE sends the whole history uncached anyway: clearing then costs no cache write of its own, and
+    // every later request reads a smaller prefix. All eligible results but the newest KEEP_TOOL_RESULTS, no minimum.
+    if (prefix !== undefined) {
+      const changed = lastPrefix !== undefined && prefix !== lastPrefix
+      lastPrefix = prefix
+      if (changed) {
+        const decision = clearOldToolResults(applyCleared(bounded), budget, { clearAtLeast: 0 })
+        if (decision.clear) for (const id of decision.clearedToolCallIds) { cleared.add(id); report(id, 'prefix-changed', step) }
+      }
+    }
+    // Carried from the previous turn and not cleared again this turn: reported once, as cleared.
+    for (const id of initial?.cleared ?? []) if (cleared.has(id) && hasResult(bounded, id)) report(id, 'cleared', step)
     const sticky = applyCleared(bounded)
     if (!budget) return sticky
     if (estimateModelFill(sticky) <= budget) return sticky
@@ -90,4 +142,15 @@ export const createStepContext = (
     for (const id of decision.clearedToolCallIds) { cleared.add(id); report(id, 'cleared', step) }
     return applyCleared(bounded)
   }
+  // Only the ids still in the last request: one the recap now covers is gone for good, and the list stays bounded.
+  const state = (): StepContextState => {
+    const present = new Set(lastMessages.flatMap(message => message.role === 'tool' && Array.isArray(message.content)
+      ? (message.content as unknown as ResultPart[]).filter(part => part?.type === 'tool-result').map(part => part.toolCallId)
+      : []))
+    return { ...(lastPrefix !== undefined ? { hash: lastPrefix } : {}), cleared: [...cleared].filter(id => present.has(id)) }
+  }
+  return Object.assign((messages: ModelMessage[], step?: number, prefix?: string) => { lastMessages = messages; return context(messages, step, prefix) }, { state })
 }
+
+const hasResult = (messages: ModelMessage[], toolCallId: string) => messages.some(message => message.role === 'tool' && Array.isArray(message.content) &&
+  (message.content as unknown as ResultPart[]).some(part => part?.type === 'tool-result' && part.toolCallId === toolCallId))

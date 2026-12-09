@@ -34,10 +34,11 @@ import { usesPageTools } from '../agent-session/personal-agent.ts'
 import { isPersonalAgentId } from '@agents/shared/agent-audit'
 import { MODERATION_REFUSAL } from '../moderation/operations.ts'
 import { loadHistory, compactHistory, type HistoryContext } from './turn-history.ts'
+import { turnStartHistory, pageToolsKey, type ToolContext } from './step-context.ts'
 import { keptIncrements, placeIncrements, foldToldWithResults } from './host-placement.ts'
 import { nextIncrement, renderIncrement, HOST_CONTEXT_PART, type HostIncrement } from '../agent-session/host-increments.ts'
 import { pendingWaitReminder, settleInterruptedParts, type InterruptReason, type StopCause } from './interrupted-turn.ts'
-import { updateMessage, settleStoredToolPart, repauseStoredScript, storeEarlierScriptTrace, finishRun, conversationCost, type ApprovedCallsEnd } from './service.ts'
+import { updateMessage, settleStoredToolPart, repauseStoredScript, storeEarlierScriptTrace, finishRun, conversationCost, saveToolContext, type ApprovedCallsEnd } from './service.ts'
 import { storeScriptPause, scriptPauseOf, dropScriptPause } from '../code-mode/pauses.ts'
 import type { CodeModeApprovalInterrupt } from '@ai-sdk/code-mode'
 import type { ScriptDecision, ScriptSpent } from '../code-mode/code-tools.ts'
@@ -166,7 +167,13 @@ export interface TurnTarget {
    */
   messageSeq?: number
   /** The model's context for this turn, within budget, as it is sent. */
-  history: (request: TurnHistoryRequest) => Promise<{ messages: ModelMessage[], credits: number, hostContext: string, context?: HistoryContext, hostPart?: MessagePart }>
+  /** `prefixCleared`: results cleared before the first step because the page's tools changed since the last turn. */
+  history: (request: TurnHistoryRequest) => Promise<{ messages: ModelMessage[], credits: number, hostContext: string, context?: HistoryContext, hostPart?: MessagePart, toolContext?: ToolContext, prefixCleared?: string[] }>
+  /**
+   * Keep what the turn's last request sent (step-context.ts state) for the next turn's history: a conversation's turns
+   * follow each other; a task run starts fresh, and has none.
+   */
+  saveToolContext?: (state: ToolContext) => Promise<void>
   /** Persist the turn's structure as it stands: called when a call opens or settles. */
   persist: (parts: MessagePart[]) => Promise<void>
   frames: TurnFrames
@@ -241,7 +248,13 @@ export const conversationTarget = (
     messageSeq,
     history: async ({ identity, budget, settings, abortSignal, agentId }) => {
       const loaded = await loadHistory(run.conversationId, messageSeq, conversation)
-      const compacted = await compactHistory(run, identity, loaded, budget, settings, abortSignal, { agentId })
+      // The results the previous turn's last request sent cleared, cleared again before anything reads the history, and
+      // the old ones cleared when the page's tools changed since (turnStartHistory): the increment below then tells
+      // again what they told (foldToldWithResults), and an unchanged prefix stays as it was sent.
+      const toolContext = conversation.toolContext
+      const pageTools = session && usesPageTools(agentId) ? pageToolsKey(session.tools()) : undefined
+      const start = turnStartHistory(loaded.messages, toolContext, pageTools, budget)
+      const compacted = await compactHistory(run, identity, { ...loaded, messages: start.messages }, budget, settings, abortSignal, { agentId })
       // What the page reported, told by stored increments (agent-session/host-increments.ts): the keys
       // that changed since the increments still sent told them, the events drained, then the reminder that
       // the person was waited on, LAST so it is the final thing the model reads before their words (in the
@@ -278,9 +291,12 @@ export const conversationTarget = (
         credits: compacted.credits,
         hostContext: increment ? renderIncrement(increment) : '',
         context: compacted.context,
+        ...(toolContext || start.prefixCleared.length ? { toolContext: { ...toolContext, cleared: [...(toolContext?.cleared ?? []), ...start.prefixCleared] } } : {}),
+        ...(start.prefixCleared.length ? { prefixCleared: start.prefixCleared } : {}),
         ...(increment ? { hostPart: { type: HOST_CONTEXT_PART, data: increment } as unknown as MessagePart } : {})
       }
     },
+    saveToolContext: async (state) => { await saveToolContext(run.conversationId, state) },
     persist: async (parts) => { await updateMessage(run.conversationId, messageSeq, { parts, pending: true }) },
     frames: {
       delta: (kind, text) => { watcher()?.send({ type: 'delta', kind, text }) },

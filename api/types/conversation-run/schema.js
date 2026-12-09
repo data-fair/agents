@@ -195,8 +195,10 @@ export default {
           }
         },
         // Tool results the model was sent a placeholder for instead, from the given step on: cleared to free
-        // context ('cleared'), or an image not sent ('image-earlier': a later image replaced it; 'image-unsupported':
-        // the model does not read images). A result of an earlier turn appears in each turn that did not send it.
+        // context ('cleared'), cleared when the request's prefix changed ('prefix-changed': the tools or the instructions,
+        // which sent the history uncached anyway), or an image not sent ('image-earlier': a later image replaced it;
+        // 'image-unsupported': the model does not read images). A result of an earlier turn appears in each turn that did
+        // not send it.
         removed: {
           type: 'array',
           items: {
@@ -206,7 +208,7 @@ export default {
             properties: {
               toolCallId: { type: 'string' },
               step: { type: 'number' },
-              reason: { type: 'string', enum: ['cleared', 'image-earlier', 'image-unsupported'] }
+              reason: { type: 'string', enum: ['cleared', 'prefix-changed', 'image-earlier', 'image-unsupported'] }
             }
           }
         },

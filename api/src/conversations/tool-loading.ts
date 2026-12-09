@@ -153,12 +153,15 @@ export const isHeldBack = (name: string, deferrable: ReadonlySet<string>, loaded
  * were loaded (`loaded` is a set filled in history order, then this turn's). A load then APPENDS to the provider's
  * tool list, which keeps the cached prefix up to it — inserted at its place in the map, among the MCP tools listed
  * first, it cost DeepSeek a quarter of the prefix and GLM all of it (docs/architecture/tool-loading.md).
+ * The page's tools come LAST, after the loaded ones: they change on every navigation, which then leaves the whole list
+ * before them as it was (code_mode included, whose description no longer depends on them).
  */
 export const toolOrderFor = (all: string[], deferrable: ReadonlySet<string>, loaded: ReadonlySet<string>, pageNames: ReadonlySet<string> = new Set()): string[] => {
   const present = new Set(all)
-  const alwaysOn = all.filter(name => !deferrable.has(name) || pageNames.has(name))
+  const alwaysOn = all.filter(name => !pageNames.has(name) && !deferrable.has(name))
   const loadedInOrder = [...loaded].filter(name => present.has(name) && deferrable.has(name) && !pageNames.has(name))
-  return [...alwaysOn, ...loadedInOrder]
+  const page = all.filter(name => pageNames.has(name))
+  return [...alwaysOn, ...loadedInOrder, ...page]
 }
 
 export const notLoadedMessage = (name: string): string =>

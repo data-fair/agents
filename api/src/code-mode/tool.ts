@@ -16,17 +16,19 @@ import {
   experimental_isCodeModeApprovalInterrupt as isCodeModeApprovalInterrupt,
   type CodeModeOptions
 } from '@ai-sdk/code-mode'
-import { CODE_MODE_POLICY, withoutPrototypeKeys, MAX_BRACKET_DEPTH, SCRIPT_ARGUMENT_DESCRIPTION, bracketDepth, bracketDepthMessage, WRAPPER_BYTES, wrapScript, renderScriptResult, scriptErrorMessage, describeScriptTool, PAUSED_SCRIPT_MAX_AGE_MS, SCRIPT_RESUME_FAILED_MESSAGE, scriptPauseTooLargeMessage, nameToolResultType, type CodeModePolicy, type ScriptToolOffer } from './operations.ts'
+import { CODE_MODE_POLICY, withoutPrototypeKeys, MAX_BRACKET_DEPTH, SCRIPT_ARGUMENT_DESCRIPTION, bracketDepth, bracketDepthMessage, WRAPPER_BYTES, wrapScript, renderScriptResult, scriptErrorMessage, describeScriptTool, PAUSED_SCRIPT_MAX_AGE_MS, SCRIPT_RESUME_FAILED_MESSAGE, scriptPauseTooLargeMessage, scriptToolsHead, scriptFormsBlock, type CodeModePolicy, type ScriptToolOffer } from './operations.ts'
 import { codeOutputSchemaFor } from '../mcp-servers/operations.ts'
 import { noScriptSpent, type ScriptPauses } from './code-tools.ts'
 import { LoopSignal } from '../conversations/operations.ts'
 
-/** An MCP tool's return type without an output schema (codeOutputSchemaFor) as the package renders a return type, read off its own description of a probe tool (nameToolResultType). */
+/** An MCP tool's return type without an output schema (codeOutputSchemaFor) as the package renders a return type, read off its own description of a probe tool, for the ToolResult declaration of scriptToolsHead. */
 const renderedToolResult = (() => {
   const probe = tool({ inputSchema: jsonSchema({ type: 'object', properties: {} }), outputSchema: jsonSchema(codeOutputSchemaFor(undefined)), execute: async () => '' })
   const description = createCodeModeTool({ probe } as Record<string, Tool>).description
-  return /probe: \(input: [^)]*\) => Promise<([\s\S]*?)>;\n\};/.exec(description)?.[1] ?? ''
+  return /probe: \(input: [^)]*\) => Promise<([\s\S]*?)>;\n\};/.exec(description)?.[1] ?? 'string | Record<string, unknown>'
 })()
+/** code_mode's constant head (scriptToolsHead): the same for every turn and every step. */
+const toolsHead = scriptToolsHead(renderedToolResult)
 
 /**
  * Set once, at startup: the process-wide worker pool's size (config.codeModeMaxWorkers), and the key signing a paused
@@ -85,8 +87,12 @@ export const createScriptTool = (tools: Record<string, Tool>, opts: { policy?: P
       throw err
     }
   }
+  // Signatures only for the tools whose script form differs from the model's: the only ones given a description here
+  // (codeFacingTools, SourcedTool.codeDescription). The others the model knows from their own definitions.
+  const differing = Object.fromEntries(Object.entries(tools).filter(([, t]) => !!t.description))
+  const scriptForms = Object.keys(differing).length ? scriptFormsBlock(createCodeModeTool(differing).description) : undefined
   return tool({
-    description: describeScriptTool(nameToolResultType(inner.description, renderedToolResult), { files: 'read_file' in tools, approvals: Object.values(tools).some(t => !!t.needsApproval), ...opts.offer, reviewed: opts.reviewed, timeoutMs: policy.timeoutMs, person: !!pauses }),
+    description: describeScriptTool({ head: toolsHead, ...(scriptForms ? { scriptForms } : {}), files: 'read_file' in tools, approvals: Object.values(tools).some(t => !!t.needsApproval), ...opts.offer, reviewed: opts.reviewed, timeoutMs: policy.timeoutMs, person: !!pauses }),
     // The package's own input, `{ js }`, with our description of it (SCRIPT_ARGUMENT_DESCRIPTION).
     inputSchema: jsonSchema<{ js: string }>({
       type: 'object',
