@@ -4,7 +4,8 @@
  */
 
 export interface ChangePreview {
-  target: { title?: string, label?: string, draft?: boolean }
+  /** `destructive`: the server states the call is destructive (a save of a form over a live document publishes) */
+  target: { title?: string, label?: string, draft?: boolean, destructive?: true }
   summary: {
     fields: { changed: number, added: number, removed: number }
     lines: { added: number, removed: number, unchanged: number }

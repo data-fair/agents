@@ -242,7 +242,7 @@ export const codeFacingTools = (opts: {
           // The script's input, before the call path's file/URL transformation: as a direct call is reviewed.
           const record = await opts.review.reviewNested(options.toolCallId, name, input)
           records.set(options.toolCallId, record)
-          return asksPerson(record, sourced.review.route)
+          return asksPerson(record, record.route ?? sourced.review.route)
         }
         : undefined,
       execute: async (input: any, options: any) => await opts.trace.record(options.toolCallId, name, input, async () => {

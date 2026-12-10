@@ -14,6 +14,11 @@ test('parseChange keeps a well-formed preview and stamps it', () => {
   assert.deepEqual(parseChange(well(), NOW), { ...well(), at: NOW })
 })
 
+test('parseChange keeps a target that says the call is destructive, only as a boolean true', () => {
+  assert.equal((parseChange({ ...well(), target: { ...well().target, destructive: true } }, NOW) as any).target.destructive, true)
+  assert.equal((parseChange({ ...well(), target: { ...well().target, destructive: 'yes' } }, NOW) as any).target.destructive, undefined)
+})
+
 test('parseChange keeps a boolean persists, makes a non-boolean one unavailable', () => {
   for (const persists of [true, false]) {
     const sent = { ...well(), summary: { ...well().summary, persists } }

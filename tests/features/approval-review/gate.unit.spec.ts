@@ -458,6 +458,54 @@ test.describe('The gate previews a gated call\'s change', () => {
   })
 })
 
+// A save of a form over a live document publishes: its server says so (target.destructive), and the call is reviewed and
+// routed as destructive, whatever the class of the form tools it goes through
+test.describe('A call whose change is destructive takes the destructive route', () => {
+  const liveChange = (persists: boolean): ReviewChange => ({
+    target: { title: 'Page live content', destructive: true },
+    summary: { fields: { changed: 1, added: 0, removed: 0 }, lines: { added: 0, removed: 0, unchanged: 0 }, noChange: false, persists },
+    changes: [{ path: '/title', kind: 'value', before: 'a', after: 'b' }],
+    cut: false,
+    at: '2026-12-10T00:00:00.000Z'
+  })
+  const formTool = (destructiveRoute: 'reviewer' | 'reviewer+person', change: ReviewChange): GateTool =>
+    ({ server: 'data-fair', ownServer: true, review: { route: 'reviewer', cls: 'write', kind: 'action', destructiveRoute }, preview: async () => change } as GateTool)
+
+  test('a destructive change is reviewed as destructive, and asks the person on that route', async () => {
+    const { gate, fake } = gateWith({ tools: { form_saveForm: formTool('reviewer+person', liveChange(true)) } })
+    assert.deepEqual(await decide(gate, 'form_saveForm', { toolCallId: 's1' }), { type: 'user-approval', reason: 'r' })
+    assert.equal(fake.calls[0].call.cls, 'destructive')
+    assert.equal(gate.recordOf('s1')?.route, 'reviewer+person')
+  })
+
+  test('on a destructive route left to the reviewer, an allow is approved', async () => {
+    const { gate } = gateWith({ tools: { form_saveForm: formTool('reviewer', liveChange(true)) } })
+    assert.deepEqual(await decide(gate, 'form_saveForm', { toolCallId: 's1' }), { type: 'approved', reason: 'r' })
+  })
+
+  // a task run has nobody to decide: such a call is refused, never waiting on a card, direct or from a script
+  test('in a task run, a destructive change on a route needing a person is refused, unreviewed', async () => {
+    const { gate, fake } = gateWith({ surface: 'task', tools: { form_saveForm: formTool('reviewer+person', liveChange(true)) } })
+    const status: any = await decide(gate, 'form_saveForm', { toolCallId: 's1' })
+    assert.equal(status.type, 'denied')
+    assert.match(status.reason, /need a person, whom a task run cannot ask/)
+    assert.equal(fake.calls.length, 0, 'not reviewed')
+    const nested = await gate.reviewNested('script:tool-1', 'form_saveForm', {})
+    assert.equal(nested.outcome, 'deny')
+    assert.equal(nested.code, 'person-needed')
+    // left to the reviewer, it is reviewed as any call
+    const reviewerOnly = gateWith({ surface: 'task', tools: { form_saveForm: formTool('reviewer', liveChange(true)) } })
+    assert.deepEqual(await decide(reviewerOnly.gate, 'form_saveForm', { toolCallId: 's2' }), { type: 'approved', reason: 'r' })
+  })
+
+  test('a call that stores nothing keeps its own class', async () => {
+    const { gate, fake } = gateWith({ tools: { form_setFieldValue: formTool('reviewer+person', liveChange(false)) } })
+    await decide(gate, 'form_setFieldValue', { toolCallId: 'f1' })
+    assert.equal(fake.calls[0]?.call.cls ?? 'write', 'write')
+    assert.equal(gate.recordOf('f1')?.route, undefined)
+  })
+})
+
 test.describe('A form edit that stores nothing runs without review', () => {
   const draftChange = (persists?: unknown): ReviewChange => ({
     target: { title: 'Page', draft: true },

@@ -14,6 +14,7 @@ import type { ModelMessage } from 'ai'
 import { z } from 'zod'
 import { guardTag, wrapGuarded, neverFollow, describeFailedStage, type GuardFailureCause, type TwoStageOutcome } from '../guard/operations.ts'
 import type { ApprovalClass } from '../conversations/approval-policy.ts'
+import type { ReviewRoute } from '@agents/shared/approval-policy'
 import { isRecapMessage } from '../conversations/compaction-prompt.ts'
 import { isScanned } from '../tripwire/operations.ts'
 import { CODE_MODE_TOOL_NAME } from '../code-mode/operations.ts'
@@ -221,7 +222,10 @@ export const reviewUnavailableEvent = (
 
 /** The model-facing text of a refused call: a failed review is not a denial, and reads so. */
 export const refusalTextOf = (record: Pick<ReviewRecord, 'code' | 'reason'>): string =>
-  record.code === 'review-failed' ? reviewUnavailableText() : reviewerDenialText(record.reason)
+  record.code === 'review-failed' ? reviewUnavailableText() : record.code === 'person-needed' ? record.reason : reviewerDenialText(record.reason)
+
+/** The refusal of a destructive call needing a person in a run where nobody can decide (a task run). */
+export const PERSON_NEEDED_REASON = 'This call is destructive (its server states it publishes, deletes or cannot be undone) and this agent\'s destructive calls need a person, whom a task run cannot ask: it was not made. Leave it to a conversation, where a person can approve it.'
 
 /** What `toolMetadata.review` stores. */
 export interface ReviewRecord {
@@ -232,9 +236,11 @@ export interface ReviewRecord {
   /**
    * `breaker-tripped`: not reviewed at all, the turn's breaker having tripped; `budget`: not reviewed at all, the
    * turn's credit budget being spent (a script's call, createReviewGate); `draft`: an allow not reviewed at all, the
-   * platform's own server stating the call stores nothing (a form edit of the caller's session, `persists: false`).
+   * platform's own server stating the call stores nothing (a form edit of the caller's session, `persists: false`);
+   * `person-needed`: refused unreviewed, a call its server states is destructive needing a person where none can decide
+   * (a task run).
    */
-  code: 'cleared' | 'judged' | 'review-failed' | 'breaker-tripped' | 'budget' | 'draft'
+  code: 'cleared' | 'judged' | 'review-failed' | 'breaker-tripped' | 'budget' | 'draft' | 'person-needed'
   failure?: GuardFailureCause
   /**
    * An allow put to a person all the same: the same call, with the same arguments, went to a card the person left
@@ -243,6 +249,8 @@ export interface ReviewRecord {
    * the relaunch, and saw it run without a card.
    */
   personAgain?: true
+  /** The route the call took when its change was destructive (a write tool's save that publishes): the destructive one. */
+  route?: ReviewRoute
   exposed: boolean
   at: string
 }

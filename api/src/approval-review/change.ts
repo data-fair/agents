@@ -156,7 +156,8 @@ export const parseChange = (structured: unknown, now: string): ReviewChange => {
   const parsedTarget = {
     ...(typeof target.title === 'string' ? { title: boundTarget(target.title) } : {}),
     ...(typeof target.label === 'string' ? { label: boundTarget(target.label) } : {}),
-    ...(typeof target.draft === 'boolean' ? { draft: target.draft } : {})
+    ...(typeof target.draft === 'boolean' ? { draft: target.draft } : {}),
+    ...(target.destructive === true ? { destructive: true as const } : {})
   }
   // A running budget, the target's text included: parsing stops where it is spent, so the work is bounded by it.
   let budget = REVIEW_CHANGE_MAX_CHARS - JSON.stringify(parsedTarget).length

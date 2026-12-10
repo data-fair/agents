@@ -31,9 +31,9 @@ test.describe('routeFor', () => {
     assert.deepEqual(Object.keys(gated).sort(), ['plain', 'read', 'wipe'])
     assert.equal(gated.read.review, undefined)
     assert.equal((gated.read.tool as any).needsApproval, undefined)
-    assert.deepEqual(gated.plain.review, { route: 'reviewer', cls: 'write', kind: 'action' })
+    assert.deepEqual(gated.plain.review, { route: 'reviewer', cls: 'write', kind: 'action', destructiveRoute: 'reviewer+person' })
     assert.equal((gated.plain.tool as any).needsApproval, undefined)
-    assert.deepEqual(gated.wipe.review, { route: 'reviewer+person', cls: 'destructive', kind: 'action' })
+    assert.deepEqual(gated.wipe.review, { route: 'reviewer+person', cls: 'destructive', kind: 'action', destructiveRoute: 'reviewer+person' })
     assert.equal((gated.wipe.tool as any).needsApproval, true)
     // Unattended runs keep the reviewer-routed classes and drop those needing a person.
     assert.deepEqual(Object.keys(unattended(gated)).sort(), ['plain', 'read'])
@@ -42,6 +42,15 @@ test.describe('routeFor', () => {
     assert.equal((allPerson.plain.tool as any).needsApproval, true)
     const allReviewer = applyApprovalPolicy(tools, { destructive: 'reviewer' })
     assert.equal((allReviewer.wipe.tool as any).needsApproval, undefined)
+  })
+
+  // a write tool (the form tools, one group for every form) can make a destructive call (a save that publishes): the
+  // route such a call takes is the agent's destructive route, carried for the gate
+  test('applyApprovalPolicy gives each reviewed tool the route of a call whose change is destructive', () => {
+    const tools = { plain: { tool: t() }, read: { tool: t(), annotations: { readOnlyHint: true } } }
+    assert.equal(applyApprovalPolicy(tools).plain.review?.destructiveRoute, 'reviewer+person')
+    assert.equal(applyApprovalPolicy(tools, { destructive: 'reviewer' }).plain.review?.destructiveRoute, 'reviewer')
+    assert.equal(applyApprovalPolicy(tools).read.review, undefined)
   })
 })
 

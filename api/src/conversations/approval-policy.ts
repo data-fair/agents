@@ -35,7 +35,8 @@ export const applyApprovalPolicy = (tools: ToolSet, routes?: Partial<ApprovalRou
     }
     gated[name] = {
       ...sourced,
-      review: { route, cls, kind: 'action' },
+      // a call of it whose change its server states is destructive takes this route (a form save that publishes)
+      review: { route, cls, kind: 'action', destructiveRoute: routeFor('destructive', routes)! },
       ...(route === 'reviewer+person' ? { tool: { ...sourced.tool, needsApproval: true } } : {})
     }
   }
