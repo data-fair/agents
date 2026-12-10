@@ -151,7 +151,7 @@ export const createReviewGate = (opts: {
     }
     let memo = previews.get(toolCallId)
     if (!memo || memo.toolName !== toolName || !isDeepStrictEqual(memo.input, input)) {
-      memo = { toolName, input, pending: preview(input).catch((): ReviewChange => ({ unavailable: true, at: new Date().toISOString() })) }
+      memo = { toolName, input, pending: preview(input).catch((): ReviewChange => ({ unavailable: true, at: new Date().toISOString(), cause: 'error' })) }
       previews.set(toolCallId, memo)
     }
     const pending = await memo.pending
