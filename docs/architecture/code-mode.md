@@ -180,7 +180,9 @@ alone ([approval routes](./autonomous-agents.md#routes)) carry no `needsApproval
 `codeFacingTools` (`api/src/code-mode/code-tools.ts`) reviews each nested call synchronously before it runs,
 through the turn's review gate (`reviewNested`, `api/src/approval-review/gate.ts`): the same reviewer, intent and
 record as a direct call, so a script is no way around it. The call is judged on the script's input, before the
-call path turns file arguments into URLs, against the messages of the step whose script it is. Anything but
+call path turns file arguments into URLs, against the messages of the step whose script it is, and with that script's
+source beside it (`ProposedCall.script`, its own guarded block, cut past 6000 characters): the call is one step of what the
+script does, which the reviewer judges it as (a script resumed after a pause hands its source to the gate, `noteScript`). Anything but
 `allow` that no person can decide fails that nested call: a deny, and in a task run an unsure too; the script reads
 `reviewerDenialText` as the call's error (`reviewUnavailableText` when the review itself failed: not made, could not
 be reviewed now), and can catch it. In a chat, an unsure, or an allow on the `reviewer+person` route, pauses the script

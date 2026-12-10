@@ -18,6 +18,7 @@ import type { ReviewRoute } from '@agents/shared/approval-policy'
 import type { ApprovalClass } from '../conversations/approval-policy.ts'
 import { goneApprovedToolNames, TOOL_NO_LONGER_AVAILABLE } from '../conversations/approved-calls.ts'
 import { isScanned } from '../tripwire/operations.ts'
+import { CODE_MODE_TOOL_NAME } from '../code-mode/operations.ts'
 import type { ReviewChange } from './change.ts'
 import { BREAKER_TRIPPED_REASON, BUDGET_SPENT_REASON, createReviewBreaker, earlierCallOfRecord, refusalTextOf, type CheckedArgument, type EarlierCall, type Exposure, type ProposedCall, type ReviewKind, type ReviewRecord } from './operations.ts'
 
@@ -45,6 +46,8 @@ export interface ReviewGate {
   toolApproval: ToolApprovalConfiguration<ToolSet, any>
   /** A nested `code_mode` call to a reviewed tool, judged against the latest step's messages. */
   reviewNested (toolCallId: string, toolName: string, input: unknown): Promise<ReviewRecord>
+  /** The source of a script whose calls are reviewed (one resumed in a later run, whose code_mode call this gate did not see). */
+  noteScript (toolCallId: string, js: string): void
   /** A nested call that ran (reviewed or not): its tool's output entered the script. */
   noteNested (toolName: string): void
   recordOf (toolCallId: string): ReviewRecord | undefined
@@ -129,6 +132,9 @@ export const createReviewGate = (opts: {
   // Scanned tools whose output entered a script this turn: not in any step's messages, a script's own result
   // being the script's.
   const nestedScanned = new Set<string>()
+  // The source of each script of the turn, by its code_mode call id: a nested call (`<id>:tool-N`) is reviewed with it.
+  const scripts = new Map<string, string>()
+  const scriptOf = (nestedCallId: string) => scripts.get(nestedCallId.replace(/:tool-\d+$/, ''))
   // The messages of the latest step, for nested calls: the context their script was written in.
   let stepMessages: ModelMessage[] = opts.history
   // This turn's reviewed calls, in order, as decided: the next review sees them after the earlier turns' ones.
@@ -207,7 +213,8 @@ export const createReviewGate = (opts: {
       cls: tool.review.cls,
       kind: tool.review.kind,
       ...(change ? { change } : {}),
-      ...(tool.ownServer ? { ownServer: true } : {})
+      ...(tool.ownServer ? { ownServer: true } : {}),
+      ...(nested && scriptOf(toolCallId) !== undefined ? { script: scriptOf(toolCallId) } : {})
     }
     const earlierCalls = [...(opts.earlier?.calls ?? []), ...turnCalls]
     const reviewed = await opts.review(call, exposureFor(messages), earlierCalls)
@@ -225,6 +232,7 @@ export const createReviewGate = (opts: {
   const toolApproval: ToolApprovalConfiguration<ToolSet, any> = async ({ toolCall, messages }) => {
     stepMessages = messages
     const { toolCallId, toolName, input } = toolCall
+    if (toolName === CODE_MODE_TOOL_NAME && typeof (input as { js?: unknown } | undefined)?.js === 'string') scripts.set(toolCallId, (input as { js: string }).js)
     if (goneApprovedToolNames(opts.history, opts.tools()).includes(toolName)) return { type: 'denied', reason: TOOL_NO_LONGER_AVAILABLE }
     if (approvedIn(messages, toolCallId)) return { type: 'user-approval' }
     const tool = toolOf(toolName)
@@ -253,6 +261,9 @@ export const createReviewGate = (opts: {
       // The wrapper reviews only reviewed tools: anything else reaching here is a wiring mistake, refused.
       if (!tool?.review) throw new Error(`${toolName} is not a reviewed tool`)
       return await review(toolCallId, toolName, tool as GateTool & { review: NonNullable<GateTool['review']> }, input, stepMessages, true)
+    },
+    noteScript (toolCallId, js) {
+      scripts.set(toolCallId, js)
     },
     noteNested (toolName) {
       if (isScanned(toolName, toolOf(toolName)?.annotations)) nestedScanned.add(toolName)

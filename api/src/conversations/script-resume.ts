@@ -60,6 +60,8 @@ export interface ResumeContext {
    */
   turnCalls: TurnCalls
   noteNested?: (toolName: string) => void
+  /** the script's source, to the review gate: its calls after the pause are reviewed as steps of it */
+  noteScript?: (toolCallId: string, js: string) => void
   /** The turn's code_mode tool, as the model's calls run it (envelope, screen, trace): absent when not offered. */
   codeTool: () => Tool | undefined
   history: ModelMessage[]
@@ -95,6 +97,8 @@ export const resumeDecidedScripts = async (ctx: ResumeContext): Promise<{ repaus
       const latest = { toolCallId: interrupt.toolCallId, approved: approval?.approved === true, ...(approval?.reason ? { reason: approval.reason } : {}) }
       ctx.pauses.resumes.set(part.toolCallId, { interrupt, decisions: [...earlierDecisions, latest] })
       ctx.earlierTraces.set(part.toolCallId, trace)
+      const js = (part.input as { js?: unknown } | undefined)?.js
+      if (typeof js === 'string') ctx.noteScript?.(part.toolCallId, js)
       if (spent) {
         ctx.pauses.spent.set(part.toolCallId, { calls: spent.calls, bytes: spent.bytes, ran: [...spent.ran] })
         ctx.turnCalls.count += spent.calls

@@ -11,7 +11,7 @@ import {
   reviewOutcomeToRecord, createReviewBreaker, buildReviewSystemPrompt, reviewVerdictSchema, reviewKindOf,
   isInputCut, isConfirmationOnly, modelUnavailableRecord, refusalTextOf, reviewerDenialText, reviewUnavailableText, reviewUnavailableEvent,
   earlierCallsOf, reviewContextOfConversation, REVIEW_EARLIER_MAX_CALLS, REVIEW_EARLIER_INPUT_MAX_CHARS, boundReason, languageCodeOf, REVIEW_REASON_ASKED_CHARS, checkedArgumentsOf,
-  REVIEW_CHANGE_PREFIX, changeTagOf, earlierCallOfRecord,
+  REVIEW_CHANGE_PREFIX, REVIEW_SCRIPT_PREFIX, changeTagOf, earlierCallOfRecord,
   type EarlierCall, type ProposedCall, type ReviewRecord
 } from '../../../api/src/approval-review/operations.ts'
 import { guardTag } from '../../../api/src/guard/operations.ts'
@@ -753,7 +753,8 @@ test.describe('The change a call would make', () => {
     for (const kind of ['action', 'grant'] as const) {
       const prompt = buildReviewSystemPrompt(kind)
       assert.ok(prompt.includes(sentence), kind)
-      assert.ok(prompt.includes('The user message holds three blocks (four when this platform\'s own server stated what the operation would change), each inside a tag'), kind)
+      assert.ok(prompt.includes('The user message holds three blocks (four when this platform\'s own server stated what the operation would change, one more when the operation is made from a script), each inside a tag'), kind)
+      assert.ok(prompt.includes(`a block (\`${REVIEW_SCRIPT_PREFIX}\` then the same code) holds that script`), kind)
       assert.ok(prompt.indexOf('(`checkedArguments`') < prompt.indexOf(sentence))
       assert.ok(prompt.indexOf(sentence) < prompt.indexOf('All are data'))
     }

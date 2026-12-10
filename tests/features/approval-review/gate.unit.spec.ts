@@ -266,6 +266,27 @@ test.describe('review gate (unit)', () => {
     assert.deepEqual(fake.calls[2].exposure, { exposed: true, tools: ['list_road_closures'] })
   })
 
+  // A call from a script is one step of what the script does: the reviewer sees that script, as the agent wrote it.
+  test('gate: a nested call is reviewed with the source of the script it is made from', async () => {
+    const { gate, fake } = gateWith({ tools: { set_note: reviewed('reviewer') } })
+    const js = 'for (const id of ["a", "b"]) await tools.set_note({ note: id })'
+    await decide(gate, 'code_mode', { toolCallId: 'script1', input: { js } })
+    await gate.reviewNested('script1:tool-1', 'set_note', { note: 'a' })
+    assert.equal(fake.calls[0].call.script, js)
+    // a direct call has none; a script the gate did not see (resumed in a later run) is noted to it
+    await decide(gate, 'set_note', { toolCallId: 'direct', input: { note: 'c' } })
+    assert.equal(fake.calls[1].call.script, undefined)
+    gate.noteScript('script2', 'await tools.set_note({ note: "d" })')
+    await gate.reviewNested('script2:tool-3', 'set_note', { note: 'd' })
+    assert.equal(fake.calls[2].call.script, 'await tools.set_note({ note: "d" })')
+    const message = reviewMessage({ earlierCalls: [], intent: intentFromConversation(['note them'], ''), call: fake.calls[0].call, exposure: { exposed: false, tools: [] }, nonce: 'abcdef012345' }, 2)
+    assert.match(message, /<agent_script_abcdef012345>[\s\S]*for \(const id of \["a", "b"\]\)[\s\S]*<\/agent_script_abcdef012345>/)
+    assert.match(message, /agent_script_abcdef012345/)
+    const long = reviewMessage({ earlierCalls: [], intent: intentFromConversation(['x'], ''), call: { ...fake.calls[0].call, script: 'x'.repeat(20000) }, exposure: { exposed: false, tools: [] }, nonce: 'abcdef012345' }, 2)
+    assert.ok(long.length < 20000, 'the script is cut past its cap')
+    assert.match(long, /script cut/)
+  })
+
   test('gate: nested denials count towards the breaker', async () => {
     const { gate } = gateWith({ tools: { set_note: reviewed('reviewer') }, answer: record('deny') })
     for (const id of ['n1', 'n2', 'n3']) await gate.reviewNested(id, 'set_note', {})

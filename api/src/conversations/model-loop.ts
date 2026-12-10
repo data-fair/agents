@@ -493,7 +493,7 @@ export const runModelLoop = async (ctx: ModelLoopContext): Promise<TurnResult> =
       store: target.scriptPauses,
       pauses: scriptPauses,
       turnCalls: scriptCalls,
-      ...(gate ? { noteNested: (toolName: string) => gate.noteNested(toolName) } : {}),
+      ...(gate ? { noteNested: (toolName: string) => gate.noteNested(toolName), noteScript: (toolCallId: string, js: string) => gate.noteScript(toolCallId, js) } : {}),
       codeTool: () => liveTools[CODE_MODE_TOOL_NAME],
       history,
       abortSignal,
