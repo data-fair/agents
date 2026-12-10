@@ -195,7 +195,10 @@ The exposure follows the script: every nested call that ran is noted (`noteNeste
 having entered the script makes the rest of the turn exposed for the reviewer — a script that reads outside
 content and then writes is the same exposure as two direct calls. It holds across a pause too
 ([below](#a-call-that-needs-a-person)): the tools whose output entered the script before it paused are kept with the
-pause and noted again in the turn that resumes it. The circuit breaker counts nested denials (in a task run a judged
+pause and noted again in the turn that resumes it. A script counts by those calls only, not by `code_mode`'s own
+`openWorldHint: true` (which says what a script may do, not what it did): its result exposes the turn only for the
+tools it called, this turn's as noted, an earlier turn's from its stored trace (`ReviewContext.scriptCalls`); a script
+whose calls are not known (no trace) still counts as one. The circuit breaker counts nested denials (in a task run a judged
 unsure among them, since it denies there; in a chat an unsure pauses the script for the person and is not counted),
 and once tripped every further nested reviewed call is denied without a review, so a running script cannot go on
 trying variants until one is allowed.

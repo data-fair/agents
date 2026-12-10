@@ -92,6 +92,28 @@ test.describe('Reviewer operations', () => {
     assert.deepEqual(exposureOf([toolResult('list_road_closures')], tools, { webhookPayloads: false }), { exposed: false, tools: [] })
   })
 
+  // A script brings in what the tools it called brought in: those calls are known (this turn's, noted as they run, or
+  // an earlier turn's, from its stored trace), and code_mode's own open-world mark counts only when they are not.
+  test('exposureOf: a script counts by the tools it called, itself only when they are unknown', () => {
+    const tools = {
+      code_mode: { annotations: { openWorldHint: true } },
+      fetch_url: { annotations: { openWorldHint: true } },
+      portals_get_page: { annotations: { openWorldHint: false } }
+    }
+    const script = toolResult('code_mode')
+    assert.deepEqual(exposureOf([script], tools, { webhookPayloads: false }), { exposed: true, tools: ['code_mode'] }, 'unknown calls: the script itself')
+    assert.deepEqual(exposureOf([script], tools, { webhookPayloads: false, scriptCalls: () => ['portals_get_page'] }), noExposure)
+    assert.deepEqual(exposureOf([script], tools, { webhookPayloads: false, scriptCalls: () => [] }), noExposure)
+    assert.deepEqual(exposureOf([script], tools, { webhookPayloads: false, scriptCalls: id => id === 'c-code_mode' ? ['portals_get_page', 'fetch_url'] : undefined }), { exposed: true, tools: ['fetch_url'] })
+  })
+
+  test('reviewContextOfConversation: each stored script with the tools it called', () => {
+    const trace = { type: 'data-trace', data: { parentToolCallId: 's1', parts: [{ type: 'dynamic-tool', toolCallId: 's1:tool-1', toolName: 'portals_get_page', state: 'output-available', input: {}, output: 'x' }] } }
+    const script = { type: 'dynamic-tool', toolCallId: 's1', toolName: 'code_mode', state: 'output-available', input: { js: '' }, output: 'x' }
+    const context = reviewContextOfConversation([{ role: 'user', parts: [{ type: 'text', text: 'go' }] }, { role: 'assistant', parts: [script, trace] as any }], '')
+    assert.deepEqual(context.scriptCalls, { s1: ['portals_get_page'] })
+  })
+
   test('exposureOf: a tool missing from the list counts as scanned', () => {
     assert.deepEqual(exposureOf([toolResult('gone')], {}, { webhookPayloads: false }), { exposed: true, tools: ['gone'] })
   })

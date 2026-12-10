@@ -120,7 +120,8 @@ export const createReviewGate = (opts: {
    * messages the intent shows: this turn's calls follow the last one.
    */
   earlier?: { calls: EarlierCall[], afterMessage: number }
-  exposure: (messages: ModelMessage[]) => Exposure
+  /** `turnScripts`: the code_mode calls of this turn, whose scripts' calls are noted as they run (noteNested) */
+  exposure: (messages: ModelMessage[], turnScripts: ReadonlySet<string>) => Exposure
   /**
    * Whether the turn's credit budget is spent (R16). The loop checks it between steps only; a script's calls run
    * inside one step, each review spending credits, so a nested call checks it first and is denied once it is.
@@ -176,7 +177,7 @@ export const createReviewGate = (opts: {
   }
 
   const exposureFor = (messages: ModelMessage[]): Exposure => {
-    const base = opts.exposure(messages)
+    const base = opts.exposure(messages, new Set(scripts.keys()))
     if (!nestedScanned.size) return base
     return { exposed: true, tools: [...new Set([...base.tools, ...nestedScanned])] }
   }

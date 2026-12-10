@@ -16,6 +16,7 @@ import { guardTag, wrapGuarded, neverFollow, describeFailedStage, type GuardFail
 import type { ApprovalClass } from '../conversations/approval-policy.ts'
 import { isRecapMessage } from '../conversations/compaction-prompt.ts'
 import { isScanned } from '../tripwire/operations.ts'
+import { CODE_MODE_TOOL_NAME } from '../code-mode/operations.ts'
 import type { ConversationRun } from '#types'
 import { partsText, type MessagePart } from '@agents/shared/message-parts'
 import { PENDING_APPROVAL_SUPERSEDED, PENDING_APPROVAL_ACTED } from '@agents/shared/approval-cancel'
@@ -170,7 +171,8 @@ export interface EarlierCall {
 }
 
 /** What a turn is reviewed with, read once when it starts: the intent, and the gated calls before the turn. */
-export interface ReviewContext { intent: ReviewIntent, earlierCalls: EarlierCall[] }
+/** `scriptCalls`: each stored code_mode call's id, with the tools its script called (from its trace). */
+export interface ReviewContext { intent: ReviewIntent, earlierCalls: EarlierCall[], scriptCalls?: Record<string, string[]> }
 
 export interface ReviewInput { intent: ReviewIntent, earlierCalls: EarlierCall[], call: ProposedCall, exposure: Exposure, nonce: string }
 
@@ -431,7 +433,8 @@ export const intentFromTask = (prompt: string, instructions: string): ReviewInte
 export const exposureOf = (
   messages: ModelMessage[],
   tools: Record<string, { annotations?: Record<string, unknown> }>,
-  opts: { webhookPayloads: boolean }
+  // `scriptCalls`: the tools a script (by its code_mode call id) called, when known: the script brought in what they did
+  opts: { webhookPayloads: boolean, scriptCalls?: (toolCallId: string) => string[] | undefined }
 ): Exposure => {
   const scanned = new Set<string>()
   let recap = false
@@ -441,6 +444,11 @@ export const exposureOf = (
     for (const part of message.content) {
       if (part.type !== 'tool-result') continue
       if ((part.output as { type?: string } | undefined)?.type === 'execution-denied') continue
+      const called = part.toolName === CODE_MODE_TOOL_NAME ? opts.scriptCalls?.(part.toolCallId) : undefined
+      if (called) {
+        for (const name of called) if (isScanned(name, tools[name]?.annotations)) scanned.add(name)
+        continue
+      }
       if (isScanned(part.toolName, tools[part.toolName]?.annotations)) scanned.add(part.toolName)
     }
   }
@@ -526,7 +534,15 @@ export const reviewContextOfConversation = (
 ): ReviewContext => {
   const texts: string[] = []
   const earlierCalls: EarlierCall[] = []
+  const scriptCalls: Record<string, string[]> = {}
   for (const message of messages) {
+    for (const part of message.parts) {
+      if (part.type !== 'data-trace') continue
+      const data = (part as { data?: { parentToolCallId?: string, parts?: MessagePart[] } }).data
+      if (data?.parentToolCallId && Array.isArray(data.parts)) {
+        scriptCalls[data.parentToolCallId] = [...new Set(data.parts.flatMap(p => p.type === 'dynamic-tool' ? [p.toolName] : []))]
+      }
+    }
     if (message.role === 'user') {
       const text = partsText(message.parts)
       if (text.trim()) texts.push(text)
@@ -537,7 +553,7 @@ export const reviewContextOfConversation = (
   const code = languageCodeOf(language)
   const intent = { ...intentFromConversation(texts, instructions), ...(code ? { language: code } : {}) }
   const dropped = texts.length - intent.messages.length
-  return { intent, earlierCalls: earlierCalls.map(call => ({ ...call, afterMessage: Math.max(0, call.afterMessage - dropped) })) }
+  return { intent, earlierCalls: earlierCalls.map(call => ({ ...call, afterMessage: Math.max(0, call.afterMessage - dropped) })), scriptCalls }
 }
 
 /** A call reviewed earlier in this turn, as the gate decided it (statusOf): `awaitingPerson` when it went to a card. */

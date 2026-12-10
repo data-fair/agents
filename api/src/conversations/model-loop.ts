@@ -457,7 +457,8 @@ export const runModelLoop = async (ctx: ModelLoopContext): Promise<TurnResult> =
       calls: [...(ctx.reviewContext?.earlierCalls ?? []), ...earlierCallsOf(continuation?.parts ?? [], ctx.reviewContext?.intent.messages.length ?? 0)],
       afterMessage: ctx.reviewContext?.intent.messages.length ?? 0
     },
-    exposure: messages => exposureOf(messages, tools, { webhookPayloads }),
+    // a script counts by the tools it called: an earlier turn's from its stored trace, this turn's as noted by the gate
+    exposure: (messages, turnScripts) => exposureOf(messages, tools, { webhookPayloads, scriptCalls: id => ctx.reviewContext?.scriptCalls?.[id] ?? (turnScripts.has(id) ? [] : undefined) }),
     // Between steps the loop stops on budgetExceeded; within a script's step, what was spent so far, its reviews
     // included, is the per-run budget's own sum (checkCeilings).
     budgetSpent: () => budgetExceeded || credits + tripwireCredits + reviewCredits + (continuation?.credits ?? 0) >= config.turnCredits
