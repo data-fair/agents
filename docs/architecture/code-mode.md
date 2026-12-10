@@ -228,7 +228,7 @@ the map and an unsure denies, as before.
 - **The card** is the nested call's: the chat shows the script's chip, the calls it made, then the card of the call it
   paused on, saying a script waits on it (`nested` on the invocation, `ApprovalCard` `in-script`). The decision goes
   through the same route as a direct call's (`decideAndContinue`); `decideApproval` leaves a paused script's call
-  `approval-responded` whatever the decision, since a rejected script resumes too.
+  `approval-responded` whatever the decision, since its settlement, a resume or a rejection's end, happens in the approval run.
 - **The resume.** The `approval` run, before its first step, resumes each decided script of the previous message
   (`resumeDecidedScripts`, `api/src/conversations/script-resume.ts`) through the turn's own `code_mode` tool, whose
   `ScriptPauses.resumes` entry makes it call `experimental_continueCodeModeApproval` instead of running the script
@@ -242,9 +242,13 @@ the map and an unsure denies, as before.
   handed their count (against `CODE_MODE_TURN_CALLS`), the bytes they moved (against `SCRIPT_TRANSFER_BYTES`) and the
   tools whose output entered the script (`noteNested`: a scanned read before the pause makes a write after it
   exposed). Pausing is no way around a bound or the exposure.
-- **A rejection** throws inside the resumed script (`rejectedCallMessage`), which may catch it. 1.0.116 fails a
-  continuation that holds a denial before the script runs again (`assertNoDeniedApproval`), so a script could not:
-  a rejection is resumed as an approval whose call throws instead (pinned by `code-tools.unit.spec.ts`).
+- **A rejection ends the script** at the rejected call: it is not resumed (`resumeDecidedScripts`), and the call
+  settles as an error naming the rejected call and saying that the calls before it ran and nothing after it did
+  (`rejectedScriptMessage`). A script that lost a step no longer means what it says; resumed, a rejection reaching it
+  as an error could be caught and the script go on without the step. Calls pending together (`Promise.all`) are
+  decided one card at a time while each is approved; the first rejection ends the script, nothing of it having run.
+  (Should a rejected continuation ever be resumed, its call still throws inside the script, `rejectedCallMessage`:
+  1.0.116 fails a continuation holding a denial before the script runs, `assertNoDeniedApproval`.)
 - **Paused again** (a loop of calls that each need the person, parallel calls): the resumed call's part asks once more,
   with the new interrupt; the run ends `awaiting-approval` with no model call, its own message empty. Calls pending
   together in one continuation (`Promise.all`) are answered one decision at a time without anything running, and run

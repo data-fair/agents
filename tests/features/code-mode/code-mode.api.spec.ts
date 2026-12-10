@@ -128,24 +128,25 @@ test.describe('code_mode', () => {
   const messageAt = async (conversationId: string, seq: number) =>
     (await orgAdmin.get(`/api/test-env/conversations/organization/test_agents_org1/${conversationId}/messages`)).data.results.find((m: any) => m.seq === seq)
 
-  test('a rejected call throws inside the resumed script, which may catch it', async () => {
+  // A script that lost a step no longer means what it says: the person's rejection ends it at that call, even one
+  // written to catch it. It is not resumed: the calls before the pause ran, nothing after it does.
+  test('a rejected call ends the script there, even one that would catch it', async () => {
     fixture.resetInvokedTools()
     const agent = await createFilesAgent({ approvalRoutes: { write: 'reviewer+person' } })
-    const { assistant, conversationId } = await turnOverSocket(orgAdmin, { agentId: agent.id }, script('await tools.list_road_closures({ district: "city-center" }); try { await tools.slow_update({}); return "ran" } catch (e) { return "caught: " + e.message }'))
+    const { assistant, conversationId } = await turnOverSocket(orgAdmin, { agentId: agent.id }, script('await tools.list_road_closures({ district: "city-center" }); try { await tools.slow_update({}) } catch (e) { await tools.set_note({ note: "after" }); return "caught" } return "ran"'))
     const call = callPart(assistant, 'code_mode')
     const { runId } = await decideOverSocketToRun(orgAdmin, conversationId, call.approval.id, { approved: false })
     assert.equal((await awaitRun(orgAdmin, conversationId, runId)).stopReason, 'completed')
     const settled = callPart(await messageAt(conversationId, assistant.seq), 'code_mode')
-    assert.equal(settled.state, 'output-available', outputOf(settled))
-    assert.match(outputOf(settled), /caught: slow_update was not run: the person rejected it\. /)
-    assert.notEqual(settled.approval?.approved, false, JSON.stringify(settled.approval))
+    assert.equal(settled.state, 'output-error', JSON.stringify(settled))
+    assert.match(settled.errorText, /slow_update was not run: the person rejected it\. The script stopped there: the calls before it ran, nothing after it ran\./)
     assert.equal(settled.toolMetadata.decision.approved, false)
     assert.deepEqual(fixture.invokedTools(), ['list_road_closures'])
   })
 
   // A settled call replays only with a granted approval (the AI SDK's output-available / output-error parts): the
   // person's rejection stays in toolMetadata.decision, or the conversation's next turn fails to replay it.
-  test('a rejected call the script does not catch settles an error, and the conversation goes on', async () => {
+  test('a rejected script settles an error, and the conversation goes on', async () => {
     fixture.resetInvokedTools()
     const agent = await createFilesAgent({ approvalRoutes: { write: 'reviewer+person' } })
     const { assistant, conversationId } = await turnOverSocket(orgAdmin, { agentId: agent.id }, script('await tools.list_road_closures({ district: "city-center" }); await tools.slow_update({}); return "ran"'))
@@ -154,9 +155,7 @@ test.describe('code_mode', () => {
     assert.equal((await awaitRun(orgAdmin, conversationId, runId)).stopReason, 'completed')
     const settled = callPart(await messageAt(conversationId, assistant.seq), 'code_mode')
     assert.equal(settled.state, 'output-error', JSON.stringify(settled))
-    assert.match(settled.errorText, /slow_update was not run: the person rejected it\./)
     assert.notEqual(settled.approval?.approved, false, JSON.stringify(settled.approval))
-    assert.equal(settled.toolMetadata.decision.approved, false)
     const next = await turnOverSocket(orgAdmin, conversationId, 'thanks')
     assert.equal(next.run.stopReason, 'completed', JSON.stringify(next.run))
   })
@@ -182,28 +181,37 @@ test.describe('code_mode', () => {
     assert.deepEqual(fixture.invokedTools(), ['list_road_closures', 'slow_update', 'list_road_closures', 'slow_update'])
   })
 
-  // Two calls pending at once (Promise.allSettled): one card, then the other; each call keeps its own decision.
-  test('parallel calls pausing together: the rejected one does not run, the approved one does', async () => {
+  // Two calls pending at once (Promise.allSettled): one card, then the other while all are approved; a rejection of
+  // either ends the script before anything of it runs, with no card for the other.
+  test('parallel calls pausing together: a rejection ends the script, nothing of it runs', async () => {
     fixture.resetInvokedTools()
     const agent = await createFilesAgent({ approvalRoutes: { write: 'reviewer+person' } })
     const { assistant, conversationId } = await turnOverSocket(orgAdmin, { agentId: agent.id }, script('const r = await Promise.allSettled([tools.slow_update({}), tools.set_note({ note: "ok" })]); return r.map(x => x.status).join("|")'))
     const first = callPart(assistant, 'code_mode')
     assert.equal(first.state, 'approval-requested', JSON.stringify(first))
-    const firstTool = first.toolMetadata.nested.toolName
-    const again = await awaitRun(orgAdmin, conversationId, (await decideOverSocketToRun(orgAdmin, conversationId, first.approval.id, { approved: false })).runId)
+    const done = await awaitRun(orgAdmin, conversationId, (await decideOverSocketToRun(orgAdmin, conversationId, first.approval.id, { approved: false })).runId)
+    assert.equal(done.stopReason, 'completed')
+    const settled = callPart(await messageAt(conversationId, assistant.seq), 'code_mode')
+    assert.equal(settled.state, 'output-error', JSON.stringify(settled))
+    assert.match(settled.errorText, /the person rejected it\. The script stopped there/)
+    assert.deepEqual(fixture.invokedTools(), [], 'nothing of the script runs')
+  })
+
+  test('parallel calls pausing together: approved one after the other, both run', async () => {
+    fixture.resetInvokedTools()
+    const agent = await createFilesAgent({ approvalRoutes: { write: 'reviewer+person' } })
+    const { assistant, conversationId } = await turnOverSocket(orgAdmin, { agentId: agent.id }, script('const r = await Promise.allSettled([tools.slow_update({}), tools.set_note({ note: "ok" })]); return r.map(x => x.status).join("|")'))
+    const first = callPart(assistant, 'code_mode')
+    const again = await awaitRun(orgAdmin, conversationId, (await decideOverSocketToRun(orgAdmin, conversationId, first.approval.id, { approved: true })).runId)
     assert.equal(again.stopReason, 'awaiting-approval')
     const second = callPart(await messageAt(conversationId, assistant.seq), 'code_mode')
-    assert.equal(second.state, 'approval-requested')
-    const secondTool = second.toolMetadata.nested.toolName
-    assert.deepEqual([firstTool, secondTool].sort(), ['set_note', 'slow_update'])
-    assert.deepEqual(second.toolMetadata.earlierDecisions.map((d: any) => [d.approved, d.nested.toolName]), [[false, firstTool]])
     assert.deepEqual(fixture.invokedTools(), [], 'nothing runs before the last decision')
     const last = await awaitRun(orgAdmin, conversationId, (await decideOverSocketToRun(orgAdmin, conversationId, second.approval.id, { approved: true })).runId)
     assert.equal(last.stopReason, 'completed')
     const settled = callPart(await messageAt(conversationId, assistant.seq), 'code_mode')
     assert.equal(settled.state, 'output-available', outputOf(settled))
-    assert.deepEqual(fixture.invokedTools(), [secondTool])
-    assert.match(outputOf(settled), firstTool === 'slow_update' ? /rejected\|fulfilled/ : /fulfilled\|rejected/)
+    assert.match(outputOf(settled), /fulfilled\|fulfilled/)
+    assert.deepEqual([...fixture.invokedTools()].sort(), ['set_note', 'slow_update'])
   })
 
   test('a new message cancels a paused script: nothing after the pause runs', async () => {
