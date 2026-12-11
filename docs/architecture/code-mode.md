@@ -180,7 +180,9 @@ alone ([approval routes](./autonomous-agents.md#routes)) carry no `needsApproval
 `codeFacingTools` (`api/src/code-mode/code-tools.ts`) reviews each nested call synchronously before it runs,
 through the turn's review gate (`reviewNested`, `api/src/approval-review/gate.ts`): the same reviewer, intent and
 record as a direct call, so a script is no way around it. The call is judged on the script's input, before the
-call path turns file arguments into URLs, against the messages of the step whose script it is. Anything but
+call path turns file arguments into URLs, against the messages of the step whose script it is, and with that script's
+source beside it (`ProposedCall.script`, its own guarded block, cut past 6000 characters): the call is one step of what the
+script does, which the reviewer judges it as (a script resumed after a pause hands its source to the gate, `noteScript`). Anything but
 `allow` that no person can decide fails that nested call: a deny, and in a task run an unsure too; the script reads
 `reviewerDenialText` as the call's error (`reviewUnavailableText` when the review itself failed: not made, could not
 be reviewed now), and can catch it. In a chat, an unsure, or an allow on the `reviewer+person` route, pauses the script
@@ -193,7 +195,10 @@ The exposure follows the script: every nested call that ran is noted (`noteNeste
 having entered the script makes the rest of the turn exposed for the reviewer — a script that reads outside
 content and then writes is the same exposure as two direct calls. It holds across a pause too
 ([below](#a-call-that-needs-a-person)): the tools whose output entered the script before it paused are kept with the
-pause and noted again in the turn that resumes it. The circuit breaker counts nested denials (in a task run a judged
+pause and noted again in the turn that resumes it. A script counts by those calls only, not by `code_mode`'s own
+`openWorldHint: true` (which says what a script may do, not what it did): its result exposes the turn only for the
+tools it called, this turn's as noted, an earlier turn's from its stored trace (`ReviewContext.scriptCalls`); a script
+whose calls are not known (no trace) still counts as one. The circuit breaker counts nested denials (in a task run a judged
 unsure among them, since it denies there; in a chat an unsure pauses the script for the person and is not counted),
 and once tripped every further nested reviewed call is denied without a review, so a running script cannot go on
 trying variants until one is allowed.
@@ -228,7 +233,7 @@ the map and an unsure denies, as before.
 - **The card** is the nested call's: the chat shows the script's chip, the calls it made, then the card of the call it
   paused on, saying a script waits on it (`nested` on the invocation, `ApprovalCard` `in-script`). The decision goes
   through the same route as a direct call's (`decideAndContinue`); `decideApproval` leaves a paused script's call
-  `approval-responded` whatever the decision, since a rejected script resumes too.
+  `approval-responded` whatever the decision, since its settlement, a resume or a rejection's end, happens in the approval run.
 - **The resume.** The `approval` run, before its first step, resumes each decided script of the previous message
   (`resumeDecidedScripts`, `api/src/conversations/script-resume.ts`) through the turn's own `code_mode` tool, whose
   `ScriptPauses.resumes` entry makes it call `experimental_continueCodeModeApproval` instead of running the script
@@ -242,9 +247,13 @@ the map and an unsure denies, as before.
   handed their count (against `CODE_MODE_TURN_CALLS`), the bytes they moved (against `SCRIPT_TRANSFER_BYTES`) and the
   tools whose output entered the script (`noteNested`: a scanned read before the pause makes a write after it
   exposed). Pausing is no way around a bound or the exposure.
-- **A rejection** throws inside the resumed script (`rejectedCallMessage`), which may catch it. 1.0.116 fails a
-  continuation that holds a denial before the script runs again (`assertNoDeniedApproval`), so a script could not:
-  a rejection is resumed as an approval whose call throws instead (pinned by `code-tools.unit.spec.ts`).
+- **A rejection ends the script** at the rejected call: it is not resumed (`resumeDecidedScripts`), and the call
+  settles as an error naming the rejected call and saying that the calls before it ran and nothing after it did
+  (`rejectedScriptMessage`). A script that lost a step no longer means what it says; resumed, a rejection reaching it
+  as an error could be caught and the script go on without the step. Calls pending together (`Promise.all`) are
+  decided one card at a time while each is approved; the first rejection ends the script, nothing of it having run.
+  (Should a rejected continuation ever be resumed, its call still throws inside the script, `rejectedCallMessage`:
+  1.0.116 fails a continuation holding a denial before the script runs, `assertNoDeniedApproval`.)
 - **Paused again** (a loop of calls that each need the person, parallel calls): the resumed call's part asks once more,
   with the new interrupt; the run ends `awaiting-approval` with no model call, its own message empty. Calls pending
   together in one continuation (`Promise.all`) are answered one decision at a time without anything running, and run

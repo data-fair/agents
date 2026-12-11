@@ -383,6 +383,13 @@ call it, and pauses on it for the person. No route removes a tool from the
 set the model sees in a chat. A write put to a person by default would card every tool of every server that
 declares no annotations — most of them — and teach people to click Approve without reading.
 
+A call takes the destructive route when its own server states, in its change preview, that it is destructive
+(`target.destructive`: a save of a form over a live document publishes), whatever the class of the tool it goes through
+(the form tools are one group for every form): `review.destructiveRoute` carries the agent's route for that class, the
+call is reviewed as destructive, and the record keeps the route it took (`ReviewRecord.route`, which a script's pause
+follows too). In a task run, where nobody can decide, such a call on a route needing a person is refused unreviewed
+(`person-needed`).
+
 `approvalRoutes` replaced an earlier single setting, one of `write` / `destructive` / `none` for the whole agent,
 **without an upgrade script**: that field was never released (migrate only released data). A stored agent still
 holding it gets the default routes; the old field is ignored. `none`, which let every change run unchecked, has no

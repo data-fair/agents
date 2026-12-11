@@ -14,6 +14,11 @@ test('parseChange keeps a well-formed preview and stamps it', () => {
   assert.deepEqual(parseChange(well(), NOW), { ...well(), at: NOW })
 })
 
+test('parseChange keeps a target that says the call is destructive, only as a boolean true', () => {
+  assert.equal((parseChange({ ...well(), target: { ...well().target, destructive: true } }, NOW) as any).target.destructive, true)
+  assert.equal((parseChange({ ...well(), target: { ...well().target, destructive: 'yes' } }, NOW) as any).target.destructive, undefined)
+})
+
 test('parseChange keeps a boolean persists, makes a non-boolean one unavailable', () => {
   for (const persists of [true, false]) {
     const sent = { ...well(), summary: { ...well().summary, persists } }
@@ -142,7 +147,7 @@ test('parseChange: many tiny changes are cut within a time limit', () => {
 })
 
 test('makePreview: an already-aborted signal and a caller abort mid-call both give unavailable', async () => {
-  const unavailable = { unavailable: true, at: NOW }
+  const unavailable = { unavailable: true, at: NOW, cause: 'aborted' }
   const hang = async (_n: string, _a: unknown, signal: AbortSignal) => new Promise<never>((_resolve, reject) => signal.addEventListener('abort', () => reject(new Error('aborted'))))
   const make = () => makePreview('write', 'preview_change', hang, () => NOW, 2000)
   const done = new AbortController()
@@ -163,15 +168,15 @@ test('makePreview calls the named tool with the tool and its arguments', async (
   assert.deepEqual(seen, [{ name: 'preview_change', args: { tool: 'write', arguments: { a: 1 } } }])
 })
 
-test('makePreview answers unavailable on an error result, a throw, a malformed result and a timeout', async () => {
-  const unavailable = { unavailable: true, at: NOW }
+test('makePreview answers unavailable on an error result, a throw, a malformed result and a timeout, each with its cause', async () => {
+  const unavailable = (cause: string) => ({ unavailable: true, at: NOW, cause })
   const make = (call: any, timeout?: number) => makePreview('write', 'preview_change', call, () => NOW, timeout)
-  assert.deepEqual(await make(async () => ({ isError: true, structuredContent: well() }))({}), unavailable)
-  assert.deepEqual(await make(async () => { throw new Error('boom') })({}), unavailable)
-  assert.deepEqual(await make(async () => ({ structuredContent: { nope: 1 } }))({}), unavailable)
+  assert.deepEqual(await make(async () => ({ isError: true, structuredContent: well() }))({}), unavailable('error'))
+  assert.deepEqual(await make(async () => { throw new Error('boom') })({}), unavailable('error'))
+  assert.deepEqual(await make(async () => ({ structuredContent: { nope: 1 } }))({}), unavailable('malformed'))
   let aborted = false
   const slow = async (_n: string, _a: unknown, signal: AbortSignal) => new Promise<never>((_resolve, reject) => { signal.addEventListener('abort', () => { aborted = true; reject(new Error('aborted')) }) })
-  assert.deepEqual(await make(slow, 20)({}), unavailable)
+  assert.deepEqual(await make(slow, 20)({}), unavailable('timeout'))
   assert.equal(aborted, true)
   assert.ok(PREVIEW_TIMEOUT_MS === 5000)
 })

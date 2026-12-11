@@ -266,6 +266,27 @@ test.describe('review gate (unit)', () => {
     assert.deepEqual(fake.calls[2].exposure, { exposed: true, tools: ['list_road_closures'] })
   })
 
+  // A call from a script is one step of what the script does: the reviewer sees that script, as the agent wrote it.
+  test('gate: a nested call is reviewed with the source of the script it is made from', async () => {
+    const { gate, fake } = gateWith({ tools: { set_note: reviewed('reviewer') } })
+    const js = 'for (const id of ["a", "b"]) await tools.set_note({ note: id })'
+    await decide(gate, 'code_mode', { toolCallId: 'script1', input: { js } })
+    await gate.reviewNested('script1:tool-1', 'set_note', { note: 'a' })
+    assert.equal(fake.calls[0].call.script, js)
+    // a direct call has none; a script the gate did not see (resumed in a later run) is noted to it
+    await decide(gate, 'set_note', { toolCallId: 'direct', input: { note: 'c' } })
+    assert.equal(fake.calls[1].call.script, undefined)
+    gate.noteScript('script2', 'await tools.set_note({ note: "d" })')
+    await gate.reviewNested('script2:tool-3', 'set_note', { note: 'd' })
+    assert.equal(fake.calls[2].call.script, 'await tools.set_note({ note: "d" })')
+    const message = reviewMessage({ earlierCalls: [], intent: intentFromConversation(['note them'], ''), call: fake.calls[0].call, exposure: { exposed: false, tools: [] }, nonce: 'abcdef012345' }, 2)
+    assert.match(message, /<agent_script_abcdef012345>[\s\S]*for \(const id of \["a", "b"\]\)[\s\S]*<\/agent_script_abcdef012345>/)
+    assert.match(message, /agent_script_abcdef012345/)
+    const long = reviewMessage({ earlierCalls: [], intent: intentFromConversation(['x'], ''), call: { ...fake.calls[0].call, script: 'x'.repeat(20000) }, exposure: { exposed: false, tools: [] }, nonce: 'abcdef012345' }, 2)
+    assert.ok(long.length < 20000, 'the script is cut past its cap')
+    assert.match(long, /script cut/)
+  })
+
   test('gate: nested denials count towards the breaker', async () => {
     const { gate } = gateWith({ tools: { set_note: reviewed('reviewer') }, answer: record('deny') })
     for (const id of ['n1', 'n2', 'n3']) await gate.reviewNested(id, 'set_note', {})
@@ -434,6 +455,54 @@ test.describe('The gate previews a gated call\'s change', () => {
     await decide(gate, 'set_note', { toolCallId: 'a', input: { note: 'x' } })
     await decide(gate, 'set_note', { toolCallId: 'b', input: { note: 'y' } })
     assert.deepEqual(fake.calls[1].earlierCalls, [{ toolName: 'set_note', input: { note: 'x' }, decision: 'allowed-by-reviewer', afterMessage: 0, change }])
+  })
+})
+
+// A save of a form over a live document publishes: its server says so (target.destructive), and the call is reviewed and
+// routed as destructive, whatever the class of the form tools it goes through
+test.describe('A call whose change is destructive takes the destructive route', () => {
+  const liveChange = (persists: boolean): ReviewChange => ({
+    target: { title: 'Page live content', destructive: true },
+    summary: { fields: { changed: 1, added: 0, removed: 0 }, lines: { added: 0, removed: 0, unchanged: 0 }, noChange: false, persists },
+    changes: [{ path: '/title', kind: 'value', before: 'a', after: 'b' }],
+    cut: false,
+    at: '2026-12-10T00:00:00.000Z'
+  })
+  const formTool = (destructiveRoute: 'reviewer' | 'reviewer+person', change: ReviewChange): GateTool =>
+    ({ server: 'data-fair', ownServer: true, review: { route: 'reviewer', cls: 'write', kind: 'action', destructiveRoute }, preview: async () => change } as GateTool)
+
+  test('a destructive change is reviewed as destructive, and asks the person on that route', async () => {
+    const { gate, fake } = gateWith({ tools: { form_saveForm: formTool('reviewer+person', liveChange(true)) } })
+    assert.deepEqual(await decide(gate, 'form_saveForm', { toolCallId: 's1' }), { type: 'user-approval', reason: 'r' })
+    assert.equal(fake.calls[0].call.cls, 'destructive')
+    assert.equal(gate.recordOf('s1')?.route, 'reviewer+person')
+  })
+
+  test('on a destructive route left to the reviewer, an allow is approved', async () => {
+    const { gate } = gateWith({ tools: { form_saveForm: formTool('reviewer', liveChange(true)) } })
+    assert.deepEqual(await decide(gate, 'form_saveForm', { toolCallId: 's1' }), { type: 'approved', reason: 'r' })
+  })
+
+  // a task run has nobody to decide: such a call is refused, never waiting on a card, direct or from a script
+  test('in a task run, a destructive change on a route needing a person is refused, unreviewed', async () => {
+    const { gate, fake } = gateWith({ surface: 'task', tools: { form_saveForm: formTool('reviewer+person', liveChange(true)) } })
+    const status: any = await decide(gate, 'form_saveForm', { toolCallId: 's1' })
+    assert.equal(status.type, 'denied')
+    assert.match(status.reason, /need a person, whom a task run cannot ask/)
+    assert.equal(fake.calls.length, 0, 'not reviewed')
+    const nested = await gate.reviewNested('script:tool-1', 'form_saveForm', {})
+    assert.equal(nested.outcome, 'deny')
+    assert.equal(nested.code, 'person-needed')
+    // left to the reviewer, it is reviewed as any call
+    const reviewerOnly = gateWith({ surface: 'task', tools: { form_saveForm: formTool('reviewer', liveChange(true)) } })
+    assert.deepEqual(await decide(reviewerOnly.gate, 'form_saveForm', { toolCallId: 's2' }), { type: 'approved', reason: 'r' })
+  })
+
+  test('a call that stores nothing keeps its own class', async () => {
+    const { gate, fake } = gateWith({ tools: { form_setFieldValue: formTool('reviewer+person', liveChange(false)) } })
+    await decide(gate, 'form_setFieldValue', { toolCallId: 'f1' })
+    assert.equal(fake.calls[0]?.call.cls ?? 'write', 'write')
+    assert.equal(gate.recordOf('f1')?.route, undefined)
   })
 })
 

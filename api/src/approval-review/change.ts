@@ -3,9 +3,9 @@
  * answers, and its bounding. What a preview says is the server's own computation of the call's effect; here it
  * is only validated and bounded, never recomputed.
  */
-import type { Change, ChangePreview, ReviewChange } from '@agents/shared/review-change'
+import type { Change, ChangePreview, ReviewChange, UnavailableCause } from '@agents/shared/review-change'
 
-export type { Change, ChangePreview, ReviewChange }
+export type { Change, ChangePreview, ReviewChange, UnavailableCause }
 
 /** The whole list of changes, re-bounded on receipt (the server bounds it too: 6000). */
 export const REVIEW_CHANGE_MAX_CHARS = 6000
@@ -156,7 +156,8 @@ export const parseChange = (structured: unknown, now: string): ReviewChange => {
   const parsedTarget = {
     ...(typeof target.title === 'string' ? { title: boundTarget(target.title) } : {}),
     ...(typeof target.label === 'string' ? { label: boundTarget(target.label) } : {}),
-    ...(typeof target.draft === 'boolean' ? { draft: target.draft } : {})
+    ...(typeof target.draft === 'boolean' ? { draft: target.draft } : {}),
+    ...(target.destructive === true ? { destructive: true as const } : {})
   }
   // A running budget, the target's text included: parsing stops where it is spent, so the work is bounded by it.
   let budget = REVIEW_CHANGE_MAX_CHARS - JSON.stringify(parsedTarget).length
@@ -360,20 +361,24 @@ export const makePreview = (
   now: () => string = () => new Date().toISOString(),
   timeoutMs: number = PREVIEW_TIMEOUT_MS
 ) => async (input: unknown, signal?: AbortSignal): Promise<ReviewChange> => {
-  if (signal?.aborted) return { unavailable: true, at: now() }
+  const unavailable = (cause: UnavailableCause): ReviewChange => ({ unavailable: true, at: now(), cause })
+  if (signal?.aborted) return unavailable('aborted')
   const controller = new AbortController()
-  const abort = () => controller.abort()
+  // what stopped the call, when the controller did: the caller's abort or the budget
+  let stopped: UnavailableCause | undefined
+  const abort = () => { stopped ??= 'aborted'; controller.abort() }
   signal?.addEventListener('abort', abort)
-  const timer = setTimeout(abort, timeoutMs)
+  const timer = setTimeout(() => { stopped ??= 'timeout'; controller.abort() }, timeoutMs)
   try {
     const result = await Promise.race([
       call(previewTool, { tool: toolName, arguments: input ?? {} }, controller.signal),
       new Promise<never>((_resolve, reject) => controller.signal.addEventListener('abort', () => reject(new Error('preview aborted'))))
     ])
-    if (result.isError) return { unavailable: true, at: now() }
-    return parseChange(result.structuredContent, now())
+    if (result.isError) return unavailable('error')
+    const change = parseChange(result.structuredContent, now())
+    return 'unavailable' in change ? unavailable('malformed') : change
   } catch {
-    return { unavailable: true, at: now() }
+    return unavailable(stopped ?? 'error')
   } finally {
     clearTimeout(timer)
     signal?.removeEventListener('abort', abort)

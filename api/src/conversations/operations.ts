@@ -719,7 +719,7 @@ export interface SourcedTool {
    * Judged by the turn's reviewer before it runs (api/src/approval-review/gate.ts): its route, its class and
    * whether it acts or grants. Set by the approval routes (./approval-policy.ts) and on the capability grants.
    */
-  review?: { route: ReviewRoute, cls: ApprovalClass, kind: 'action' | 'grant' }
+  review?: { route: ReviewRoute, cls: ApprovalClass, kind: 'action' | 'grant', destructiveRoute?: ReviewRoute }
 }
 export type ToolSet = Record<string, SourcedTool>
 

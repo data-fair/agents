@@ -192,13 +192,18 @@ export const reviewedScriptNote = (timeoutMs: number) =>
  * A CALL THAT NEEDS A PERSON PAUSES THE SCRIPT (docs/architecture/code-mode.md, "A call that needs a person"): in a
  * chat, the person decides on a card and the script resumes where it stopped. Model-facing texts of it.
  */
-export const pausedScriptNote = 'A call that needs the person\'s approval pauses the script: the turn ends on an approval request, and once the person decides the script resumes where it stopped (the calls before it are not made again) and you get its result. A rejected call throws inside the script, which may catch it.'
+export const pausedScriptNote = 'A call that needs the person\'s approval pauses the script: the turn ends on an approval request, and once the person decides the script resumes where it stopped (the calls before it are not made again) and you get its result. A rejected call ends the script there: the calls before it ran, nothing after it runs.'
 /** How long a paused script can wait for its decision: its continuation's age limit, then it can no longer resume. */
 export const PAUSED_SCRIPT_MAX_AGE_MS = 24 * 60 * 60 * 1000
 /** The code_mode call's error when its stored continuation is missing, expired, tampered or no longer matches. */
 export const SCRIPT_RESUME_FAILED_MESSAGE = 'The script could not resume after the approval (expired or invalid); nothing after the paused call ran. Run the remaining steps again.'
 /** The code_mode call's error when the state of a paused script is too large to keep while it waits. */
 export const scriptPauseTooLargeMessage = (toolName: string) => `The script needed the person's approval to call ${toolName}, but what it had read so far is too large to keep while it waits: it stopped there, the calls before it ran, nothing after it ran. Call ${toolName} directly, or from a script that reads less.`
+/**
+ * What the model reads of a script whose paused call the person rejected: it is not resumed. A script that lost a step
+ * no longer means what it says, and one written to catch the rejection would go on past it.
+ */
+export const rejectedScriptMessage = (toolName: string, reason?: string) => `${toolName} was not run: the person rejected it${reason ? ` (their reason: ${reason})` : ''}. The script stopped there: the calls before it ran, nothing after it ran. Do not try to reach the same outcome another way.`
 /** What the nested call a person rejected throws inside the resumed script. */
 export const rejectedCallMessage = (toolName: string, reason?: string) => `${toolName} was not run: the person rejected it${reason ? ` (their reason: ${reason})` : ''}. Do not try to reach the same outcome another way.`
 /**

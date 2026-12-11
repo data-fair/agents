@@ -12,7 +12,7 @@ import type { CodeModeApprovalInterrupt } from '@ai-sdk/code-mode'
 import type { MessagePart } from '@agents/shared/message-parts'
 import type { TurnScriptPauses } from './turn-target.ts'
 import type { ScriptPauses, TurnCalls } from '../code-mode/code-tools.ts'
-import { SCRIPT_RESUME_FAILED_MESSAGE } from '../code-mode/operations.ts'
+import { SCRIPT_RESUME_FAILED_MESSAGE, rejectedScriptMessage } from '../code-mode/operations.ts'
 import { resultSettlement, errorSettlement, type CallSettlement } from './parts-recorder.ts'
 import { withMediaOutputs } from './operations.ts'
 
@@ -60,6 +60,8 @@ export interface ResumeContext {
    */
   turnCalls: TurnCalls
   noteNested?: (toolName: string) => void
+  /** the script's source, to the review gate: its calls after the pause are reviewed as steps of it */
+  noteScript?: (toolCallId: string, js: string) => void
   /** The turn's code_mode tool, as the model's calls run it (envelope, screen, trace): absent when not offered. */
   codeTool: () => Tool | undefined
   history: ModelMessage[]
@@ -83,13 +85,20 @@ export const resumeDecidedScripts = async (ctx: ResumeContext): Promise<{ repaus
     const approval = (part as { approval?: { approved?: boolean, reason?: string } }).approval
     const codeTool = ctx.codeTool()
     let settled: CallSettlement
-    if (!interrupt || !codeTool?.execute) {
+    const nestedName = (part.toolMetadata as { nested?: { toolName?: unknown } } | undefined)?.nested?.toolName
+    if (approval?.approved !== true && interrupt) {
+      // REJECTED: the script ends at the call, not resumed (a rejection reaching it could be caught, and the script
+      // go on without the step). Earlier decisions of its continuation were all approvals: a rejection ends it at once.
+      settled = { state: 'output-error', errorText: rejectedScriptMessage(typeof nestedName === 'string' ? nestedName : 'The call', approval?.reason) }
+    } else if (!interrupt || !codeTool?.execute) {
       settled = { state: 'output-error', errorText: SCRIPT_RESUME_FAILED_MESSAGE }
     } else {
       // Every decision of this continuation, the earlier ones of calls pending with it included.
       const latest = { toolCallId: interrupt.toolCallId, approved: approval?.approved === true, ...(approval?.reason ? { reason: approval.reason } : {}) }
       ctx.pauses.resumes.set(part.toolCallId, { interrupt, decisions: [...earlierDecisions, latest] })
       ctx.earlierTraces.set(part.toolCallId, trace)
+      const js = (part.input as { js?: unknown } | undefined)?.js
+      if (typeof js === 'string') ctx.noteScript?.(part.toolCallId, js)
       if (spent) {
         ctx.pauses.spent.set(part.toolCallId, { calls: spent.calls, bytes: spent.bytes, ran: [...spent.ran] })
         ctx.turnCalls.count += spent.calls

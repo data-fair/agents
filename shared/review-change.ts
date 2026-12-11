@@ -4,7 +4,8 @@
  */
 
 export interface ChangePreview {
-  target: { title?: string, label?: string, draft?: boolean }
+  /** `destructive`: the server states the call is destructive (a save of a form over a live document publishes) */
+  target: { title?: string, label?: string, draft?: boolean, destructive?: true }
   summary: {
     fields: { changed: number, added: number, removed: number }
     lines: { added: number, removed: number, unchanged: number }
@@ -44,4 +45,11 @@ export type Change =
  * `external`: the tool's server is not the platform's own; its change goes to the person's card as that server's
  * description, never to the reviewer.
  */
-export type ReviewChange = (ChangePreview & { at: string, external?: true }) | { unavailable: true, at: string, external?: true }
+/**
+ * Why a change is unavailable, for an admin reading the export (never shown to the reviewer): the server's answer came
+ * after the budget (`timeout`), the call was aborted (`aborted`), the server answered an error or the call threw
+ * (`error`), or the answer was not a change preview (`malformed`).
+ */
+export type UnavailableCause = 'timeout' | 'aborted' | 'error' | 'malformed'
+
+export type ReviewChange = (ChangePreview & { at: string, external?: true }) | { unavailable: true, at: string, external?: true, cause?: UnavailableCause }

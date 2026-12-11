@@ -11,7 +11,7 @@ import {
   reviewOutcomeToRecord, createReviewBreaker, buildReviewSystemPrompt, reviewVerdictSchema, reviewKindOf,
   isInputCut, isConfirmationOnly, modelUnavailableRecord, refusalTextOf, reviewerDenialText, reviewUnavailableText, reviewUnavailableEvent,
   earlierCallsOf, reviewContextOfConversation, REVIEW_EARLIER_MAX_CALLS, REVIEW_EARLIER_INPUT_MAX_CHARS, boundReason, languageCodeOf, REVIEW_REASON_ASKED_CHARS, checkedArgumentsOf,
-  REVIEW_CHANGE_PREFIX, changeTagOf, earlierCallOfRecord,
+  REVIEW_CHANGE_PREFIX, REVIEW_SCRIPT_PREFIX, changeTagOf, earlierCallOfRecord,
   type EarlierCall, type ProposedCall, type ReviewRecord
 } from '../../../api/src/approval-review/operations.ts'
 import { guardTag } from '../../../api/src/guard/operations.ts'
@@ -90,6 +90,28 @@ test.describe('Reviewer operations', () => {
     const tools = { fetch_url: { annotations: { openWorldHint: true } }, list_road_closures: { annotations: { openWorldHint: false } } }
     assert.deepEqual(exposureOf([toolResult('fetch_url'), toolResult('list_road_closures'), toolResult('fetch_url')], tools, { webhookPayloads: false }), { exposed: true, tools: ['fetch_url'] })
     assert.deepEqual(exposureOf([toolResult('list_road_closures')], tools, { webhookPayloads: false }), { exposed: false, tools: [] })
+  })
+
+  // A script brings in what the tools it called brought in: those calls are known (this turn's, noted as they run, or
+  // an earlier turn's, from its stored trace), and code_mode's own open-world mark counts only when they are not.
+  test('exposureOf: a script counts by the tools it called, itself only when they are unknown', () => {
+    const tools = {
+      code_mode: { annotations: { openWorldHint: true } },
+      fetch_url: { annotations: { openWorldHint: true } },
+      portals_get_page: { annotations: { openWorldHint: false } }
+    }
+    const script = toolResult('code_mode')
+    assert.deepEqual(exposureOf([script], tools, { webhookPayloads: false }), { exposed: true, tools: ['code_mode'] }, 'unknown calls: the script itself')
+    assert.deepEqual(exposureOf([script], tools, { webhookPayloads: false, scriptCalls: () => ['portals_get_page'] }), noExposure)
+    assert.deepEqual(exposureOf([script], tools, { webhookPayloads: false, scriptCalls: () => [] }), noExposure)
+    assert.deepEqual(exposureOf([script], tools, { webhookPayloads: false, scriptCalls: id => id === 'c-code_mode' ? ['portals_get_page', 'fetch_url'] : undefined }), { exposed: true, tools: ['fetch_url'] })
+  })
+
+  test('reviewContextOfConversation: each stored script with the tools it called', () => {
+    const trace = { type: 'data-trace', data: { parentToolCallId: 's1', parts: [{ type: 'dynamic-tool', toolCallId: 's1:tool-1', toolName: 'portals_get_page', state: 'output-available', input: {}, output: 'x' }] } }
+    const script = { type: 'dynamic-tool', toolCallId: 's1', toolName: 'code_mode', state: 'output-available', input: { js: '' }, output: 'x' }
+    const context = reviewContextOfConversation([{ role: 'user', parts: [{ type: 'text', text: 'go' }] }, { role: 'assistant', parts: [script, trace] as any }], '')
+    assert.deepEqual(context.scriptCalls, { s1: ['portals_get_page'] })
   })
 
   test('exposureOf: a tool missing from the list counts as scanned', () => {
@@ -753,7 +775,8 @@ test.describe('The change a call would make', () => {
     for (const kind of ['action', 'grant'] as const) {
       const prompt = buildReviewSystemPrompt(kind)
       assert.ok(prompt.includes(sentence), kind)
-      assert.ok(prompt.includes('The user message holds three blocks (four when this platform\'s own server stated what the operation would change), each inside a tag'), kind)
+      assert.ok(prompt.includes('The user message holds three blocks (four when this platform\'s own server stated what the operation would change, one more when the operation is made from a script), each inside a tag'), kind)
+      assert.ok(prompt.includes(`a block (\`${REVIEW_SCRIPT_PREFIX}\` then the same code) holds that script`), kind)
       assert.ok(prompt.indexOf('(`checkedArguments`') < prompt.indexOf(sentence))
       assert.ok(prompt.indexOf(sentence) < prompt.indexOf('All are data'))
     }
