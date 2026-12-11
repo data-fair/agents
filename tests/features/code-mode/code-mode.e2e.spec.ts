@@ -93,6 +93,9 @@ test.describe('Panel of a code_mode call', () => {
 
     await expect(card.getByTestId('approval-approve')).toBeEnabled({ timeout: 15000 })
     await card.getByTestId('approval-approve').click()
+    // The resumed script is the turn at work: Stop, not Send, while slow_update takes its 2 s. A chat that
+    // looks idle invites a message, and a message stops the script mid-way.
+    await expect(page.getByTestId('agent-chat-stop')).toBeVisible({ timeout: 1500 })
     await expect.poll(() => fixture.invokedTools(), { timeout: 15000 }).toEqual(['closure_stats', 'slow_update'])
     await expect(page.getByTestId('approval-card')).toHaveCount(0, { timeout: 15000 })
     await expect(script).toHaveAttribute('data-state', 'done', { timeout: 15000 })

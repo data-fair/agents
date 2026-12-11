@@ -489,6 +489,9 @@ export const runModelLoop = async (ctx: ModelLoopContext): Promise<TurnResult> =
   // AN APPROVAL RUN RESUMES THE SCRIPTS DECIDED ON FIRST (./script-resume.ts), before the SDK sees the history: their
   // calls settled there, the history patched to read them. One paused again ends the turn on its card, no model call.
   if (scriptPauses && target.scriptPauses && run.trigger === 'approval') {
+    // The turn is at work from here, before any model step announces it: a chat left showing Send while the script
+    // runs invites a message, and a message stops the run, cutting the script off with its writes' outcome unknown.
+    target.frames.activity({ kind: 'tool', toolName: CODE_MODE_TOOL_NAME })
     const { repausedOn } = await resumeDecidedScripts({
       store: target.scriptPauses,
       pauses: scriptPauses,
