@@ -382,6 +382,9 @@ const NARROW_SURFACE = 'a narrow chat widget: keep answers compact, with short p
 const MERMAID_SUPPORT = [
   'this host renders Mermaid fenced code blocks (```mermaid), so diagrams and charts may be used in answers.',
   'Prefer simple XY charts (xychart-beta) for quantitative data such as trends and comparisons, and only use a diagram when it genuinely aids understanding — otherwise answer with prose or a table.',
+  // A chart here lives as long as the conversation: when the person wants one to keep, show someone or put
+  // online, and a tool makes lasting ones (a data application, a page), the diagram is the wrong answer.
+  'A chart drawn here lasts only as long as the conversation and cannot be shared: it is for a quick look while exploring. When the person wants a chart to keep, to show someone, to present or to put online, and your tools can create a lasting one (an application, a page), create that instead, or offer it when the request is unclear.',
   // The guardrail, carried over verbatim in substance: it is the part that stops a chart from
   // inventing its own data, which is the failure that makes a chart worse than no chart.
   "A chart's values must come from data actually queried with the tools — never invented, estimated, or placeholder numbers; without the values, do not draw the chart.",
