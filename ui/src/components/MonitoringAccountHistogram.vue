@@ -32,7 +32,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Bar } from 'vue-chartjs'
 import { formatCredits } from '~/utils/credits'
-import { breakdownDatasets, type UsageDimension, type UsageEntry } from '~/utils/usage-breakdown'
+import { breakdownDatasets, type AccountNames, type UsageDimension, type UsageEntry } from '~/utils/usage-breakdown'
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -48,6 +48,8 @@ const props = defineProps<{
   entries: UsageEntry[]
   /** When set, the bars are stacked by this dimension instead of showing totals. */
   dimension?: UsageDimension | null
+  /** Display names of the owner keys, for the 'owner' dimension. */
+  accountNames?: AccountNames
 }>()
 
 const { t, locale } = useI18n()
@@ -59,7 +61,7 @@ const formatCost = (amount: number) => formatCredits(locale.value, amount)
 const chartData = computed(() => {
   const labels = props.entries.map(e => e.label)
   if (props.dimension) {
-    return { labels, datasets: breakdownDatasets(props.entries, props.dimension) }
+    return { labels, datasets: breakdownDatasets(props.entries, props.dimension, props.accountNames) }
   }
 
   const data = props.entries.map(e => e.cost)

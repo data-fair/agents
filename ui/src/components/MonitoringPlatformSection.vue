@@ -43,6 +43,7 @@
             v-if="monthlyFetch.data.value"
             :entries="monthlyFetch.data.value.entries"
             :dimension="dimension"
+            :account-names="accountNames"
           />
         </v-card-text>
       </v-card>
@@ -60,6 +61,7 @@
             v-if="dailyFetch.data.value"
             :entries="dailyFetch.data.value.entries"
             :dimension="dimension"
+            :account-names="accountNames"
           />
         </v-card-text>
       </v-card>
@@ -97,6 +99,7 @@ import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { $apiPath } from '~/context.ts'
 import MonitoringAccountHistogram from '~/components/MonitoringAccountHistogram.vue'
+import { useAccountNames } from '~/composables/use-account-names'
 import type { UsageDimension, UsageEntry } from '~/utils/usage-breakdown'
 
 interface PlatformHistory {
@@ -140,11 +143,17 @@ const dailyFetch = useFetch<PlatformHistory>(
   () => `${$apiPath}/usage/history?scope=platform-daily&days=30&${query.value}`
 )
 
-const ownerItems = computed(() => {
+const owners = computed(() => {
   const owners = new Map<string, { type: string, id: string }>()
   for (const history of [monthlyFetch.data.value, dailyFetch.data.value]) {
     for (const owner of history?.owners ?? []) owners.set(`${owner.type}/${owner.id}`, owner)
   }
-  return Array.from(owners.entries()).map(([value, owner]) => ({ title: owner.id, value }))
+  return owners
 })
+
+const accountNames = useAccountNames(() => Array.from(owners.value.values()))
+
+const ownerItems = computed(() => Array.from(owners.value.entries())
+  .map(([value, owner]) => ({ title: accountNames.value[value] ?? owner.id, value }))
+  .sort((a, b) => a.title.localeCompare(b.title)))
 </script>

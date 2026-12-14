@@ -157,6 +157,7 @@ import DfToc from '@data-fair/lib-vuetify/toc.vue'
 import { useSettingsForm } from '~/composables/use-settings-form'
 import FormActions from '~/components/FormActions.vue'
 import AccountSelector from '~/components/AccountSelector.vue'
+import { useAccountNames } from '~/composables/use-account-names'
 import UsageCard from '~/components/UsageCard.vue'
 import MonitoringGlobalSection from '~/components/MonitoringGlobalSection.vue'
 import MonitoringIndividualSection from '~/components/MonitoringIndividualSection.vue'
@@ -174,11 +175,12 @@ if (!session.state.user?.isAdmin) router.replace('/')
 
 const accountType = computed(() => route.params.type as string)
 const accountId = computed(() => route.params.id as string)
+const accountNames = useAccountNames(() => [{ type: accountType.value, id: accountId.value }])
 
 watchEffect(() => {
   setBreadcrumbs([
     { text: t('agents'), to: '/admin/agents' },
-    { text: accountId.value }
+    { text: accountNames.value[`${accountType.value}/${accountId.value}`] ?? accountId.value }
   ])
 })
 

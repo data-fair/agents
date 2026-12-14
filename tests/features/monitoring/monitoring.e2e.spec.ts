@@ -89,10 +89,11 @@ test.describe('Monitoring UI', () => {
     await expect(page.getByText('Platform daily usage (30 days)')).toBeVisible()
     await expect(page.locator('#section-platform canvas')).toHaveCount(2)
 
-    // drilling down on one account keeps the same chart shape
+    // drilling down on one account keeps the same chart shape; accounts are listed by name, not id
     const selects = page.locator('#section-platform .v-select')
     await selects.nth(1).click()
-    await page.getByRole('option', { name: 'test_agents_standalone' }).click()
+    await expect(page.getByRole('option', { name: 'Test Organization 1' })).toBeVisible()
+    await page.getByRole('option', { name: 'Test Standalone' }).click()
     await expect(page.locator('#section-platform canvas')).toHaveCount(2)
   })
 

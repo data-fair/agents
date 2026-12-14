@@ -18,6 +18,14 @@ test.describe('breakdownDatasets', () => {
     assert.deepEqual(datasets[1].data, [1, 0])
   })
 
+  test('labels and orders the owner layers by account name', () => {
+    const entries: UsageEntry[] = [
+      { label: 'day', cost: 3, breakdown: { 'organization/a_org': 1, 'user/z_user': 2 } }
+    ]
+    const names = { 'organization/a_org': 'Zeta Org', 'user/z_user': 'Alice Martin' }
+    assert.deepEqual(breakdownDatasets(entries, 'owner', names).map(d => d.label), ['Alice Martin', 'Zeta Org'])
+  })
+
   test('keeps a stable, dimension-specific value order', () => {
     const entries: UsageEntry[] = [
       { label: 'day', cost: 3, breakdown: { output: 1, input: 1.5, cachedInput: 0.5 } }
@@ -51,6 +59,12 @@ test.describe('breakdownDatasets', () => {
 test.describe('formatBreakdownValue', () => {
   test('strips the account type from owner keys', () => {
     assert.equal(formatBreakdownValue('owner', 'organization/test_agents_org1'), 'test_agents_org1')
+  })
+
+  test('shows the account name of an owner key when it is known', () => {
+    const names = { 'organization/test_agents_org1': 'Test Organization 1' }
+    assert.equal(formatBreakdownValue('owner', 'organization/test_agents_org1', names), 'Test Organization 1')
+    assert.equal(formatBreakdownValue('owner', 'user/unknown', names), 'unknown')
   })
 
   test('leaves model ids untouched', () => {
