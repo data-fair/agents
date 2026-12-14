@@ -36,10 +36,14 @@ const TOKEN_TYPE_LABELS: Record<string, string> = {
 const UNATTRIBUTED = '__unattributed__'
 const UNATTRIBUTED_COLOR = 'rgba(120, 120, 120, 0.6)'
 
-export function formatBreakdownValue (dimension: UsageDimension, value: string): string {
+/** Account display names, by owner key ('organization/test1' → 'Test 1'). */
+export type AccountNames = Record<string, string>
+
+export function formatBreakdownValue (dimension: UsageDimension, value: string, names?: AccountNames): string {
   if (value === UNATTRIBUTED) return 'Unattributed'
   if (dimension === 'owner') {
-    // 'organization/test1' → 'test1'
+    if (names?.[value]) return names[value]
+    // no known name: 'organization/test1' → 'test1'
     const slash = value.indexOf('/')
     return slash === -1 ? value : value.slice(slash + 1)
   }
@@ -51,7 +55,7 @@ export function formatBreakdownValue (dimension: UsageDimension, value: string):
   return value
 }
 
-function compareValues (dimension: UsageDimension, a: string, b: string): number {
+function compareValues (dimension: UsageDimension, a: string, b: string, names?: AccountNames): number {
   if (a === UNATTRIBUTED || b === UNATTRIBUTED) return a === b ? 0 : a === UNATTRIBUTED ? 1 : -1
   const order = VALUE_ORDER[dimension]
   if (order) {
@@ -59,7 +63,7 @@ function compareValues (dimension: UsageDimension, a: string, b: string): number
     const bi = order.indexOf(b)
     if (ai !== -1 || bi !== -1) return (ai === -1 ? order.length : ai) - (bi === -1 ? order.length : bi)
   }
-  return formatBreakdownValue(dimension, a).localeCompare(formatBreakdownValue(dimension, b))
+  return formatBreakdownValue(dimension, a, names).localeCompare(formatBreakdownValue(dimension, b, names))
 }
 
 const PALETTE = [
@@ -86,7 +90,7 @@ function attributedCost (entry: UsageEntry): number {
   return Object.values(entry.breakdown ?? {}).reduce((sum, value) => sum + value, 0)
 }
 
-export function breakdownDatasets (entries: UsageEntry[], dimension: UsageDimension) {
+export function breakdownDatasets (entries: UsageEntry[], dimension: UsageDimension, names?: AccountNames) {
   const values = new Set<string>()
   for (const entry of entries) {
     for (const value of Object.keys(entry.breakdown ?? {})) values.add(value)
@@ -94,9 +98,9 @@ export function breakdownDatasets (entries: UsageEntry[], dimension: UsageDimens
     if (entry.cost - attributedCost(entry) > Math.max(entry.cost, 1) * 1e-9) values.add(UNATTRIBUTED)
   }
   return Array.from(values)
-    .sort((a, b) => compareValues(dimension, a, b))
+    .sort((a, b) => compareValues(dimension, a, b, names))
     .map((value, index) => ({
-      label: formatBreakdownValue(dimension, value),
+      label: formatBreakdownValue(dimension, value, names),
       data: entries.map(entry => value === UNATTRIBUTED
         ? Math.max(entry.cost - attributedCost(entry), 0)
         : entry.breakdown?.[value] ?? 0),

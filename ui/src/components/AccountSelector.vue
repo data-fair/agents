@@ -39,6 +39,7 @@ en:
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
+import { useAccountNames } from '~/composables/use-account-names'
 
 type Owner = { type: string, id: string, name: string }
 
@@ -65,6 +66,14 @@ const syncFromRoute = () => {
 }
 syncFromRoute()
 watch(() => [routeParams.value.type, routeParams.value.id], syncFromRoute)
+
+// the route only gives the id: show the account's name once simple-directory gives it
+const accountNames = useAccountNames(() => selectedOwner.value ? [{ type: selectedOwner.value.type, id: selectedOwner.value.id }] : [])
+watch(accountNames, (names) => {
+  const owner = selectedOwner.value
+  const name = owner && names[`${owner.type}/${owner.id}`]
+  if (owner && name && owner.name !== name) selectedOwner.value = { ...owner, name }
+})
 
 const search = ref('')
 const query = () => ({ type: 'organization', q: search.value, size: 20 })
