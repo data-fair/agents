@@ -17,13 +17,127 @@ import textfieldNode from '@koumoul/vjsf/components/nodes/text-field.vue'
 import textareaNode from '@koumoul/vjsf/components/nodes/textarea.vue'
 
 
-import localizeErrors from "ajv-i18n/localize/fr/index.js";
-import ucs2length from "ajv/dist/runtime/ucs2length.js";
+const localizeErrors = function localizeErrorsFr (errors) {
+  if (!errors) return
+  /** @type {(n: number, singular: string, plural: string) => string} */
+  const count = (n, singular, plural) => `${n} ${n > 1 ? plural : singular}`
+  /** @type {Record<string, string>} */
+  const typeLabels = { string: 'un texte', number: 'un nombre', integer: 'un nombre entier', boolean: 'vrai ou faux', array: 'une liste', object: 'un objet', null: 'vide' }
+  /** @type {(value: unknown) => string} */
+  const show = (value) => {
+    if (typeof value === 'string') return value
+    if (value === true) return 'oui'
+    if (value === false) return 'non'
+    if (value === null) return 'vide'
+    return JSON.stringify(value)
+  }
+  /** @type {(value: unknown) => unknown} */
+  const num = (value) => typeof value === 'number' ? String(value).replace('.', ',') : value
+  for (const error of errors) {
+    const p = /** @type {Record<string, any>} */(error.params ?? {})
+    let message
+    switch (error.keyword) {
+      case 'required':
+      case 'dependentRequired':
+      case 'dependencies':
+        message = `Information obligatoire : ${p.missingProperty}`
+        break
+      case 'minLength':
+        message = `Doit faire au moins ${count(p.limit, 'caractère', 'caractères')}`
+        break
+      case 'maxLength':
+        message = `Doit faire au plus ${count(p.limit, 'caractère', 'caractères')}`
+        break
+      case 'minimum':
+      case 'maximum':
+      case 'exclusiveMinimum':
+      case 'exclusiveMaximum':
+      case 'formatMinimum':
+      case 'formatMaximum':
+      case 'formatExclusiveMinimum':
+      case 'formatExclusiveMaximum':
+        message = `Doit être ${p.comparison} ${num(p.limit)}`
+        break
+      case 'multipleOf':
+        message = `Doit être un multiple de ${num(p.multipleOf)}`
+        break
+      case 'format':
+        message = `Doit être au format ${p.format}`
+        break
+      case 'pattern':
+        message = `Doit être au format ${p.pattern}`
+        break
+      case 'type':
+        message = `Doit être ${String(p.type).split(',').map(type => typeLabels[type] ?? type).join(' ou ')}`
+        break
+      case 'enum':
+        message = 'Doit être une des valeurs proposées'
+        break
+      case 'const':
+        message = `Doit valoir ${show(p.allowedValue)}`
+        break
+      case 'minItems':
+        message = `Doit contenir au moins ${count(p.limit, 'élément', 'éléments')}`
+        break
+      case 'maxItems':
+      case 'additionalItems':
+      case 'items':
+      case 'unevaluatedItems':
+        message = `Doit contenir au plus ${count(p.limit, 'élément', 'éléments')}`
+        break
+      case 'uniqueItems':
+        message = 'Doit contenir des valeurs distinctes'
+        break
+      case 'contains':
+        if (p.maxContains === undefined) message = `Doit contenir au moins ${count(p.minContains ?? 1, 'élément valide', 'éléments valides')}`
+        else if (p.minContains === p.maxContains) message = `Doit contenir exactement ${count(p.maxContains, 'élément valide', 'éléments valides')}`
+        else message = `Doit contenir entre ${p.minContains ?? 0} et ${count(p.maxContains, 'élément valide', 'éléments valides')}`
+        break
+      case 'minProperties':
+        message = `Doit contenir au moins ${count(p.limit, 'propriété', 'propriétés')}`
+        break
+      case 'maxProperties':
+        message = `Doit contenir au plus ${count(p.limit, 'propriété', 'propriétés')}`
+        break
+      case 'additionalProperties':
+        message = `Propriété non autorisée : ${p.additionalProperty}`
+        break
+      case 'unevaluatedProperties':
+        message = `Propriété non autorisée : ${p.unevaluatedProperty}`
+        break
+      case 'propertyNames':
+        message = `Nom de propriété non valide : ${p.propertyName}`
+        break
+      case 'patternRequired':
+        message = `Doit contenir une propriété au format ${p.missingPattern}`
+        break
+      case 'oneOf':
+      case 'discriminator':
+        message = 'Choisissez une valeur'
+        break
+      case 'anyOf':
+        message = 'Doit correspondre à une des options'
+        break
+      case 'if':
+        message = 'Valeur incompatible'
+        break
+      case 'not':
+      case 'false schema':
+        message = 'Valeur non autorisée'
+        break
+      default:
+        message = 'Valeur non valide'
+    }
+    error.message = message
+  }
+};
+import ucs2lengthModule from "ajv/dist/runtime/ucs2length.js";
+const ucs2length = ucs2lengthModule.default ?? ucs2lengthModule;
 
 const export0 = validate22;
 const schema26 = {"$id":"export0","$ref":"https://github.com/data-fair/agents/autonomous-agent/form-mission#"};
-const schema27 = {"$id":"https://github.com/data-fair/agents/autonomous-agent/form-mission","x-exports":["vjsf"],"x-vjsf":{"xI18n":true,"pluginsImports":["@koumoul/vjsf-markdown"]},"x-vjsf-locales":["en","fr"],"type":"object","additionalProperties":false,"required":["title","persona"],"layout":{"title":null},"properties":{"title":{"type":"string","maxLength":150,"title":"Nom","__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-mission#/properties/title","errorMessage":{}},"persona":{"type":"string","layout":"textarea","title":"Persona","description":"Qui est cet agent autonome : son rôle, son ton et son périmètre. Devient le prompt système.","__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-mission#/properties/persona","errorMessage":{}},"instructions":{"type":"string","layout":"textarea","title":"Instructions","description":"Comment il doit travailler : procédures, contraintes, conduite à tenir en cas de doute. La revue automatique de ses modifications lit aussi ces instructions : précisez quelles modifications sont routinières (« mettre à jour la date de fin d'une fermeture est routinier ») et ce qui est hors limites (« ne travailler que sur les jeux de données X et Y »).","__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-mission#/properties/instructions","errorMessage":{}}},"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-mission#","errorMessage":{"required":{"title":"information obligatoire","persona":"information obligatoire"}}};
-const func1 = ucs2length.default;
+const schema27 = {"$id":"https://github.com/data-fair/agents/autonomous-agent/form-mission","x-exports":["vjsf"],"x-vjsf":{"xI18n":true,"pluginsImports":["@koumoul/vjsf-markdown"]},"x-vjsf-locales":["en","fr"],"type":"object","additionalProperties":false,"required":["title","persona"],"layout":{"title":null},"properties":{"title":{"type":"string","maxLength":150,"title":"Nom","__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-mission#/properties/title","errorMessage":{}},"persona":{"type":"string","layout":"textarea","title":"Persona","description":"Qui est cet agent autonome : son rôle, son ton et son périmètre. Devient le prompt système.","__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-mission#/properties/persona","errorMessage":{}},"instructions":{"type":"string","layout":"textarea","title":"Instructions","description":"Comment il doit travailler : procédures, contraintes, conduite à tenir en cas de doute. La revue automatique de ses modifications lit aussi ces instructions : précisez quelles modifications sont routinières (« mettre à jour la date de fin d'une fermeture est routinier ») et ce qui est hors limites (« ne travailler que sur les jeux de données X et Y »).","__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-mission#/properties/instructions","errorMessage":{}}},"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-mission#","errorMessage":{"required":{"title":"Information obligatoire","persona":"Information obligatoire"}}};
+const func1 = ucs2length;
 const obj0 = {"required":"missingProperty","dependencies":"property","dependentRequired":"property"};
 
 function validate22(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
@@ -340,11 +454,12 @@ const compiledLayout = {
   locale: "fr",
 
   messages: {
-    errorOneOf: "choisissez une valeur",
-    errorRequired: "information obligatoire",
+    errorOneOf: "Choisissez une valeur",
+    errorRequired: "Information obligatoire",
+    errorWithField: "{message} : {field}",
     addItem: "Ajouter un élément",
     delete: "Supprimer",
-    edit: "Éditer",
+    edit: "Modifier",
     confirm: "Confirmer",
     close: "Fermer",
     actions: "Actions",
@@ -353,13 +468,13 @@ const compiledLayout = {
     copy: "Copier",
     paste: "Coller",
     sort: "Trier",
-    up: "Décaler vers le haut",
-    down: "Décaler vers le bas",
-    showHelp: "Afficher un message d'aide",
+    up: "Déplacer vers le haut",
+    down: "Déplacer vers le bas",
+    showHelp: "Afficher l'aide",
     default: "défaut : ",
     name: "nom : ",
     examples: "Exemples : ",
-    deprecated: "Attention, cette information est obsolète.",
+    deprecated: "Attention, cette information est dépréciée.",
     keyboardDate: "JJ/MM/AAAA",
     keyboardDateTime: "JJ/MM/AAAA HH:mm"
   },
