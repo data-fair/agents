@@ -48,7 +48,7 @@
     "@commitlint/config-conventional": "^21.3.0",
     "@data-fair/lib-express": "^2.2.1",
     "@data-fair/lib-node": "^4.0.0",
-    "@koumoul/vjsf-compiler": "^1.2.3",
+    "@koumoul/vjsf-compiler": "^1.7.0",
     "@playwright/test": "^1.58.2",
     "@types/config": "^3.3.5",
     "@types/debug": "^4.1.13",

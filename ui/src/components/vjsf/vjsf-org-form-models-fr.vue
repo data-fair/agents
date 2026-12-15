@@ -17,11 +17,124 @@ import autocompleteNode from '@koumoul/vjsf/components/nodes/autocomplete.vue'
 import textfieldNode from '@koumoul/vjsf/components/nodes/text-field.vue'
 
 
-import localizeErrors from "ajv-i18n/localize/fr/index.js";
+const localizeErrors = function localizeErrorsFr (errors) {
+  if (!errors) return
+  /** @type {(n: number, singular: string, plural: string) => string} */
+  const count = (n, singular, plural) => `${n} ${n > 1 ? plural : singular}`
+  /** @type {Record<string, string>} */
+  const typeLabels = { string: 'un texte', number: 'un nombre', integer: 'un nombre entier', boolean: 'vrai ou faux', array: 'une liste', object: 'un objet', null: 'vide' }
+  /** @type {(value: unknown) => string} */
+  const show = (value) => {
+    if (typeof value === 'string') return value
+    if (value === true) return 'oui'
+    if (value === false) return 'non'
+    if (value === null) return 'vide'
+    return JSON.stringify(value)
+  }
+  /** @type {(value: unknown) => unknown} */
+  const num = (value) => typeof value === 'number' ? String(value).replace('.', ',') : value
+  for (const error of errors) {
+    const p = /** @type {Record<string, any>} */(error.params ?? {})
+    let message
+    switch (error.keyword) {
+      case 'required':
+      case 'dependentRequired':
+      case 'dependencies':
+        message = `Information obligatoire : ${p.missingProperty}`
+        break
+      case 'minLength':
+        message = `Doit faire au moins ${count(p.limit, 'caractère', 'caractères')}`
+        break
+      case 'maxLength':
+        message = `Doit faire au plus ${count(p.limit, 'caractère', 'caractères')}`
+        break
+      case 'minimum':
+      case 'maximum':
+      case 'exclusiveMinimum':
+      case 'exclusiveMaximum':
+      case 'formatMinimum':
+      case 'formatMaximum':
+      case 'formatExclusiveMinimum':
+      case 'formatExclusiveMaximum':
+        message = `Doit être ${p.comparison} ${num(p.limit)}`
+        break
+      case 'multipleOf':
+        message = `Doit être un multiple de ${num(p.multipleOf)}`
+        break
+      case 'format':
+        message = `Doit être au format ${p.format}`
+        break
+      case 'pattern':
+        message = `Doit être au format ${p.pattern}`
+        break
+      case 'type':
+        message = `Doit être ${String(p.type).split(',').map(type => typeLabels[type] ?? type).join(' ou ')}`
+        break
+      case 'enum':
+        message = 'Doit être une des valeurs proposées'
+        break
+      case 'const':
+        message = `Doit valoir ${show(p.allowedValue)}`
+        break
+      case 'minItems':
+        message = `Doit contenir au moins ${count(p.limit, 'élément', 'éléments')}`
+        break
+      case 'maxItems':
+      case 'additionalItems':
+      case 'items':
+      case 'unevaluatedItems':
+        message = `Doit contenir au plus ${count(p.limit, 'élément', 'éléments')}`
+        break
+      case 'uniqueItems':
+        message = 'Doit contenir des valeurs distinctes'
+        break
+      case 'contains':
+        if (p.maxContains === undefined) message = `Doit contenir au moins ${count(p.minContains ?? 1, 'élément valide', 'éléments valides')}`
+        else if (p.minContains === p.maxContains) message = `Doit contenir exactement ${count(p.maxContains, 'élément valide', 'éléments valides')}`
+        else message = `Doit contenir entre ${p.minContains ?? 0} et ${count(p.maxContains, 'élément valide', 'éléments valides')}`
+        break
+      case 'minProperties':
+        message = `Doit contenir au moins ${count(p.limit, 'propriété', 'propriétés')}`
+        break
+      case 'maxProperties':
+        message = `Doit contenir au plus ${count(p.limit, 'propriété', 'propriétés')}`
+        break
+      case 'additionalProperties':
+        message = `Propriété non autorisée : ${p.additionalProperty}`
+        break
+      case 'unevaluatedProperties':
+        message = `Propriété non autorisée : ${p.unevaluatedProperty}`
+        break
+      case 'propertyNames':
+        message = `Nom de propriété non valide : ${p.propertyName}`
+        break
+      case 'patternRequired':
+        message = `Doit contenir une propriété au format ${p.missingPattern}`
+        break
+      case 'oneOf':
+      case 'discriminator':
+        message = 'Choisissez une valeur'
+        break
+      case 'anyOf':
+        message = 'Doit correspondre à une des options'
+        break
+      case 'if':
+        message = 'Valeur incompatible'
+        break
+      case 'not':
+      case 'false schema':
+        message = 'Valeur non autorisée'
+        break
+      default:
+        message = 'Valeur non valide'
+    }
+    error.message = message
+  }
+};
 
 const export0 = validate22;
 const schema26 = {"$id":"export0","$ref":"https://github.com/data-fair/agents/settings/org-form-models#"};
-const schema27 = {"$id":"https://github.com/data-fair/agents/settings/org-form-models","x-exports":["vjsf"],"x-vjsf":{"xI18n":true},"x-vjsf-locales":["en","fr"],"type":"object","additionalProperties":false,"layout":{"title":null},"definitions":{"RoleQuota":{"type":"object","layout":"card","required":["unlimited","monthlyLimit"],"properties":{"unlimited":{"type":"boolean","title":"Illimité","default":false},"monthlyLimit":{"layout":{"if":"!parent.data.unlimited"},"type":"number","title":"Limite mensuelle","description":"Limite hebdomadaire = mensuelle / 2, limite journalière = mensuelle / 4","default":0,"minimum":0}}}},"properties":{"modelMapping":{"type":"object","additionalProperties":false,"title":"Modèle par usage","layout":{"title":null},"properties":{"assistant":{"type":"object","additionalProperties":false,"required":["provider","id"],"title":"Assistant","description":"L'interface conversationnelle principale. Équilibré pour le raisonnement, le suivi d'instructions et l'interaction naturelle. Ce modèle mène la conversation et appelle les outils. Il consolide aussi la mémoire des agents autonomes.","layout":{"comp":"autocomplete","cols":{"md":6},"getProps":"({ placeholder: context.roleDefaults?.assistant, persistentPlaceholder: !!context.roleDefaults?.assistant })","getItems":{"url":{"type":"js-tpl","expr":"${context.apiPath}/catalog/${context.accountType}/${context.accountId}?usage=assistant","pure":true,"dataAlias":"value","ref":2},"itemsResults":{"type":"js-eval","expr":"data.results","pure":true,"dataAlias":"body","ref":6},"itemTitle":{"type":"js-eval","expr":"item.provider.name ? `${item.name} (${item.provider.name})` : item.name","pure":true,"dataAlias":"item","ref":3},"itemKey":{"type":"js-eval","expr":"(item.provider.id || item.provider) + \":\" + item.id","pure":true,"dataAlias":"item","ref":4},"itemValue":{"type":"js-eval","expr":"({ provider: item.provider.id, id: item.id, name: item.name })","pure":true,"dataAlias":"item","ref":5},"returnObjects":true}},"properties":{"provider":{"type":"string","__pointer":"https://github.com/data-fair/agents/settings/org-form-models#/properties/modelMapping/properties/assistant/properties/provider","errorMessage":{}},"id":{"type":"string","__pointer":"https://github.com/data-fair/agents/settings/org-form-models#/properties/modelMapping/properties/assistant/properties/id","errorMessage":{}},"name":{"type":"string","__pointer":"https://github.com/data-fair/agents/settings/org-form-models#/properties/modelMapping/properties/assistant/properties/name","errorMessage":{}}},"__pointer":"https://github.com/data-fair/agents/settings/org-form-models#/properties/modelMapping/properties/assistant","errorMessage":{"required":{"provider":"information obligatoire","id":"information obligatoire"}}},"summarizer":{"type":"object","additionalProperties":false,"required":["provider","id"],"title":"Résumeur","description":"Un spécialiste de la « synthèse ». Optimisé pour extraire rapidement les points clés de blocs de texte petits à moyens. Il privilégie la densité d'information et la concision pour garder les fenêtres de contexte légères et les coûts bas.","layout":{"comp":"autocomplete","cols":{"md":6},"getProps":"({ placeholder: context.roleDefaults?.summarizer, persistentPlaceholder: !!context.roleDefaults?.summarizer })","getItems":{"url":{"type":"js-tpl","expr":"${context.apiPath}/catalog/${context.accountType}/${context.accountId}?usage=summarizer","pure":true,"dataAlias":"value","ref":8},"itemsResults":{"type":"js-eval","expr":"data.results","pure":true,"dataAlias":"body","ref":6},"itemTitle":{"type":"js-eval","expr":"item.provider.name ? `${item.name} (${item.provider.name})` : item.name","pure":true,"dataAlias":"item","ref":3},"itemKey":{"type":"js-eval","expr":"(item.provider.id || item.provider) + \":\" + item.id","pure":true,"dataAlias":"item","ref":4},"itemValue":{"type":"js-eval","expr":"({ provider: item.provider.id, id: item.id, name: item.name })","pure":true,"dataAlias":"item","ref":5},"returnObjects":true}},"properties":{"provider":{"type":"string","__pointer":"https://github.com/data-fair/agents/settings/org-form-models#/properties/modelMapping/properties/summarizer/properties/provider","errorMessage":{}},"id":{"type":"string","__pointer":"https://github.com/data-fair/agents/settings/org-form-models#/properties/modelMapping/properties/summarizer/properties/id","errorMessage":{}},"name":{"type":"string","__pointer":"https://github.com/data-fair/agents/settings/org-form-models#/properties/modelMapping/properties/summarizer/properties/name","errorMessage":{}}},"__pointer":"https://github.com/data-fair/agents/settings/org-form-models#/properties/modelMapping/properties/summarizer","errorMessage":{"required":{"provider":"information obligatoire","id":"information obligatoire"}}},"moderator":{"type":"object","additionalProperties":false,"required":["provider","id"],"title":"Modérateur","description":"Le « gardien ». Il porte trois jugements de sécurité : il classe chaque nouveau message utilisateur (grossièretés, injection de prompt, usurpation de persona, demandes hors périmètre) ; il vérifie que les résultats d'outils ne contiennent pas d'instructions injectées (le tripwire) ; et, comme relecteur d'approbation d'un agent autonome, il décide si les appels en écriture de l'agent peuvent s'exécuter. Choisissez un modèle qui applique une politique de façon fiable : un classifieur faible laisse passer injections et écritures non voulues. Il se trouve aussi sur le chemin du premier token de réponse, la latence compte donc également. Les classifieurs de modération dédiés (Llama Guard, API de modération) ne sont pas compatibles : leurs taxonomies et formats de sortie fixes ne peuvent pas exprimer les politiques de cette plateforme.","layout":{"comp":"autocomplete","cols":{"md":6},"getProps":"({ placeholder: context.roleDefaults?.moderator, persistentPlaceholder: !!context.roleDefaults?.moderator })","getItems":{"url":{"type":"js-tpl","expr":"${context.apiPath}/catalog/${context.accountType}/${context.accountId}?usage=moderator","pure":true,"dataAlias":"value","ref":10},"itemsResults":{"type":"js-eval","expr":"data.results","pure":true,"dataAlias":"body","ref":6},"itemTitle":{"type":"js-eval","expr":"item.provider.name ? `${item.name} (${item.provider.name})` : item.name","pure":true,"dataAlias":"item","ref":3},"itemKey":{"type":"js-eval","expr":"(item.provider.id || item.provider) + \":\" + item.id","pure":true,"dataAlias":"item","ref":4},"itemValue":{"type":"js-eval","expr":"({ provider: item.provider.id, id: item.id, name: item.name })","pure":true,"dataAlias":"item","ref":5},"returnObjects":true}},"properties":{"provider":{"type":"string","__pointer":"https://github.com/data-fair/agents/settings/org-form-models#/properties/modelMapping/properties/moderator/properties/provider","errorMessage":{}},"id":{"type":"string","__pointer":"https://github.com/data-fair/agents/settings/org-form-models#/properties/modelMapping/properties/moderator/properties/id","errorMessage":{}},"name":{"type":"string","__pointer":"https://github.com/data-fair/agents/settings/org-form-models#/properties/modelMapping/properties/moderator/properties/name","errorMessage":{}}},"__pointer":"https://github.com/data-fair/agents/settings/org-form-models#/properties/modelMapping/properties/moderator","errorMessage":{"required":{"provider":"information obligatoire","id":"information obligatoire"}}}},"__pointer":"https://github.com/data-fair/agents/settings/org-form-models#/properties/modelMapping","errorMessage":{}}},"__pointer":"https://github.com/data-fair/agents/settings/org-form-models#","errorMessage":{}};
+const schema27 = {"$id":"https://github.com/data-fair/agents/settings/org-form-models","x-exports":["vjsf"],"x-vjsf":{"xI18n":true},"x-vjsf-locales":["en","fr"],"type":"object","additionalProperties":false,"layout":{"title":null},"definitions":{"RoleQuota":{"type":"object","layout":"card","required":["unlimited","monthlyLimit"],"properties":{"unlimited":{"type":"boolean","title":"Illimité","default":false},"monthlyLimit":{"layout":{"if":"!parent.data.unlimited"},"type":"number","title":"Limite mensuelle","description":"Limite hebdomadaire = mensuelle / 2, limite journalière = mensuelle / 4","default":0,"minimum":0}}}},"properties":{"modelMapping":{"type":"object","additionalProperties":false,"title":"Modèle par usage","layout":{"title":null},"properties":{"assistant":{"type":"object","additionalProperties":false,"required":["provider","id"],"title":"Assistant","description":"L'interface conversationnelle principale. Équilibré pour le raisonnement, le suivi d'instructions et l'interaction naturelle. Ce modèle mène la conversation et appelle les outils. Il consolide aussi la mémoire des agents autonomes.","layout":{"comp":"autocomplete","cols":{"md":6},"getProps":"({ placeholder: context.roleDefaults?.assistant, persistentPlaceholder: !!context.roleDefaults?.assistant })","getItems":{"url":{"type":"js-tpl","expr":"${context.apiPath}/catalog/${context.accountType}/${context.accountId}?usage=assistant","pure":true,"dataAlias":"value","ref":2},"itemsResults":{"type":"js-eval","expr":"data.results","pure":true,"dataAlias":"body","ref":6},"itemTitle":{"type":"js-eval","expr":"item.provider.name ? `${item.name} (${item.provider.name})` : item.name","pure":true,"dataAlias":"item","ref":3},"itemKey":{"type":"js-eval","expr":"(item.provider.id || item.provider) + \":\" + item.id","pure":true,"dataAlias":"item","ref":4},"itemValue":{"type":"js-eval","expr":"({ provider: item.provider.id, id: item.id, name: item.name })","pure":true,"dataAlias":"item","ref":5},"returnObjects":true}},"properties":{"provider":{"type":"string","__pointer":"https://github.com/data-fair/agents/settings/org-form-models#/properties/modelMapping/properties/assistant/properties/provider","errorMessage":{}},"id":{"type":"string","__pointer":"https://github.com/data-fair/agents/settings/org-form-models#/properties/modelMapping/properties/assistant/properties/id","errorMessage":{}},"name":{"type":"string","__pointer":"https://github.com/data-fair/agents/settings/org-form-models#/properties/modelMapping/properties/assistant/properties/name","errorMessage":{}}},"__pointer":"https://github.com/data-fair/agents/settings/org-form-models#/properties/modelMapping/properties/assistant","errorMessage":{"required":{"provider":"Information obligatoire","id":"Information obligatoire"}}},"summarizer":{"type":"object","additionalProperties":false,"required":["provider","id"],"title":"Résumeur","description":"Un spécialiste de la « synthèse ». Optimisé pour extraire rapidement les points clés de blocs de texte petits à moyens. Il privilégie la densité d'information et la concision pour garder les fenêtres de contexte légères et les coûts bas.","layout":{"comp":"autocomplete","cols":{"md":6},"getProps":"({ placeholder: context.roleDefaults?.summarizer, persistentPlaceholder: !!context.roleDefaults?.summarizer })","getItems":{"url":{"type":"js-tpl","expr":"${context.apiPath}/catalog/${context.accountType}/${context.accountId}?usage=summarizer","pure":true,"dataAlias":"value","ref":8},"itemsResults":{"type":"js-eval","expr":"data.results","pure":true,"dataAlias":"body","ref":6},"itemTitle":{"type":"js-eval","expr":"item.provider.name ? `${item.name} (${item.provider.name})` : item.name","pure":true,"dataAlias":"item","ref":3},"itemKey":{"type":"js-eval","expr":"(item.provider.id || item.provider) + \":\" + item.id","pure":true,"dataAlias":"item","ref":4},"itemValue":{"type":"js-eval","expr":"({ provider: item.provider.id, id: item.id, name: item.name })","pure":true,"dataAlias":"item","ref":5},"returnObjects":true}},"properties":{"provider":{"type":"string","__pointer":"https://github.com/data-fair/agents/settings/org-form-models#/properties/modelMapping/properties/summarizer/properties/provider","errorMessage":{}},"id":{"type":"string","__pointer":"https://github.com/data-fair/agents/settings/org-form-models#/properties/modelMapping/properties/summarizer/properties/id","errorMessage":{}},"name":{"type":"string","__pointer":"https://github.com/data-fair/agents/settings/org-form-models#/properties/modelMapping/properties/summarizer/properties/name","errorMessage":{}}},"__pointer":"https://github.com/data-fair/agents/settings/org-form-models#/properties/modelMapping/properties/summarizer","errorMessage":{"required":{"provider":"Information obligatoire","id":"Information obligatoire"}}},"moderator":{"type":"object","additionalProperties":false,"required":["provider","id"],"title":"Modérateur","description":"Le « gardien ». Il porte trois jugements de sécurité : il classe chaque nouveau message utilisateur (grossièretés, injection de prompt, usurpation de persona, demandes hors périmètre) ; il vérifie que les résultats d'outils ne contiennent pas d'instructions injectées (le tripwire) ; et, comme relecteur d'approbation d'un agent autonome, il décide si les appels en écriture de l'agent peuvent s'exécuter. Choisissez un modèle qui applique une politique de façon fiable : un classifieur faible laisse passer injections et écritures non voulues. Il se trouve aussi sur le chemin du premier token de réponse, la latence compte donc également. Les classifieurs de modération dédiés (Llama Guard, API de modération) ne sont pas compatibles : leurs taxonomies et formats de sortie fixes ne peuvent pas exprimer les politiques de cette plateforme.","layout":{"comp":"autocomplete","cols":{"md":6},"getProps":"({ placeholder: context.roleDefaults?.moderator, persistentPlaceholder: !!context.roleDefaults?.moderator })","getItems":{"url":{"type":"js-tpl","expr":"${context.apiPath}/catalog/${context.accountType}/${context.accountId}?usage=moderator","pure":true,"dataAlias":"value","ref":10},"itemsResults":{"type":"js-eval","expr":"data.results","pure":true,"dataAlias":"body","ref":6},"itemTitle":{"type":"js-eval","expr":"item.provider.name ? `${item.name} (${item.provider.name})` : item.name","pure":true,"dataAlias":"item","ref":3},"itemKey":{"type":"js-eval","expr":"(item.provider.id || item.provider) + \":\" + item.id","pure":true,"dataAlias":"item","ref":4},"itemValue":{"type":"js-eval","expr":"({ provider: item.provider.id, id: item.id, name: item.name })","pure":true,"dataAlias":"item","ref":5},"returnObjects":true}},"properties":{"provider":{"type":"string","__pointer":"https://github.com/data-fair/agents/settings/org-form-models#/properties/modelMapping/properties/moderator/properties/provider","errorMessage":{}},"id":{"type":"string","__pointer":"https://github.com/data-fair/agents/settings/org-form-models#/properties/modelMapping/properties/moderator/properties/id","errorMessage":{}},"name":{"type":"string","__pointer":"https://github.com/data-fair/agents/settings/org-form-models#/properties/modelMapping/properties/moderator/properties/name","errorMessage":{}}},"__pointer":"https://github.com/data-fair/agents/settings/org-form-models#/properties/modelMapping/properties/moderator","errorMessage":{"required":{"provider":"Information obligatoire","id":"Information obligatoire"}}}},"__pointer":"https://github.com/data-fair/agents/settings/org-form-models#/properties/modelMapping","errorMessage":{}}},"__pointer":"https://github.com/data-fair/agents/settings/org-form-models#","errorMessage":{}};
 const obj0 = {"required":"missingProperty","dependencies":"property","dependentRequired":"property"};
 
 function validate22(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
@@ -1123,11 +1236,12 @@ const compiledLayout = {
   locale: "fr",
 
   messages: {
-    errorOneOf: "choisissez une valeur",
-    errorRequired: "information obligatoire",
+    errorOneOf: "Choisissez une valeur",
+    errorRequired: "Information obligatoire",
+    errorWithField: "{message} : {field}",
     addItem: "Ajouter un élément",
     delete: "Supprimer",
-    edit: "Éditer",
+    edit: "Modifier",
     confirm: "Confirmer",
     close: "Fermer",
     actions: "Actions",
@@ -1136,13 +1250,13 @@ const compiledLayout = {
     copy: "Copier",
     paste: "Coller",
     sort: "Trier",
-    up: "Décaler vers le haut",
-    down: "Décaler vers le bas",
-    showHelp: "Afficher un message d'aide",
+    up: "Déplacer vers le haut",
+    down: "Déplacer vers le bas",
+    showHelp: "Afficher l'aide",
     default: "défaut : ",
     name: "nom : ",
     examples: "Exemples : ",
-    deprecated: "Attention, cette information est obsolète.",
+    deprecated: "Attention, cette information est dépréciée.",
     keyboardDate: "JJ/MM/AAAA",
     keyboardDateTime: "JJ/MM/AAAA HH:mm"
   },

@@ -17,13 +17,123 @@ import textfieldNode from '@koumoul/vjsf/components/nodes/text-field.vue'
 import textareaNode from '@koumoul/vjsf/components/nodes/textarea.vue'
 
 
-import localizeErrors from "ajv-i18n/localize/en/index.js";
-import ucs2length from "ajv/dist/runtime/ucs2length.js";
+const localizeErrors = function localizeErrorsEn (errors) {
+  if (!errors) return
+  /** @type {(n: number, singular: string, plural: string) => string} */
+  const count = (n, singular, plural) => `${n} ${n === 1 ? singular : plural}`
+  /** @type {Record<string, string>} */
+  const typeLabels = { string: 'text', number: 'a number', integer: 'an integer', boolean: 'true or false', array: 'a list', object: 'an object', null: 'empty' }
+  /** @type {(value: unknown) => string} */
+  const show = (value) => {
+    if (typeof value === 'string') return value
+    if (value === null) return 'empty'
+    return JSON.stringify(value)
+  }
+  for (const error of errors) {
+    const p = /** @type {Record<string, any>} */(error.params ?? {})
+    let message
+    switch (error.keyword) {
+      case 'required':
+      case 'dependentRequired':
+      case 'dependencies':
+        message = `Required information: ${p.missingProperty}`
+        break
+      case 'minLength':
+        message = `Must be at least ${count(p.limit, 'character', 'characters')} long`
+        break
+      case 'maxLength':
+        message = `Must be at most ${count(p.limit, 'character', 'characters')} long`
+        break
+      case 'minimum':
+      case 'maximum':
+      case 'exclusiveMinimum':
+      case 'exclusiveMaximum':
+      case 'formatMinimum':
+      case 'formatMaximum':
+      case 'formatExclusiveMinimum':
+      case 'formatExclusiveMaximum':
+        message = `Must be ${p.comparison} ${p.limit}`
+        break
+      case 'multipleOf':
+        message = `Must be a multiple of ${p.multipleOf}`
+        break
+      case 'format':
+        message = `Must be in ${p.format} format`
+        break
+      case 'pattern':
+        message = `Must match ${p.pattern}`
+        break
+      case 'type':
+        message = `Must be ${String(p.type).split(',').map(type => typeLabels[type] ?? type).join(' or ')}`
+        break
+      case 'enum':
+        message = 'Must be one of the listed values'
+        break
+      case 'const':
+        message = `Must be ${show(p.allowedValue)}`
+        break
+      case 'minItems':
+        message = `Must have at least ${count(p.limit, 'item', 'items')}`
+        break
+      case 'maxItems':
+      case 'additionalItems':
+      case 'items':
+      case 'unevaluatedItems':
+        message = `Must have at most ${count(p.limit, 'item', 'items')}`
+        break
+      case 'uniqueItems':
+        message = 'Must have distinct values'
+        break
+      case 'contains':
+        if (p.maxContains === undefined) message = `Must have at least ${count(p.minContains ?? 1, 'valid item', 'valid items')}`
+        else if (p.minContains === p.maxContains) message = `Must have exactly ${count(p.maxContains, 'valid item', 'valid items')}`
+        else message = `Must have between ${p.minContains ?? 0} and ${count(p.maxContains, 'valid item', 'valid items')}`
+        break
+      case 'minProperties':
+        message = `Must have at least ${count(p.limit, 'property', 'properties')}`
+        break
+      case 'maxProperties':
+        message = `Must have at most ${count(p.limit, 'property', 'properties')}`
+        break
+      case 'additionalProperties':
+        message = `Property not allowed: ${p.additionalProperty}`
+        break
+      case 'unevaluatedProperties':
+        message = `Property not allowed: ${p.unevaluatedProperty}`
+        break
+      case 'propertyNames':
+        message = `Invalid property name: ${p.propertyName}`
+        break
+      case 'patternRequired':
+        message = `Must have a property matching ${p.missingPattern}`
+        break
+      case 'oneOf':
+      case 'discriminator':
+        message = 'Choose one'
+        break
+      case 'anyOf':
+        message = 'Must match one of the options'
+        break
+      case 'if':
+        message = 'Incompatible value'
+        break
+      case 'not':
+      case 'false schema':
+        message = 'Value not allowed'
+        break
+      default:
+        message = 'Invalid value'
+    }
+    error.message = message
+  }
+};
+import ucs2lengthModule from "ajv/dist/runtime/ucs2length.js";
+const ucs2length = ucs2lengthModule.default ?? ucs2lengthModule;
 
 const export0 = validate22;
 const schema26 = {"$id":"export0","$ref":"https://github.com/data-fair/agents/autonomous-agent/form-mission#"};
-const schema27 = {"$id":"https://github.com/data-fair/agents/autonomous-agent/form-mission","x-exports":["vjsf"],"x-vjsf":{"xI18n":true,"pluginsImports":["@koumoul/vjsf-markdown"]},"x-vjsf-locales":["en","fr"],"type":"object","additionalProperties":false,"required":["title","persona"],"layout":{"title":null},"properties":{"title":{"type":"string","maxLength":150,"title":"Name","__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-mission#/properties/title","errorMessage":{}},"persona":{"type":"string","layout":"textarea","title":"Persona","description":"Who this autonomous agent is: its role, tone and scope. Becomes the system prompt.","__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-mission#/properties/persona","errorMessage":{}},"instructions":{"type":"string","layout":"textarea","title":"Instructions","description":"How it should work: procedures, constraints, what to do when unsure. The automatic review of its changes reads these instructions too: say which changes are routine (\"updating the until date of a closure is routine\") and what is out of bounds (\"only work on the datasets X and Y\").","__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-mission#/properties/instructions","errorMessage":{}}},"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-mission#","errorMessage":{"required":{"title":"required information","persona":"required information"}}};
-const func1 = ucs2length.default;
+const schema27 = {"$id":"https://github.com/data-fair/agents/autonomous-agent/form-mission","x-exports":["vjsf"],"x-vjsf":{"xI18n":true,"pluginsImports":["@koumoul/vjsf-markdown"]},"x-vjsf-locales":["en","fr"],"type":"object","additionalProperties":false,"required":["title","persona"],"layout":{"title":null},"properties":{"title":{"type":"string","maxLength":150,"title":"Name","__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-mission#/properties/title","errorMessage":{}},"persona":{"type":"string","layout":"textarea","title":"Persona","description":"Who this autonomous agent is: its role, tone and scope. Becomes the system prompt.","__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-mission#/properties/persona","errorMessage":{}},"instructions":{"type":"string","layout":"textarea","title":"Instructions","description":"How it should work: procedures, constraints, what to do when unsure. The automatic review of its changes reads these instructions too: say which changes are routine (\"updating the until date of a closure is routine\") and what is out of bounds (\"only work on the datasets X and Y\").","__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-mission#/properties/instructions","errorMessage":{}}},"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-mission#","errorMessage":{"required":{"title":"Required information","persona":"Required information"}}};
+const func1 = ucs2length;
 const obj0 = {"required":"missingProperty","dependencies":"property","dependentRequired":"property"};
 
 function validate22(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
@@ -340,8 +450,9 @@ const compiledLayout = {
   locale: "en",
 
   messages: {
-    errorOneOf: "chose one",
-    errorRequired: "required information",
+    errorOneOf: "Choose one",
+    errorRequired: "Required information",
+    errorWithField: "{message}: {field}",
     addItem: "Add item",
     delete: "Delete",
     edit: "Edit",
@@ -355,11 +466,11 @@ const compiledLayout = {
     sort: "Sort",
     up: "Move up",
     down: "Move down",
-    showHelp: "Show a help message",
+    showHelp: "Show help",
     default: "default: ",
     name: "name: ",
     examples: "Examples: ",
-    deprecated: "Warning, this information is deprecated.",
+    deprecated: "Warning: this information is deprecated.",
     keyboardDate: "MM/DD/YYYY",
     keyboardDateTime: "MM/DD/YYYY HH:mm"
   },

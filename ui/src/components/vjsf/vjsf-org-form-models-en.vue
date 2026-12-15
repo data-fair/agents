@@ -17,11 +17,120 @@ import autocompleteNode from '@koumoul/vjsf/components/nodes/autocomplete.vue'
 import textfieldNode from '@koumoul/vjsf/components/nodes/text-field.vue'
 
 
-import localizeErrors from "ajv-i18n/localize/en/index.js";
+const localizeErrors = function localizeErrorsEn (errors) {
+  if (!errors) return
+  /** @type {(n: number, singular: string, plural: string) => string} */
+  const count = (n, singular, plural) => `${n} ${n === 1 ? singular : plural}`
+  /** @type {Record<string, string>} */
+  const typeLabels = { string: 'text', number: 'a number', integer: 'an integer', boolean: 'true or false', array: 'a list', object: 'an object', null: 'empty' }
+  /** @type {(value: unknown) => string} */
+  const show = (value) => {
+    if (typeof value === 'string') return value
+    if (value === null) return 'empty'
+    return JSON.stringify(value)
+  }
+  for (const error of errors) {
+    const p = /** @type {Record<string, any>} */(error.params ?? {})
+    let message
+    switch (error.keyword) {
+      case 'required':
+      case 'dependentRequired':
+      case 'dependencies':
+        message = `Required information: ${p.missingProperty}`
+        break
+      case 'minLength':
+        message = `Must be at least ${count(p.limit, 'character', 'characters')} long`
+        break
+      case 'maxLength':
+        message = `Must be at most ${count(p.limit, 'character', 'characters')} long`
+        break
+      case 'minimum':
+      case 'maximum':
+      case 'exclusiveMinimum':
+      case 'exclusiveMaximum':
+      case 'formatMinimum':
+      case 'formatMaximum':
+      case 'formatExclusiveMinimum':
+      case 'formatExclusiveMaximum':
+        message = `Must be ${p.comparison} ${p.limit}`
+        break
+      case 'multipleOf':
+        message = `Must be a multiple of ${p.multipleOf}`
+        break
+      case 'format':
+        message = `Must be in ${p.format} format`
+        break
+      case 'pattern':
+        message = `Must match ${p.pattern}`
+        break
+      case 'type':
+        message = `Must be ${String(p.type).split(',').map(type => typeLabels[type] ?? type).join(' or ')}`
+        break
+      case 'enum':
+        message = 'Must be one of the listed values'
+        break
+      case 'const':
+        message = `Must be ${show(p.allowedValue)}`
+        break
+      case 'minItems':
+        message = `Must have at least ${count(p.limit, 'item', 'items')}`
+        break
+      case 'maxItems':
+      case 'additionalItems':
+      case 'items':
+      case 'unevaluatedItems':
+        message = `Must have at most ${count(p.limit, 'item', 'items')}`
+        break
+      case 'uniqueItems':
+        message = 'Must have distinct values'
+        break
+      case 'contains':
+        if (p.maxContains === undefined) message = `Must have at least ${count(p.minContains ?? 1, 'valid item', 'valid items')}`
+        else if (p.minContains === p.maxContains) message = `Must have exactly ${count(p.maxContains, 'valid item', 'valid items')}`
+        else message = `Must have between ${p.minContains ?? 0} and ${count(p.maxContains, 'valid item', 'valid items')}`
+        break
+      case 'minProperties':
+        message = `Must have at least ${count(p.limit, 'property', 'properties')}`
+        break
+      case 'maxProperties':
+        message = `Must have at most ${count(p.limit, 'property', 'properties')}`
+        break
+      case 'additionalProperties':
+        message = `Property not allowed: ${p.additionalProperty}`
+        break
+      case 'unevaluatedProperties':
+        message = `Property not allowed: ${p.unevaluatedProperty}`
+        break
+      case 'propertyNames':
+        message = `Invalid property name: ${p.propertyName}`
+        break
+      case 'patternRequired':
+        message = `Must have a property matching ${p.missingPattern}`
+        break
+      case 'oneOf':
+      case 'discriminator':
+        message = 'Choose one'
+        break
+      case 'anyOf':
+        message = 'Must match one of the options'
+        break
+      case 'if':
+        message = 'Incompatible value'
+        break
+      case 'not':
+      case 'false schema':
+        message = 'Value not allowed'
+        break
+      default:
+        message = 'Invalid value'
+    }
+    error.message = message
+  }
+};
 
 const export0 = validate22;
 const schema26 = {"$id":"export0","$ref":"https://github.com/data-fair/agents/settings/org-form-models#"};
-const schema27 = {"$id":"https://github.com/data-fair/agents/settings/org-form-models","x-exports":["vjsf"],"x-vjsf":{"xI18n":true},"x-vjsf-locales":["en","fr"],"type":"object","additionalProperties":false,"layout":{"title":null},"definitions":{"RoleQuota":{"type":"object","layout":"card","required":["unlimited","monthlyLimit"],"properties":{"unlimited":{"type":"boolean","title":"Unlimited","default":false},"monthlyLimit":{"layout":{"if":"!parent.data.unlimited"},"type":"number","title":"Monthly Limit","description":"Weekly limit = monthly / 2, daily limit = monthly / 4","default":0,"minimum":0}}}},"properties":{"modelMapping":{"type":"object","additionalProperties":false,"title":"Model per use","layout":{"title":null},"properties":{"assistant":{"type":"object","additionalProperties":false,"required":["provider","id"],"title":"Assistant","description":"The primary conversational interface. Balanced for reasoning, instruction-following, and human-like interaction. This model manages the conversation and calls the tools. It also consolidates the memory of autonomous agents.","layout":{"comp":"autocomplete","cols":{"md":6},"getProps":"({ placeholder: context.roleDefaults?.assistant, persistentPlaceholder: !!context.roleDefaults?.assistant })","getItems":{"url":{"type":"js-tpl","expr":"${context.apiPath}/catalog/${context.accountType}/${context.accountId}?usage=assistant","pure":true,"dataAlias":"value","ref":2},"itemsResults":{"type":"js-eval","expr":"data.results","pure":true,"dataAlias":"body","ref":6},"itemTitle":{"type":"js-eval","expr":"item.provider.name ? `${item.name} (${item.provider.name})` : item.name","pure":true,"dataAlias":"item","ref":3},"itemKey":{"type":"js-eval","expr":"(item.provider.id || item.provider) + \":\" + item.id","pure":true,"dataAlias":"item","ref":4},"itemValue":{"type":"js-eval","expr":"({ provider: item.provider.id, id: item.id, name: item.name })","pure":true,"dataAlias":"item","ref":5},"returnObjects":true}},"properties":{"provider":{"type":"string","__pointer":"https://github.com/data-fair/agents/settings/org-form-models#/properties/modelMapping/properties/assistant/properties/provider","errorMessage":{}},"id":{"type":"string","__pointer":"https://github.com/data-fair/agents/settings/org-form-models#/properties/modelMapping/properties/assistant/properties/id","errorMessage":{}},"name":{"type":"string","__pointer":"https://github.com/data-fair/agents/settings/org-form-models#/properties/modelMapping/properties/assistant/properties/name","errorMessage":{}}},"__pointer":"https://github.com/data-fair/agents/settings/org-form-models#/properties/modelMapping/properties/assistant","errorMessage":{"required":{"provider":"required information","id":"required information"}}},"summarizer":{"type":"object","additionalProperties":false,"required":["provider","id"],"title":"Summarizer","description":"A \"shorthand\" specialist. Optimized for quickly distilling key points from small-to-medium text blocks. It focuses on high information density and brevity to keep context windows lean and costs low.","layout":{"comp":"autocomplete","cols":{"md":6},"getProps":"({ placeholder: context.roleDefaults?.summarizer, persistentPlaceholder: !!context.roleDefaults?.summarizer })","getItems":{"url":{"type":"js-tpl","expr":"${context.apiPath}/catalog/${context.accountType}/${context.accountId}?usage=summarizer","pure":true,"dataAlias":"value","ref":8},"itemsResults":{"type":"js-eval","expr":"data.results","pure":true,"dataAlias":"body","ref":6},"itemTitle":{"type":"js-eval","expr":"item.provider.name ? `${item.name} (${item.provider.name})` : item.name","pure":true,"dataAlias":"item","ref":3},"itemKey":{"type":"js-eval","expr":"(item.provider.id || item.provider) + \":\" + item.id","pure":true,"dataAlias":"item","ref":4},"itemValue":{"type":"js-eval","expr":"({ provider: item.provider.id, id: item.id, name: item.name })","pure":true,"dataAlias":"item","ref":5},"returnObjects":true}},"properties":{"provider":{"type":"string","__pointer":"https://github.com/data-fair/agents/settings/org-form-models#/properties/modelMapping/properties/summarizer/properties/provider","errorMessage":{}},"id":{"type":"string","__pointer":"https://github.com/data-fair/agents/settings/org-form-models#/properties/modelMapping/properties/summarizer/properties/id","errorMessage":{}},"name":{"type":"string","__pointer":"https://github.com/data-fair/agents/settings/org-form-models#/properties/modelMapping/properties/summarizer/properties/name","errorMessage":{}}},"__pointer":"https://github.com/data-fair/agents/settings/org-form-models#/properties/modelMapping/properties/summarizer","errorMessage":{"required":{"provider":"required information","id":"required information"}}},"moderator":{"type":"object","additionalProperties":false,"required":["provider","id"],"title":"Moderator","description":"The \"gatekeeper.\" Makes three security judgements: it classifies each new user message (profanity, prompt injection, persona override, out-of-scope requests); it checks tool outputs for injected instructions (the tripwire); and, as an autonomous agent's approval reviewer, it decides whether the agent's write calls may run. Pick a model that follows a policy reliably: a weak classifier here lets injections and unwanted writes through. It also sits on the path to the first response token, so latency matters too. Dedicated moderation classifiers (Llama Guard, moderation APIs) are not compatible: their fixed taxonomies and output formats cannot express this platform's policies.","layout":{"comp":"autocomplete","cols":{"md":6},"getProps":"({ placeholder: context.roleDefaults?.moderator, persistentPlaceholder: !!context.roleDefaults?.moderator })","getItems":{"url":{"type":"js-tpl","expr":"${context.apiPath}/catalog/${context.accountType}/${context.accountId}?usage=moderator","pure":true,"dataAlias":"value","ref":10},"itemsResults":{"type":"js-eval","expr":"data.results","pure":true,"dataAlias":"body","ref":6},"itemTitle":{"type":"js-eval","expr":"item.provider.name ? `${item.name} (${item.provider.name})` : item.name","pure":true,"dataAlias":"item","ref":3},"itemKey":{"type":"js-eval","expr":"(item.provider.id || item.provider) + \":\" + item.id","pure":true,"dataAlias":"item","ref":4},"itemValue":{"type":"js-eval","expr":"({ provider: item.provider.id, id: item.id, name: item.name })","pure":true,"dataAlias":"item","ref":5},"returnObjects":true}},"properties":{"provider":{"type":"string","__pointer":"https://github.com/data-fair/agents/settings/org-form-models#/properties/modelMapping/properties/moderator/properties/provider","errorMessage":{}},"id":{"type":"string","__pointer":"https://github.com/data-fair/agents/settings/org-form-models#/properties/modelMapping/properties/moderator/properties/id","errorMessage":{}},"name":{"type":"string","__pointer":"https://github.com/data-fair/agents/settings/org-form-models#/properties/modelMapping/properties/moderator/properties/name","errorMessage":{}}},"__pointer":"https://github.com/data-fair/agents/settings/org-form-models#/properties/modelMapping/properties/moderator","errorMessage":{"required":{"provider":"required information","id":"required information"}}}},"__pointer":"https://github.com/data-fair/agents/settings/org-form-models#/properties/modelMapping","errorMessage":{}}},"__pointer":"https://github.com/data-fair/agents/settings/org-form-models#","errorMessage":{}};
+const schema27 = {"$id":"https://github.com/data-fair/agents/settings/org-form-models","x-exports":["vjsf"],"x-vjsf":{"xI18n":true},"x-vjsf-locales":["en","fr"],"type":"object","additionalProperties":false,"layout":{"title":null},"definitions":{"RoleQuota":{"type":"object","layout":"card","required":["unlimited","monthlyLimit"],"properties":{"unlimited":{"type":"boolean","title":"Unlimited","default":false},"monthlyLimit":{"layout":{"if":"!parent.data.unlimited"},"type":"number","title":"Monthly Limit","description":"Weekly limit = monthly / 2, daily limit = monthly / 4","default":0,"minimum":0}}}},"properties":{"modelMapping":{"type":"object","additionalProperties":false,"title":"Model per use","layout":{"title":null},"properties":{"assistant":{"type":"object","additionalProperties":false,"required":["provider","id"],"title":"Assistant","description":"The primary conversational interface. Balanced for reasoning, instruction-following, and human-like interaction. This model manages the conversation and calls the tools. It also consolidates the memory of autonomous agents.","layout":{"comp":"autocomplete","cols":{"md":6},"getProps":"({ placeholder: context.roleDefaults?.assistant, persistentPlaceholder: !!context.roleDefaults?.assistant })","getItems":{"url":{"type":"js-tpl","expr":"${context.apiPath}/catalog/${context.accountType}/${context.accountId}?usage=assistant","pure":true,"dataAlias":"value","ref":2},"itemsResults":{"type":"js-eval","expr":"data.results","pure":true,"dataAlias":"body","ref":6},"itemTitle":{"type":"js-eval","expr":"item.provider.name ? `${item.name} (${item.provider.name})` : item.name","pure":true,"dataAlias":"item","ref":3},"itemKey":{"type":"js-eval","expr":"(item.provider.id || item.provider) + \":\" + item.id","pure":true,"dataAlias":"item","ref":4},"itemValue":{"type":"js-eval","expr":"({ provider: item.provider.id, id: item.id, name: item.name })","pure":true,"dataAlias":"item","ref":5},"returnObjects":true}},"properties":{"provider":{"type":"string","__pointer":"https://github.com/data-fair/agents/settings/org-form-models#/properties/modelMapping/properties/assistant/properties/provider","errorMessage":{}},"id":{"type":"string","__pointer":"https://github.com/data-fair/agents/settings/org-form-models#/properties/modelMapping/properties/assistant/properties/id","errorMessage":{}},"name":{"type":"string","__pointer":"https://github.com/data-fair/agents/settings/org-form-models#/properties/modelMapping/properties/assistant/properties/name","errorMessage":{}}},"__pointer":"https://github.com/data-fair/agents/settings/org-form-models#/properties/modelMapping/properties/assistant","errorMessage":{"required":{"provider":"Required information","id":"Required information"}}},"summarizer":{"type":"object","additionalProperties":false,"required":["provider","id"],"title":"Summarizer","description":"A \"shorthand\" specialist. Optimized for quickly distilling key points from small-to-medium text blocks. It focuses on high information density and brevity to keep context windows lean and costs low.","layout":{"comp":"autocomplete","cols":{"md":6},"getProps":"({ placeholder: context.roleDefaults?.summarizer, persistentPlaceholder: !!context.roleDefaults?.summarizer })","getItems":{"url":{"type":"js-tpl","expr":"${context.apiPath}/catalog/${context.accountType}/${context.accountId}?usage=summarizer","pure":true,"dataAlias":"value","ref":8},"itemsResults":{"type":"js-eval","expr":"data.results","pure":true,"dataAlias":"body","ref":6},"itemTitle":{"type":"js-eval","expr":"item.provider.name ? `${item.name} (${item.provider.name})` : item.name","pure":true,"dataAlias":"item","ref":3},"itemKey":{"type":"js-eval","expr":"(item.provider.id || item.provider) + \":\" + item.id","pure":true,"dataAlias":"item","ref":4},"itemValue":{"type":"js-eval","expr":"({ provider: item.provider.id, id: item.id, name: item.name })","pure":true,"dataAlias":"item","ref":5},"returnObjects":true}},"properties":{"provider":{"type":"string","__pointer":"https://github.com/data-fair/agents/settings/org-form-models#/properties/modelMapping/properties/summarizer/properties/provider","errorMessage":{}},"id":{"type":"string","__pointer":"https://github.com/data-fair/agents/settings/org-form-models#/properties/modelMapping/properties/summarizer/properties/id","errorMessage":{}},"name":{"type":"string","__pointer":"https://github.com/data-fair/agents/settings/org-form-models#/properties/modelMapping/properties/summarizer/properties/name","errorMessage":{}}},"__pointer":"https://github.com/data-fair/agents/settings/org-form-models#/properties/modelMapping/properties/summarizer","errorMessage":{"required":{"provider":"Required information","id":"Required information"}}},"moderator":{"type":"object","additionalProperties":false,"required":["provider","id"],"title":"Moderator","description":"The \"gatekeeper.\" Makes three security judgements: it classifies each new user message (profanity, prompt injection, persona override, out-of-scope requests); it checks tool outputs for injected instructions (the tripwire); and, as an autonomous agent's approval reviewer, it decides whether the agent's write calls may run. Pick a model that follows a policy reliably: a weak classifier here lets injections and unwanted writes through. It also sits on the path to the first response token, so latency matters too. Dedicated moderation classifiers (Llama Guard, moderation APIs) are not compatible: their fixed taxonomies and output formats cannot express this platform's policies.","layout":{"comp":"autocomplete","cols":{"md":6},"getProps":"({ placeholder: context.roleDefaults?.moderator, persistentPlaceholder: !!context.roleDefaults?.moderator })","getItems":{"url":{"type":"js-tpl","expr":"${context.apiPath}/catalog/${context.accountType}/${context.accountId}?usage=moderator","pure":true,"dataAlias":"value","ref":10},"itemsResults":{"type":"js-eval","expr":"data.results","pure":true,"dataAlias":"body","ref":6},"itemTitle":{"type":"js-eval","expr":"item.provider.name ? `${item.name} (${item.provider.name})` : item.name","pure":true,"dataAlias":"item","ref":3},"itemKey":{"type":"js-eval","expr":"(item.provider.id || item.provider) + \":\" + item.id","pure":true,"dataAlias":"item","ref":4},"itemValue":{"type":"js-eval","expr":"({ provider: item.provider.id, id: item.id, name: item.name })","pure":true,"dataAlias":"item","ref":5},"returnObjects":true}},"properties":{"provider":{"type":"string","__pointer":"https://github.com/data-fair/agents/settings/org-form-models#/properties/modelMapping/properties/moderator/properties/provider","errorMessage":{}},"id":{"type":"string","__pointer":"https://github.com/data-fair/agents/settings/org-form-models#/properties/modelMapping/properties/moderator/properties/id","errorMessage":{}},"name":{"type":"string","__pointer":"https://github.com/data-fair/agents/settings/org-form-models#/properties/modelMapping/properties/moderator/properties/name","errorMessage":{}}},"__pointer":"https://github.com/data-fair/agents/settings/org-form-models#/properties/modelMapping/properties/moderator","errorMessage":{"required":{"provider":"Required information","id":"Required information"}}}},"__pointer":"https://github.com/data-fair/agents/settings/org-form-models#/properties/modelMapping","errorMessage":{}}},"__pointer":"https://github.com/data-fair/agents/settings/org-form-models#","errorMessage":{}};
 const obj0 = {"required":"missingProperty","dependencies":"property","dependentRequired":"property"};
 
 function validate22(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
@@ -1123,8 +1232,9 @@ const compiledLayout = {
   locale: "en",
 
   messages: {
-    errorOneOf: "chose one",
-    errorRequired: "required information",
+    errorOneOf: "Choose one",
+    errorRequired: "Required information",
+    errorWithField: "{message}: {field}",
     addItem: "Add item",
     delete: "Delete",
     edit: "Edit",
@@ -1138,11 +1248,11 @@ const compiledLayout = {
     sort: "Sort",
     up: "Move up",
     down: "Move down",
-    showHelp: "Show a help message",
+    showHelp: "Show help",
     default: "default: ",
     name: "name: ",
     examples: "Examples: ",
-    deprecated: "Warning, this information is deprecated.",
+    deprecated: "Warning: this information is deprecated.",
     keyboardDate: "MM/DD/YYYY",
     keyboardDateTime: "MM/DD/YYYY HH:mm"
   },

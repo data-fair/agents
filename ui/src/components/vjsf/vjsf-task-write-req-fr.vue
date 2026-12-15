@@ -27,8 +27,122 @@ import checkboxNode from '@koumoul/vjsf/components/nodes/checkbox.vue'
 import selectNode from '@koumoul/vjsf/components/nodes/select.vue'
 
 
-import localizeErrors from "ajv-i18n/localize/fr/index.js";
-import ucs2length from "ajv/dist/runtime/ucs2length.js";
+const localizeErrors = function localizeErrorsFr (errors) {
+  if (!errors) return
+  /** @type {(n: number, singular: string, plural: string) => string} */
+  const count = (n, singular, plural) => `${n} ${n > 1 ? plural : singular}`
+  /** @type {Record<string, string>} */
+  const typeLabels = { string: 'un texte', number: 'un nombre', integer: 'un nombre entier', boolean: 'vrai ou faux', array: 'une liste', object: 'un objet', null: 'vide' }
+  /** @type {(value: unknown) => string} */
+  const show = (value) => {
+    if (typeof value === 'string') return value
+    if (value === true) return 'oui'
+    if (value === false) return 'non'
+    if (value === null) return 'vide'
+    return JSON.stringify(value)
+  }
+  /** @type {(value: unknown) => unknown} */
+  const num = (value) => typeof value === 'number' ? String(value).replace('.', ',') : value
+  for (const error of errors) {
+    const p = /** @type {Record<string, any>} */(error.params ?? {})
+    let message
+    switch (error.keyword) {
+      case 'required':
+      case 'dependentRequired':
+      case 'dependencies':
+        message = `Information obligatoire : ${p.missingProperty}`
+        break
+      case 'minLength':
+        message = `Doit faire au moins ${count(p.limit, 'caractère', 'caractères')}`
+        break
+      case 'maxLength':
+        message = `Doit faire au plus ${count(p.limit, 'caractère', 'caractères')}`
+        break
+      case 'minimum':
+      case 'maximum':
+      case 'exclusiveMinimum':
+      case 'exclusiveMaximum':
+      case 'formatMinimum':
+      case 'formatMaximum':
+      case 'formatExclusiveMinimum':
+      case 'formatExclusiveMaximum':
+        message = `Doit être ${p.comparison} ${num(p.limit)}`
+        break
+      case 'multipleOf':
+        message = `Doit être un multiple de ${num(p.multipleOf)}`
+        break
+      case 'format':
+        message = `Doit être au format ${p.format}`
+        break
+      case 'pattern':
+        message = `Doit être au format ${p.pattern}`
+        break
+      case 'type':
+        message = `Doit être ${String(p.type).split(',').map(type => typeLabels[type] ?? type).join(' ou ')}`
+        break
+      case 'enum':
+        message = 'Doit être une des valeurs proposées'
+        break
+      case 'const':
+        message = `Doit valoir ${show(p.allowedValue)}`
+        break
+      case 'minItems':
+        message = `Doit contenir au moins ${count(p.limit, 'élément', 'éléments')}`
+        break
+      case 'maxItems':
+      case 'additionalItems':
+      case 'items':
+      case 'unevaluatedItems':
+        message = `Doit contenir au plus ${count(p.limit, 'élément', 'éléments')}`
+        break
+      case 'uniqueItems':
+        message = 'Doit contenir des valeurs distinctes'
+        break
+      case 'contains':
+        if (p.maxContains === undefined) message = `Doit contenir au moins ${count(p.minContains ?? 1, 'élément valide', 'éléments valides')}`
+        else if (p.minContains === p.maxContains) message = `Doit contenir exactement ${count(p.maxContains, 'élément valide', 'éléments valides')}`
+        else message = `Doit contenir entre ${p.minContains ?? 0} et ${count(p.maxContains, 'élément valide', 'éléments valides')}`
+        break
+      case 'minProperties':
+        message = `Doit contenir au moins ${count(p.limit, 'propriété', 'propriétés')}`
+        break
+      case 'maxProperties':
+        message = `Doit contenir au plus ${count(p.limit, 'propriété', 'propriétés')}`
+        break
+      case 'additionalProperties':
+        message = `Propriété non autorisée : ${p.additionalProperty}`
+        break
+      case 'unevaluatedProperties':
+        message = `Propriété non autorisée : ${p.unevaluatedProperty}`
+        break
+      case 'propertyNames':
+        message = `Nom de propriété non valide : ${p.propertyName}`
+        break
+      case 'patternRequired':
+        message = `Doit contenir une propriété au format ${p.missingPattern}`
+        break
+      case 'oneOf':
+      case 'discriminator':
+        message = 'Choisissez une valeur'
+        break
+      case 'anyOf':
+        message = 'Doit correspondre à une des options'
+        break
+      case 'if':
+        message = 'Valeur incompatible'
+        break
+      case 'not':
+      case 'false schema':
+        message = 'Valeur non autorisée'
+        break
+      default:
+        message = 'Valeur non valide'
+    }
+    error.message = message
+  }
+};
+import ucs2lengthModule from "ajv/dist/runtime/ucs2length.js";
+const ucs2length = ucs2lengthModule.default ?? ucs2lengthModule;
 
 const export0 = validate22;
 const schema26 = {"$id":"export0","$ref":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/0"};
@@ -389,7 +503,7 @@ validate22.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 const export1 = validate26;
 const schema43 = {"$id":"export1","$ref":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/1"};
-const schema44 = {"title":"Hebdomadaire","additionalProperties":false,"properties":{"type":{"const":"weekly","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/1/properties/type","errorMessage":{}},"month":{"const":"*","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/1/properties/month","errorMessage":{}},"dayOfMonth":{"const":"*","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/1/properties/dayOfMonth","errorMessage":{}},"dayOfWeek":{"type":"string","default":"1","oneOf":[{"const":"1","title":"1"},{"const":"2","title":"2"},{"const":"3","title":"3"},{"const":"4","title":"4"},{"const":"5","title":"5"},{"const":"6","title":"6"},{"const":"0","title":"0"}],"__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/1/properties/dayOfWeek","errorMessage":{"oneOf":"choisissez une valeur"}},"hour":{"$ref":"#/$defs/hour","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/1/properties/hour","errorMessage":{}},"minute":{"$ref":"#/$defs/minute","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/1/properties/minute","errorMessage":{}},"timeZone":{"$ref":"#/$defs/timeZone","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/1/properties/timeZone","errorMessage":{}}},"type":"object","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/1","errorMessage":{}};
+const schema44 = {"title":"Hebdomadaire","additionalProperties":false,"properties":{"type":{"const":"weekly","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/1/properties/type","errorMessage":{}},"month":{"const":"*","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/1/properties/month","errorMessage":{}},"dayOfMonth":{"const":"*","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/1/properties/dayOfMonth","errorMessage":{}},"dayOfWeek":{"type":"string","default":"1","oneOf":[{"const":"1","title":"1"},{"const":"2","title":"2"},{"const":"3","title":"3"},{"const":"4","title":"4"},{"const":"5","title":"5"},{"const":"6","title":"6"},{"const":"0","title":"0"}],"__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/1/properties/dayOfWeek","errorMessage":{"oneOf":"Choisissez une valeur"}},"hour":{"$ref":"#/$defs/hour","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/1/properties/hour","errorMessage":{}},"minute":{"$ref":"#/$defs/minute","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/1/properties/minute","errorMessage":{}},"timeZone":{"$ref":"#/$defs/timeZone","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/1/properties/timeZone","errorMessage":{}}},"type":"object","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/1","errorMessage":{}};
 
 function validate27(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -1521,7 +1635,8 @@ validate32.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 const export4 = validate35;
 const schema57 = {"$id":"export4","$ref":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items"};
-const schema58 = {"type":"object","required":["type","month","dayOfWeek","dayOfMonth","hour","minute"],"oneOfLayout":{"emptyData":true},"oneOf":[{"title":"Mensuel","additionalProperties":false,"properties":{"type":{"const":"monthly","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/0/properties/type","errorMessage":{}},"month":{"const":"*","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/0/properties/month","errorMessage":{}},"dayOfWeek":{"const":"*","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/0/properties/dayOfWeek","errorMessage":{}},"dayOfMonth":{"type":"integer","minimum":1,"maximum":28,"default":1,"__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/0/properties/dayOfMonth","errorMessage":{}},"lastDayOfMonth":{"type":"boolean","default":false,"__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/0/properties/lastDayOfMonth","errorMessage":{}},"hour":{"$ref":"#/$defs/hour","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/0/properties/hour","errorMessage":{}},"minute":{"$ref":"#/$defs/minute","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/0/properties/minute","errorMessage":{}},"timeZone":{"$ref":"#/$defs/timeZone","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/0/properties/timeZone","errorMessage":{}}},"type":"object","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/0","errorMessage":{}},{"title":"Hebdomadaire","additionalProperties":false,"properties":{"type":{"const":"weekly","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/1/properties/type","errorMessage":{}},"month":{"const":"*","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/1/properties/month","errorMessage":{}},"dayOfMonth":{"const":"*","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/1/properties/dayOfMonth","errorMessage":{}},"dayOfWeek":{"type":"string","default":"1","oneOf":[{"const":"1","title":"1"},{"const":"2","title":"2"},{"const":"3","title":"3"},{"const":"4","title":"4"},{"const":"5","title":"5"},{"const":"6","title":"6"},{"const":"0","title":"0"}],"__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/1/properties/dayOfWeek","errorMessage":{"oneOf":"choisissez une valeur"}},"hour":{"$ref":"#/$defs/hour","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/1/properties/hour","errorMessage":{}},"minute":{"$ref":"#/$defs/minute","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/1/properties/minute","errorMessage":{}},"timeZone":{"$ref":"#/$defs/timeZone","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/1/properties/timeZone","errorMessage":{}}},"type":"object","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/1","errorMessage":{}},{"title":"Quotidien","additionalProperties":false,"properties":{"type":{"const":"daily","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/2/properties/type","errorMessage":{}},"month":{"const":"*","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/2/properties/month","errorMessage":{}},"dayOfMonth":{"const":"*","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/2/properties/dayOfMonth","errorMessage":{}},"dayOfWeek":{"const":"*","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/2/properties/dayOfWeek","errorMessage":{}},"hour":{"$ref":"#/$defs/hour","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/2/properties/hour","errorMessage":{}},"minute":{"$ref":"#/$defs/minute","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/2/properties/minute","errorMessage":{}},"timeZone":{"$ref":"#/$defs/timeZone","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/2/properties/timeZone","errorMessage":{}}},"type":"object","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/2","errorMessage":{}},{"title":"Toutes les N heures","additionalProperties":false,"properties":{"type":{"const":"hours","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/3/properties/type","errorMessage":{}},"month":{"const":"*","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/3/properties/month","errorMessage":{}},"dayOfMonth":{"const":"*","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/3/properties/dayOfMonth","errorMessage":{}},"dayOfWeek":{"const":"*","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/3/properties/dayOfWeek","errorMessage":{}},"hour":{"const":"*","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/3/properties/hour","errorMessage":{}},"hourStep":{"type":"integer","minimum":1,"maximum":12,"default":1,"__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/3/properties/hourStep","errorMessage":{}},"minute":{"$ref":"#/$defs/minute","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/3/properties/minute","errorMessage":{}},"timeZone":{"$ref":"#/$defs/timeZone","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/3/properties/timeZone","errorMessage":{}}},"type":"object","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/3","errorMessage":{}}],"__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items","errorMessage":{"oneOf":"choisissez une valeur"}};
+const schema58 = {"type":"object","required":["type","month","dayOfWeek","dayOfMonth","hour","minute"],"oneOfLayout":{"emptyData":true},"oneOf":[{"title":"Mensuel","additionalProperties":false,"properties":{"type":{"const":"monthly","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/0/properties/type","errorMessage":{}},"month":{"const":"*","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/0/properties/month","errorMessage":{}},"dayOfWeek":{"const":"*","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/0/properties/dayOfWeek","errorMessage":{}},"dayOfMonth":{"type":"integer","minimum":1,"maximum":28,"default":1,"__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/0/properties/dayOfMonth","errorMessage":{}},"lastDayOfMonth":{"type":"boolean","default":false,"__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/0/properties/lastDayOfMonth","errorMessage":{}},"hour":{"$ref":"#/$defs/hour","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/0/properties/hour","errorMessage":{}},"minute":{"$ref":"#/$defs/minute","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/0/properties/minute","errorMessage":{}},"timeZone":{"$ref":"#/$defs/timeZone","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/0/properties/timeZone","errorMessage":{}}},"type":"object","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/0","errorMessage":{}},{"title":"Hebdomadaire","additionalProperties":false,"properties":{"type":{"const":"weekly","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/1/properties/type","errorMessage":{}},"month":{"const":"*","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/1/properties/month","errorMessage":{}},"dayOfMonth":{"const":"*","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/1/properties/dayOfMonth","errorMessage":{}},"dayOfWeek":{"type":"string","default":"1","oneOf":[{"const":"1","title":"1"},{"const":"2","title":"2"},{"const":"3","title":"3"},{"const":"4","title":"4"},{"const":"5","title":"5"},{"const":"6","title":"6"},{"const":"0","title":"0"}],"__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/1/properties/dayOfWeek","errorMessage":{"oneOf":"Choisissez une valeur"}},"hour":{"$ref":"#/$defs/hour","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/1/properties/hour","errorMessage":{}},"minute":{"$ref":"#/$defs/minute","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/1/properties/minute","errorMessage":{}},"timeZone":{"$ref":"#/$defs/timeZone","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/1/properties/timeZone","errorMessage":{}}},"type":"object","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/1","errorMessage":{}},{"title":"Quotidien","additionalProperties":false,"properties":{"type":{"const":"daily","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/2/properties/type","errorMessage":{}},"month":{"const":"*","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/2/properties/month","errorMessage":{}},"dayOfMonth":{"const":"*","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/2/properties/dayOfMonth","errorMessage":{}},"dayOfWeek":{"const":"*","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/2/properties/dayOfWeek","errorMessage":{}},"hour":{"$ref":"#/$defs/hour","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/2/properties/hour","errorMessage":{}},"minute":{"$ref":"#/$defs/minute","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/2/properties/minute","errorMessage":{}},"timeZone":{"$ref":"#/$defs/timeZone","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/2/properties/timeZone","errorMessage":{}}},"type":"object","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/2","errorMessage":{}},{"title":"Toutes les N heures","additionalProperties":false,"properties":{"type":{"const":"hours","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/3/properties/type","errorMessage":{}},"month":{"const":"*","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/3/properties/month","errorMessage":{}},"dayOfMonth":{"const":"*","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/3/properties/dayOfMonth","errorMessage":{}},"dayOfWeek":{"const":"*","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/3/properties/dayOfWeek","errorMessage":{}},"hour":{"const":"*","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/3/properties/hour","errorMessage":{}},"hourStep":{"type":"integer","minimum":1,"maximum":12,"default":1,"__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/3/properties/hourStep","errorMessage":{}},"minute":{"$ref":"#/$defs/minute","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/3/properties/minute","errorMessage":{}},"timeZone":{"$ref":"#/$defs/timeZone","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/3/properties/timeZone","errorMessage":{}}},"type":"object","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/3","errorMessage":{}}],"__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items","errorMessage":{"oneOf":"Choisissez une valeur","required":{"type":"Information obligatoire","month":"Information obligatoire","dayOfWeek":"Information obligatoire","dayOfMonth":"Information obligatoire","hour":"Information obligatoire","minute":"Information obligatoire"}}};
+const obj0 = {"required":"missingProperty","dependencies":"property","dependentRequired":"property"};
 
 function validate36(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -3028,10 +3143,40 @@ vErrors.push(err120);
 errors++;
 }
 }
-const emErrs45 = [];
+const emErrors2 = {"required":{"type":[],"month":[],"dayOfWeek":[],"dayOfMonth":[],"hour":[],"minute":[]}};
+const templates2 = {required:{}};
+let emPropParams0;
+let emParamsErrors0;
 for(const err121 of vErrors){
-if(!err121.emUsed){
-emErrs45.push(err121);
+if((((((err121.keyword !== "errorMessage") && (!err121.emUsed)) && (err121.instancePath === instancePath)) && (err121.keyword in emErrors2)) && (err121.schemaPath.indexOf("#") === 0)) && (/^\/[^\/]*$/.test(err121.schemaPath.slice(1)))){
+emPropParams0 = obj0[err121.keyword];
+emParamsErrors0 = emErrors2[err121.keyword][err121.params[emPropParams0]];
+if(emParamsErrors0){
+emParamsErrors0.push(err121);
+err121.emUsed = true;
+}
+}
+}
+for(const key6 in emErrors2){
+for(const keyProp0 in emErrors2[key6]){
+emParamsErrors0 = emErrors2[key6][keyProp0];
+if(emParamsErrors0.length){
+const tmpl0 = templates2[key6] && templates2[key6][keyProp0];
+const err122 = {instancePath,schemaPath:"#/errorMessage",keyword:"errorMessage",params:{errors: emParamsErrors0},message:tmpl0 ? tmpl0() : schema58.errorMessage[key6][keyProp0],schema:schema58.errorMessage,parentSchema:schema58,data};
+if(vErrors === null){
+vErrors = [err122];
+}
+else {
+vErrors.push(err122);
+}
+errors++;
+}
+}
+}
+const emErrs45 = [];
+for(const err123 of vErrors){
+if(!err123.emUsed){
+emErrs45.push(err123);
 }
 }
 vErrors = emErrs45;
@@ -3070,9 +3215,8 @@ validate35.evaluated = {"dynamicProps":true,"dynamicItems":false};
 
 const export5 = validate38;
 const schema70 = {"$id":"export5","$ref":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#"};
-const schema27 = {"$id":"https://github.com/data-fair/agents/autonomous-agent-task/write-req","title":"Tâche planifiée","x-exports":["validate","types","vjsf"],"x-vjsf":{"xI18n":true,"pluginsImports":["@koumoul/vjsf-markdown"]},"x-vjsf-locales":["en","fr"],"type":"object","additionalProperties":false,"required":["title","prompt","scheduling"],"layout":{"title":null},"$defs":{"hour":{"type":"integer","minimum":0,"maximum":23,"default":0,"title":"Heure","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/$defs/hour","errorMessage":{}},"minute":{"type":"integer","minimum":0,"maximum":59,"default":0,"title":"Minute","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/$defs/minute","errorMessage":{}},"timeZone":{"type":"string","default":"Europe/Paris","title":"Fuseau horaire","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/$defs/timeZone","errorMessage":{}}},"properties":{"title":{"type":"string","maxLength":200,"title":"Titre","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/title","errorMessage":{}},"prompt":{"type":"string","maxLength":20000,"layout":"textarea","title":"Consigne","description":"Ce qu'il est demandé à l'agent de faire à chaque exécution.","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/prompt","errorMessage":{}},"scheduling":{"type":"array","minItems":0,"maxItems":10,"title":"Planification","items":{"type":"object","required":["type","month","dayOfWeek","dayOfMonth","hour","minute"],"oneOfLayout":{"emptyData":true},"oneOf":[{"title":"Mensuel","additionalProperties":false,"properties":{"type":{"const":"monthly","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/0/properties/type","errorMessage":{}},"month":{"const":"*","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/0/properties/month","errorMessage":{}},"dayOfWeek":{"const":"*","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/0/properties/dayOfWeek","errorMessage":{}},"dayOfMonth":{"type":"integer","minimum":1,"maximum":28,"default":1,"__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/0/properties/dayOfMonth","errorMessage":{}},"lastDayOfMonth":{"type":"boolean","default":false,"__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/0/properties/lastDayOfMonth","errorMessage":{}},"hour":{"$ref":"#/$defs/hour","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/0/properties/hour","errorMessage":{}},"minute":{"$ref":"#/$defs/minute","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/0/properties/minute","errorMessage":{}},"timeZone":{"$ref":"#/$defs/timeZone","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/0/properties/timeZone","errorMessage":{}}},"type":"object","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/0","errorMessage":{}},{"title":"Hebdomadaire","additionalProperties":false,"properties":{"type":{"const":"weekly","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/1/properties/type","errorMessage":{}},"month":{"const":"*","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/1/properties/month","errorMessage":{}},"dayOfMonth":{"const":"*","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/1/properties/dayOfMonth","errorMessage":{}},"dayOfWeek":{"type":"string","default":"1","oneOf":[{"const":"1","title":"1"},{"const":"2","title":"2"},{"const":"3","title":"3"},{"const":"4","title":"4"},{"const":"5","title":"5"},{"const":"6","title":"6"},{"const":"0","title":"0"}],"__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/1/properties/dayOfWeek","errorMessage":{"oneOf":"choisissez une valeur"}},"hour":{"$ref":"#/$defs/hour","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/1/properties/hour","errorMessage":{}},"minute":{"$ref":"#/$defs/minute","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/1/properties/minute","errorMessage":{}},"timeZone":{"$ref":"#/$defs/timeZone","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/1/properties/timeZone","errorMessage":{}}},"type":"object","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/1","errorMessage":{}},{"title":"Quotidien","additionalProperties":false,"properties":{"type":{"const":"daily","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/2/properties/type","errorMessage":{}},"month":{"const":"*","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/2/properties/month","errorMessage":{}},"dayOfMonth":{"const":"*","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/2/properties/dayOfMonth","errorMessage":{}},"dayOfWeek":{"const":"*","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/2/properties/dayOfWeek","errorMessage":{}},"hour":{"$ref":"#/$defs/hour","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/2/properties/hour","errorMessage":{}},"minute":{"$ref":"#/$defs/minute","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/2/properties/minute","errorMessage":{}},"timeZone":{"$ref":"#/$defs/timeZone","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/2/properties/timeZone","errorMessage":{}}},"type":"object","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/2","errorMessage":{}},{"title":"Toutes les N heures","additionalProperties":false,"properties":{"type":{"const":"hours","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/3/properties/type","errorMessage":{}},"month":{"const":"*","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/3/properties/month","errorMessage":{}},"dayOfMonth":{"const":"*","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/3/properties/dayOfMonth","errorMessage":{}},"dayOfWeek":{"const":"*","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/3/properties/dayOfWeek","errorMessage":{}},"hour":{"const":"*","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/3/properties/hour","errorMessage":{}},"hourStep":{"type":"integer","minimum":1,"maximum":12,"default":1,"__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/3/properties/hourStep","errorMessage":{}},"minute":{"$ref":"#/$defs/minute","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/3/properties/minute","errorMessage":{}},"timeZone":{"$ref":"#/$defs/timeZone","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/3/properties/timeZone","errorMessage":{}}},"type":"object","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/3","errorMessage":{}}],"__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items","errorMessage":{"oneOf":"choisissez une valeur"}},"layout":{"messages":{"addItem":"Ajouter un horaire"}},"__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling","errorMessage":{}},"enabled":{"type":"boolean","default":true,"title":"Activée","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/enabled","errorMessage":{}}},"__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#","errorMessage":{"required":{"title":"information obligatoire","prompt":"information obligatoire","scheduling":"information obligatoire"}}};
-const func1 = ucs2length.default;
-const obj0 = {"required":"missingProperty","dependencies":"property","dependentRequired":"property"};
+const schema27 = {"$id":"https://github.com/data-fair/agents/autonomous-agent-task/write-req","title":"Tâche planifiée","x-exports":["validate","types","vjsf"],"x-vjsf":{"xI18n":true,"pluginsImports":["@koumoul/vjsf-markdown"]},"x-vjsf-locales":["en","fr"],"type":"object","additionalProperties":false,"required":["title","prompt","scheduling"],"layout":{"title":null},"$defs":{"hour":{"type":"integer","minimum":0,"maximum":23,"default":0,"title":"Heure","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/$defs/hour","errorMessage":{}},"minute":{"type":"integer","minimum":0,"maximum":59,"default":0,"title":"Minute","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/$defs/minute","errorMessage":{}},"timeZone":{"type":"string","default":"Europe/Paris","title":"Fuseau horaire","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/$defs/timeZone","errorMessage":{}}},"properties":{"title":{"type":"string","maxLength":200,"title":"Titre","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/title","errorMessage":{}},"prompt":{"type":"string","maxLength":20000,"layout":"textarea","title":"Consigne","description":"Ce qu'il est demandé à l'agent de faire à chaque exécution.","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/prompt","errorMessage":{}},"scheduling":{"type":"array","minItems":0,"maxItems":10,"title":"Planification","items":{"type":"object","required":["type","month","dayOfWeek","dayOfMonth","hour","minute"],"oneOfLayout":{"emptyData":true},"oneOf":[{"title":"Mensuel","additionalProperties":false,"properties":{"type":{"const":"monthly","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/0/properties/type","errorMessage":{}},"month":{"const":"*","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/0/properties/month","errorMessage":{}},"dayOfWeek":{"const":"*","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/0/properties/dayOfWeek","errorMessage":{}},"dayOfMonth":{"type":"integer","minimum":1,"maximum":28,"default":1,"__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/0/properties/dayOfMonth","errorMessage":{}},"lastDayOfMonth":{"type":"boolean","default":false,"__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/0/properties/lastDayOfMonth","errorMessage":{}},"hour":{"$ref":"#/$defs/hour","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/0/properties/hour","errorMessage":{}},"minute":{"$ref":"#/$defs/minute","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/0/properties/minute","errorMessage":{}},"timeZone":{"$ref":"#/$defs/timeZone","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/0/properties/timeZone","errorMessage":{}}},"type":"object","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/0","errorMessage":{}},{"title":"Hebdomadaire","additionalProperties":false,"properties":{"type":{"const":"weekly","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/1/properties/type","errorMessage":{}},"month":{"const":"*","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/1/properties/month","errorMessage":{}},"dayOfMonth":{"const":"*","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/1/properties/dayOfMonth","errorMessage":{}},"dayOfWeek":{"type":"string","default":"1","oneOf":[{"const":"1","title":"1"},{"const":"2","title":"2"},{"const":"3","title":"3"},{"const":"4","title":"4"},{"const":"5","title":"5"},{"const":"6","title":"6"},{"const":"0","title":"0"}],"__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/1/properties/dayOfWeek","errorMessage":{"oneOf":"Choisissez une valeur"}},"hour":{"$ref":"#/$defs/hour","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/1/properties/hour","errorMessage":{}},"minute":{"$ref":"#/$defs/minute","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/1/properties/minute","errorMessage":{}},"timeZone":{"$ref":"#/$defs/timeZone","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/1/properties/timeZone","errorMessage":{}}},"type":"object","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/1","errorMessage":{}},{"title":"Quotidien","additionalProperties":false,"properties":{"type":{"const":"daily","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/2/properties/type","errorMessage":{}},"month":{"const":"*","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/2/properties/month","errorMessage":{}},"dayOfMonth":{"const":"*","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/2/properties/dayOfMonth","errorMessage":{}},"dayOfWeek":{"const":"*","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/2/properties/dayOfWeek","errorMessage":{}},"hour":{"$ref":"#/$defs/hour","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/2/properties/hour","errorMessage":{}},"minute":{"$ref":"#/$defs/minute","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/2/properties/minute","errorMessage":{}},"timeZone":{"$ref":"#/$defs/timeZone","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/2/properties/timeZone","errorMessage":{}}},"type":"object","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/2","errorMessage":{}},{"title":"Toutes les N heures","additionalProperties":false,"properties":{"type":{"const":"hours","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/3/properties/type","errorMessage":{}},"month":{"const":"*","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/3/properties/month","errorMessage":{}},"dayOfMonth":{"const":"*","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/3/properties/dayOfMonth","errorMessage":{}},"dayOfWeek":{"const":"*","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/3/properties/dayOfWeek","errorMessage":{}},"hour":{"const":"*","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/3/properties/hour","errorMessage":{}},"hourStep":{"type":"integer","minimum":1,"maximum":12,"default":1,"__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/3/properties/hourStep","errorMessage":{}},"minute":{"$ref":"#/$defs/minute","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/3/properties/minute","errorMessage":{}},"timeZone":{"$ref":"#/$defs/timeZone","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/3/properties/timeZone","errorMessage":{}}},"type":"object","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items/oneOf/3","errorMessage":{}}],"__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling/items","errorMessage":{"oneOf":"Choisissez une valeur","required":{"type":"Information obligatoire","month":"Information obligatoire","dayOfWeek":"Information obligatoire","dayOfMonth":"Information obligatoire","hour":"Information obligatoire","minute":"Information obligatoire"}}},"layout":{"messages":{"addItem":"Ajouter un horaire"}},"__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/scheduling","errorMessage":{}},"enabled":{"type":"boolean","default":true,"title":"Activée","__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#/properties/enabled","errorMessage":{}}},"__pointer":"https://github.com/data-fair/agents/autonomous-agent-task/write-req#","errorMessage":{"required":{"title":"Information obligatoire","prompt":"Information obligatoire","scheduling":"Information obligatoire"}}};
+const func1 = ucs2length;
 
 function validate23(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 /*# sourceURL="https://github.com/data-fair/agents/autonomous-agent-task/write-req" */;
@@ -4719,19 +4863,26 @@ vErrors.push(err132);
 errors++;
 }
 }
-const emErrs47 = [];
+const emErrors2 = {"required":{"type":[],"month":[],"dayOfWeek":[],"dayOfMonth":[],"hour":[],"minute":[]}};
+const templates2 = {required:{}};
+let emPropParams0;
+let emParamsErrors0;
 for(const err133 of vErrors){
-if(!err133.emUsed){
-emErrs47.push(err133);
+if((((((err133.keyword !== "errorMessage") && (!err133.emUsed)) && (err133.instancePath === instancePath+"/scheduling/" + i0)) && (err133.keyword in emErrors2)) && (err133.schemaPath.indexOf("#/properties/scheduling/items") === 0)) && (/^\/[^\/]*$/.test(err133.schemaPath.slice(29)))){
+emPropParams0 = obj0[err133.keyword];
+emParamsErrors0 = emErrors2[err133.keyword][err133.params[emPropParams0]];
+if(emParamsErrors0){
+emParamsErrors0.push(err133);
+err133.emUsed = true;
 }
 }
-vErrors = emErrs47;
-errors = emErrs47.length;
 }
-}
-}
-else {
-const err134 = {instancePath:instancePath+"/scheduling",schemaPath:"#/properties/scheduling/type",keyword:"type",params:{type: "array"},message:"must be array",schema:schema27.properties.scheduling.type,parentSchema:schema27.properties.scheduling,data:data2};
+for(const key7 in emErrors2){
+for(const keyProp0 in emErrors2[key7]){
+emParamsErrors0 = emErrors2[key7][keyProp0];
+if(emParamsErrors0.length){
+const tmpl0 = templates2[key7] && templates2[key7][keyProp0];
+const err134 = {instancePath:instancePath+"/scheduling/" + i0,schemaPath:"#/properties/scheduling/items/errorMessage",keyword:"errorMessage",params:{errors: emParamsErrors0},message:tmpl0 ? tmpl0() : schema27.properties.scheduling.items.errorMessage[key7][keyProp0],schema:schema27.properties.scheduling.items.errorMessage,parentSchema:schema27.properties.scheduling.items,data:data3};
 if(vErrors === null){
 vErrors = [err134];
 }
@@ -4740,21 +4891,21 @@ vErrors.push(err134);
 }
 errors++;
 }
-if(errors > 0){
-const emErrs48 = [];
+}
+}
+const emErrs47 = [];
 for(const err135 of vErrors){
 if(!err135.emUsed){
-emErrs48.push(err135);
+emErrs47.push(err135);
 }
 }
-vErrors = emErrs48;
-errors = emErrs48.length;
+vErrors = emErrs47;
+errors = emErrs47.length;
 }
 }
-if(data.enabled !== undefined){
-let data34 = data.enabled;
-if(typeof data34 !== "boolean"){
-const err136 = {instancePath:instancePath+"/enabled",schemaPath:"#/properties/enabled/type",keyword:"type",params:{type: "boolean"},message:"must be boolean",schema:schema27.properties.enabled.type,parentSchema:schema27.properties.enabled,data:data34};
+}
+else {
+const err136 = {instancePath:instancePath+"/scheduling",schemaPath:"#/properties/scheduling/type",keyword:"type",params:{type: "array"},message:"must be array",schema:schema27.properties.scheduling.type,parentSchema:schema27.properties.scheduling,data:data2};
 if(vErrors === null){
 vErrors = [err136];
 }
@@ -4764,19 +4915,20 @@ vErrors.push(err136);
 errors++;
 }
 if(errors > 0){
-const emErrs49 = [];
+const emErrs48 = [];
 for(const err137 of vErrors){
 if(!err137.emUsed){
-emErrs49.push(err137);
+emErrs48.push(err137);
 }
 }
-vErrors = emErrs49;
-errors = emErrs49.length;
+vErrors = emErrs48;
+errors = emErrs48.length;
 }
 }
-}
-else {
-const err138 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object",schema:schema27.type,parentSchema:schema27,data};
+if(data.enabled !== undefined){
+let data34 = data.enabled;
+if(typeof data34 !== "boolean"){
+const err138 = {instancePath:instancePath+"/enabled",schemaPath:"#/properties/enabled/type",keyword:"type",params:{type: "boolean"},message:"must be boolean",schema:schema27.properties.enabled.type,parentSchema:schema27.properties.enabled,data:data34};
 if(vErrors === null){
 vErrors = [err138];
 }
@@ -4786,26 +4938,19 @@ vErrors.push(err138);
 errors++;
 }
 if(errors > 0){
-const emErrors2 = {"required":{"title":[],"prompt":[],"scheduling":[]}};
-const templates2 = {required:{}};
-let emPropParams0;
-let emParamsErrors0;
+const emErrs49 = [];
 for(const err139 of vErrors){
-if((((((err139.keyword !== "errorMessage") && (!err139.emUsed)) && (err139.instancePath === instancePath)) && (err139.keyword in emErrors2)) && (err139.schemaPath.indexOf("#") === 0)) && (/^\/[^\/]*$/.test(err139.schemaPath.slice(1)))){
-emPropParams0 = obj0[err139.keyword];
-emParamsErrors0 = emErrors2[err139.keyword][err139.params[emPropParams0]];
-if(emParamsErrors0){
-emParamsErrors0.push(err139);
-err139.emUsed = true;
+if(!err139.emUsed){
+emErrs49.push(err139);
+}
+}
+vErrors = emErrs49;
+errors = emErrs49.length;
 }
 }
 }
-for(const key7 in emErrors2){
-for(const keyProp0 in emErrors2[key7]){
-emParamsErrors0 = emErrors2[key7][keyProp0];
-if(emParamsErrors0.length){
-const tmpl0 = templates2[key7] && templates2[key7][keyProp0];
-const err140 = {instancePath,schemaPath:"#/errorMessage",keyword:"errorMessage",params:{errors: emParamsErrors0},message:tmpl0 ? tmpl0() : schema27.errorMessage[key7][keyProp0],schema:schema27.errorMessage,parentSchema:schema27,data};
+else {
+const err140 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object",schema:schema27.type,parentSchema:schema27,data};
 if(vErrors === null){
 vErrors = [err140];
 }
@@ -4814,12 +4959,41 @@ vErrors.push(err140);
 }
 errors++;
 }
+if(errors > 0){
+const emErrors3 = {"required":{"title":[],"prompt":[],"scheduling":[]}};
+const templates3 = {required:{}};
+let emPropParams1;
+let emParamsErrors1;
+for(const err141 of vErrors){
+if((((((err141.keyword !== "errorMessage") && (!err141.emUsed)) && (err141.instancePath === instancePath)) && (err141.keyword in emErrors3)) && (err141.schemaPath.indexOf("#") === 0)) && (/^\/[^\/]*$/.test(err141.schemaPath.slice(1)))){
+emPropParams1 = obj0[err141.keyword];
+emParamsErrors1 = emErrors3[err141.keyword][err141.params[emPropParams1]];
+if(emParamsErrors1){
+emParamsErrors1.push(err141);
+err141.emUsed = true;
+}
+}
+}
+for(const key8 in emErrors3){
+for(const keyProp1 in emErrors3[key8]){
+emParamsErrors1 = emErrors3[key8][keyProp1];
+if(emParamsErrors1.length){
+const tmpl1 = templates3[key8] && templates3[key8][keyProp1];
+const err142 = {instancePath,schemaPath:"#/errorMessage",keyword:"errorMessage",params:{errors: emParamsErrors1},message:tmpl1 ? tmpl1() : schema27.errorMessage[key8][keyProp1],schema:schema27.errorMessage,parentSchema:schema27,data};
+if(vErrors === null){
+vErrors = [err142];
+}
+else {
+vErrors.push(err142);
+}
+errors++;
+}
 }
 }
 const emErrs50 = [];
-for(const err141 of vErrors){
-if(!err141.emUsed){
-emErrs50.push(err141);
+for(const err143 of vErrors){
+if(!err143.emUsed){
+emErrs50.push(err143);
 }
 }
 vErrors = emErrs50;
@@ -6276,11 +6450,12 @@ const compiledLayout = {
   locale: "fr",
 
   messages: {
-    errorOneOf: "choisissez une valeur",
-    errorRequired: "information obligatoire",
+    errorOneOf: "Choisissez une valeur",
+    errorRequired: "Information obligatoire",
+    errorWithField: "{message} : {field}",
     addItem: "Ajouter un élément",
     delete: "Supprimer",
-    edit: "Éditer",
+    edit: "Modifier",
     confirm: "Confirmer",
     close: "Fermer",
     actions: "Actions",
@@ -6289,13 +6464,13 @@ const compiledLayout = {
     copy: "Copier",
     paste: "Coller",
     sort: "Trier",
-    up: "Décaler vers le haut",
-    down: "Décaler vers le bas",
-    showHelp: "Afficher un message d'aide",
+    up: "Déplacer vers le haut",
+    down: "Déplacer vers le bas",
+    showHelp: "Afficher l'aide",
     default: "défaut : ",
     name: "nom : ",
     examples: "Exemples : ",
-    deprecated: "Attention, cette information est obsolète.",
+    deprecated: "Attention, cette information est dépréciée.",
     keyboardDate: "JJ/MM/AAAA",
     keyboardDateTime: "JJ/MM/AAAA HH:mm"
   },
