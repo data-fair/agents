@@ -32,19 +32,19 @@
     <template v-if="isAdmin && agentState">
       <v-chip
         v-if="agentState.enabled === false"
+        :text="t('disabled')"
         size="small"
         color="warning"
         variant="outlined"
         data-testid="agent-chat-state-disabled"
-        :text="t('disabled')"
       />
       <v-chip
         v-if="!agentState.nhi?.clientId"
+        :text="t('notEnrolled')"
         size="small"
         color="warning"
         variant="outlined"
         data-testid="agent-chat-state-no-identity"
-        :text="t('notEnrolled')"
       />
     </template>
 
@@ -56,9 +56,9 @@
         <v-btn
           v-bind="menuProps"
           :icon="mdiHistory"
+          :title="t('history')"
           variant="flat"
           density="compact"
-          :title="t('history')"
           data-testid="agent-chat-history"
         />
       </template>
@@ -79,7 +79,7 @@
           <v-list-item-title class="text-body-medium text-truncate">
             {{ conversation.title || t('untitled') }}
           </v-list-item-title>
-          <v-list-item-subtitle class="text-caption">
+          <v-list-item-subtitle class="text-body-small">
             {{ formatDate(conversation.lastMessageAt ?? conversation.createdAt) }}
           </v-list-item-subtitle>
         </v-list-item>
@@ -96,9 +96,9 @@
     <v-btn
       v-if="!hideThreadControls"
       :icon="mdiRefresh"
+      :title="t('reset')"
       variant="flat"
       density="compact"
-      :title="t('reset')"
       data-testid="agent-chat-reset"
       @click="$emit('reset')"
     />
@@ -109,10 +109,10 @@
       v-if="isAdmin || debugForEveryone"
       :icon="mdiInformationOutline"
       :active="detailsOpen"
-      variant="flat"
-      density="compact"
       :title="t('debug')"
       :aria-label="t('debug')"
+      variant="flat"
+      density="compact"
       data-testid="agent-chat-debug"
       @click="$emit('showDebug')"
     />
@@ -121,14 +121,6 @@
 </template>
 
 <i18n lang="yaml">
-fr:
-  debug: Informations sur la conversation
-  reset: Réinitialiser la conversation
-  history: Historique des conversations
-  noConversations: Aucune conversation
-  untitled: Sans titre
-  disabled: Désactivé
-  notEnrolled: Pas d'identité
 en:
   debug: Conversation info
   reset: Reset conversation
@@ -137,6 +129,14 @@ en:
   untitled: Untitled
   disabled: Disabled
   notEnrolled: No identity
+fr:
+  debug: Informations sur la conversation
+  reset: Réinitialiser la conversation
+  history: Historique des conversations
+  noConversations: Aucune conversation
+  untitled: Sans titre
+  disabled: Désactivé
+  notEnrolled: Pas d'identité
 </i18n>
 
 <script lang="ts" setup>

@@ -1,6 +1,6 @@
 <template>
   <div data-testid="agent-runs">
-    <h1 class="text-h6 mb-2">
+    <h1 class="text-title-large mb-2">
       {{ t('title') }}
     </h1>
     <!-- Filters only over runs to filter: an agent that never ran says so, alone. -->
@@ -13,9 +13,9 @@
         v-model="followUpsOnly"
         :label="t('followUpsOnly')"
         density="compact"
-        hide-details
         class="flex-grow-0"
         data-testid="agent-runs-follow-up-filter"
+        hide-details
       />
       <v-spacer />
       <v-select
@@ -24,10 +24,10 @@
         :label="t('task')"
         density="compact"
         variant="outlined"
-        hide-details
-        clearable
         style="max-width: 260px; min-width: 160px"
         data-testid="agent-runs-task-filter"
+        hide-details
+        clearable
       />
       <v-select
         v-model="status"
@@ -35,15 +35,15 @@
         :label="t('status')"
         density="compact"
         variant="outlined"
+        style="max-width: 220px; min-width: 160px"
         hide-details
         clearable
-        style="max-width: 220px; min-width: 160px"
       />
     </div>
 
     <p
       v-if="runsFetch.data.value && !runs.length"
-      class="text-caption text-medium-emphasis"
+      class="text-body-small text-medium-emphasis"
       data-testid="agent-runs-empty"
     >
       {{ hasRuns ? t('noMatch') : t('noRuns') }}
@@ -69,7 +69,7 @@
             class="mr-3"
           />
         </template>
-        <v-list-item-title class="text-body-2">
+        <v-list-item-title class="text-body-medium">
           <v-icon
             v-if="isOpenFollowUp(run)"
             :icon="mdiFlagOutline"

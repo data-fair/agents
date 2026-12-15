@@ -1,11 +1,12 @@
 <template>
   <v-chip
-    size="small"
     :color="color"
-    variant="outlined"
-    class="mr-1 mb-1"
     :data-state="failed ? 'failed' : invocation.state"
     :append-icon="expandable ? (open ? mdiChevronUp : mdiChevronDown) : undefined"
+    :link="expandable"
+    size="small"
+    variant="outlined"
+    class="mr-1 mb-1"
     @click="expandable && $emit('toggle')"
   >
     <!-- The state a color alone does not say: still at work, waiting on the person, or failed. -->
@@ -15,8 +16,8 @@
     >
       <v-icon
         :icon="stateIcon"
-        size="x-small"
         :class="['mr-1', { 'tool-chip__spin': stateIcon === mdiLoading }]"
+        size="x-small"
       />
     </template>
     <!-- In its own element: as a bare text node beside the icon, the chip's text read " Approved: …". -->

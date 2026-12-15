@@ -32,24 +32,24 @@
       v-if="limited"
       :model-value="credits.limit > 0 ? Math.min(100, credits.consumption / credits.limit * 100) : 100"
       :color="credits.consumption >= credits.limit ? 'error' : 'primary'"
-      rounded
       height="6"
       class="mt-2"
+      rounded
     />
   </div>
 </template>
 
 <i18n lang="yaml">
-fr:
-  credits: crédits
-  creditCap: Crédits consommés sur la période d'{subscription} en cours
-  subscription: abonnement
-  unlimited: illimité
 en:
   credits: credits
   creditCap: Credits consumed in the current {subscription} period
   subscription: subscription
   unlimited: unlimited
+fr:
+  credits: crédits
+  creditCap: Crédits consommés sur la période d'{subscription} en cours
+  subscription: abonnement
+  unlimited: illimité
 </i18n>
 
 <script lang="ts" setup>

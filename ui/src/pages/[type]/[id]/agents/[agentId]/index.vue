@@ -5,10 +5,10 @@
   >
     <v-alert
       v-if="agentFetch.error.value"
+      :text="unavailable"
       type="warning"
       variant="outlined"
       data-testid="autonomous-agent-unavailable"
-      :text="unavailable"
     />
 
     <template v-else-if="agent && !deleted">
@@ -20,7 +20,7 @@
       >
         <div
           v-if="continuedFrom"
-          class="text-body-2 text-medium-emphasis mb-2"
+          class="text-body-medium text-medium-emphasis mb-2"
           data-testid="agent-continued-from"
         >
           <router-link :to="{ query: { view: 'run', run: continuedFrom.runId } }">
@@ -61,7 +61,7 @@
         v-else-if="view === 'history-conversation'"
         data-testid="agent-history-conversation"
       >
-        <h1 class="text-h6 mb-2">
+        <h1 class="text-title-large mb-2">
           {{ historyLabel || t('history') }}
         </h1>
         <conversation-review
@@ -82,7 +82,7 @@
         v-else-if="view === 'memory'"
         data-testid="agent-memory-view"
       >
-        <h1 class="text-h6 mb-2">
+        <h1 class="text-title-large mb-2">
           {{ t('memory') }}
         </h1>
         <agent-memory-panel
@@ -122,7 +122,7 @@
         v-if="canConfigure && configureVisited"
         v-show="view === 'configure'"
       >
-        <h1 class="text-h6 mb-2">
+        <h1 class="text-title-large mb-2">
           {{ t('configure') }}
         </h1>
         <agent-configuration
@@ -155,17 +155,17 @@
           <v-card-actions>
             <v-spacer />
             <v-btn
-              variant="text"
               :disabled="deleting"
               :text="t('cancel')"
+              variant="text"
               @click="deleteDialog = false"
             />
             <v-btn
-              color="error"
-              variant="flat"
-              data-testid="autonomous-agent-delete-confirm"
               :loading="deleting"
               :text="t('delete')"
+              color="warning"
+              variant="flat"
+              data-testid="autonomous-agent-delete-confirm"
               @click="remove()"
             />
           </v-card-actions>

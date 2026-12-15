@@ -1,8 +1,8 @@
 <template>
   <div>
     <div
-      class="text-medium-emphasis"
       :class="textClass"
+      class="text-medium-emphasis"
     >
       {{ dayjs(run.startedAt).format('lll') }} · {{ t(`trigger.${run.trigger}`) }}
       <!-- A running run has not been billed yet: a figure would read as its final cost. -->
@@ -15,10 +15,10 @@
       <!-- A finished run that reported an outcome says only the outcome: "done" is implied by it. -->
       <v-chip
         v-if="!(run.status === 'done' && run.outcome)"
-        size="small"
-        variant="outlined"
         :color="statusColor[run.status]"
         :text="runStatusLabel(run.status, locale)"
+        size="small"
+        variant="outlined"
       />
       <run-outcome-chip
         v-if="run.outcome"
@@ -26,31 +26,31 @@
       />
       <span
         v-if="run.outcome && reminded"
-        class="text-medium-emphasis"
         :class="textClass"
+        class="text-medium-emphasis"
         data-testid="agent-run-reminded"
       >{{ t('afterReminder') }}</span>
       <!-- Only a task run reports an outcome, and only a finished one could have: saying "none" of a
            skipped or running one would suggest it should have. -->
       <span
         v-else-if="!run.outcome && run.kind === 'task' && run.status === 'done'"
-        class="text-medium-emphasis"
         :class="textClass"
+        class="text-medium-emphasis"
         data-testid="agent-run-no-outcome"
       >{{ reminded ? t('noOutcomeReminded') : t('noOutcome') }}</span>
     </div>
     <div
       v-if="run.outcome?.summary"
-      class="mt-1"
       :class="[textClass, clipClass]"
+      class="mt-1"
     >
       {{ run.outcome.summary }}
     </div>
     <!-- Why it was skipped, or what failed: the same field on the run. -->
     <div
       v-if="run.error"
-      class="mt-1"
       :class="[textClass, clipClass, run.status === 'skipped' ? 'text-medium-emphasis' : 'text-error']"
+      class="mt-1"
       data-testid="agent-run-error"
     >
       {{ run.error }}
@@ -105,7 +105,7 @@ const props = defineProps<{
   dense?: boolean
 }>()
 
-const textClass = computed(() => props.dense ? 'text-caption' : 'text-body-2')
+const textClass = computed(() => props.dense ? 'text-body-small' : 'text-body-medium')
 const clipClass = computed(() => props.clip ? (props.dense ? 'run-summary__clip run-summary__clip--1' : 'run-summary__clip') : '')
 
 const { t, locale } = useI18n()

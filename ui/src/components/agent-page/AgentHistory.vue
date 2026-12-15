@@ -1,9 +1,9 @@
 <template>
   <div data-testid="agent-history">
-    <h1 class="text-h6">
+    <h1 class="text-title-large">
       {{ t('title') }}
     </h1>
-    <p class="text-body-2 text-medium-emphasis mb-4">
+    <p class="text-body-medium text-medium-emphasis mb-4">
       {{ t('purpose') }}
     </p>
     <!-- Read through review and its consent rules; a row opens in this page, not on the account's review page. -->

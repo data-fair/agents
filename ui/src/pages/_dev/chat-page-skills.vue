@@ -31,12 +31,12 @@
 </template>
 
 <i18n lang="yaml">
-fr:
-  title: Chat Skills de page Dev
-  instructions: "La page publie un skill note-guide à côté de son outil describe_note. Envoyez 'read page skill skill://note-guide/SKILL.md' pour que l'agent le charge."
 en:
   title: Chat Page Skills Dev
   instructions: "The page publishes a note-guide skill beside its describe_note tool. Send 'read page skill skill://note-guide/SKILL.md' to have the agent load it."
+fr:
+  title: Chat Skills de page Dev
+  instructions: "La page publie un skill note-guide à côté de son outil describe_note. Envoyez 'read page skill skill://note-guide/SKILL.md' pour que l'agent le charge."
 </i18n>
 
 <script lang="ts" setup>

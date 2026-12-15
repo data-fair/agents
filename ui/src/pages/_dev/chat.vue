@@ -4,8 +4,8 @@
       :account-type="session.account.value?.type ?? 'user'"
       :account-id="session.account.value?.id ?? ''"
       :is-admin="true"
-      title="Chat Dev"
       :initial-messages="mockMessages"
+      title="Chat Dev"
     />
   </div>
 </template>

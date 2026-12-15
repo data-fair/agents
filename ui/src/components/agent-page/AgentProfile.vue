@@ -1,17 +1,17 @@
 <template>
   <div data-testid="agent-profile">
-    <h1 class="text-h6 mb-2">
+    <h1 class="text-title-large mb-2">
       {{ t('title') }}
     </h1>
     <!-- An admin held back by the rollout gate reads the profile, and is told why there is no configuration. -->
     <v-alert
       v-if="gated"
+      :text="t('gated')"
       color="primary"
       variant="outlined"
       density="compact"
       class="mb-4"
       data-testid="autonomous-agents-gated"
-      :text="t('gated')"
     />
     <div class="d-flex align-center ga-4 mb-4">
       <owner-avatar
@@ -20,22 +20,22 @@
         :size="64"
         :show-tooltip="false"
       />
-      <h2 class="text-h6">
+      <h2 class="text-title-large">
         {{ agent.title }}
       </h2>
     </div>
 
-    <h3 class="text-subtitle-1 font-weight-bold">
+    <h3 class="text-body-large font-weight-bold">
       {{ t('persona') }}
     </h3>
     <p
-      class="text-body-2 mb-4"
+      class="text-body-medium mb-4"
       style="white-space: pre-wrap"
     >
       {{ agent.persona || t('noPersona') }}
     </p>
 
-    <h3 class="text-subtitle-1 font-weight-bold">
+    <h3 class="text-body-large font-weight-bold">
       {{ t('reach') }}
     </h3>
     <v-list
@@ -65,12 +65,12 @@
       />
     </v-list>
 
-    <h3 class="text-subtitle-1 font-weight-bold">
+    <h3 class="text-body-large font-weight-bold">
       {{ t('tasks') }}
     </h3>
     <p
       v-if="tasksFetch.data.value && !tasks.length"
-      class="text-body-2 text-medium-emphasis"
+      class="text-body-medium text-medium-emphasis"
     >
       {{ t('noTasks') }}
     </p>
@@ -84,13 +84,13 @@
         :prepend-icon="mdiCalendarClock"
         data-testid="agent-profile-task"
       >
-        <v-list-item-title class="text-body-2 text-wrap">
+        <v-list-item-title class="text-body-medium text-wrap">
           {{ task.title }}<span
             v-if="!task.enabled"
             class="text-medium-emphasis"
           > · {{ t('disabled') }}</span>
         </v-list-item-title>
-        <v-list-item-subtitle class="text-caption text-wrap">
+        <v-list-item-subtitle class="text-body-small text-wrap">
           {{ describeScheduling(task.scheduling ?? [], lang) }}
         </v-list-item-subtitle>
       </v-list-item>

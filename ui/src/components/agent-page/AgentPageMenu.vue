@@ -2,18 +2,18 @@
   <v-list-item
     :to="{ query: {} }"
     :active="view === 'chat'"
-    exact
     :prepend-icon="mdiMessagePlusOutline"
-    class="agent-page-menu__item"
     :title="t('new')"
+    class="agent-page-menu__item"
     data-testid="agent-menu-new"
+    exact
   />
   <v-list-item
     :to="{ query: { view: 'conversations' } }"
     :active="view === 'conversations' || view === 'conversation'"
     :prepend-icon="mdiForumOutline"
-    class="agent-page-menu__item"
     :title="t('conversations')"
+    class="agent-page-menu__item"
     data-testid="agent-menu-conversations"
   />
   <v-list-item
@@ -21,8 +21,8 @@
     :to="{ query: { view: 'memory' } }"
     :active="view === 'memory'"
     :prepend-icon="mdiBrain"
-    class="agent-page-menu__item"
     :title="t('memory')"
+    class="agent-page-menu__item"
     data-testid="agent-menu-memory"
   />
   <!-- One place seen two ways: the configuration for whoever can configure, the profile for anyone else. -->
@@ -31,8 +31,8 @@
     :to="{ query: { view: 'profile' } }"
     :active="view === 'profile'"
     :prepend-icon="mdiCardAccountDetailsOutline"
-    class="agent-page-menu__item"
     :title="t('profile')"
+    class="agent-page-menu__item"
     data-testid="agent-menu-profile"
   />
   <template v-if="isAdmin">
@@ -43,16 +43,16 @@
       :to="{ query: { view: 'tasks' } }"
       :active="view === 'tasks'"
       :prepend-icon="mdiCalendarClock"
-      class="agent-page-menu__item"
       :title="t('tasks')"
+      class="agent-page-menu__item"
       data-testid="agent-menu-tasks"
     />
     <v-list-item
       :to="{ query: { view: 'runs' } }"
       :active="view === 'runs' || view === 'run'"
       :prepend-icon="mdiHistory"
-      class="agent-page-menu__item"
       :title="t('runs')"
+      class="agent-page-menu__item"
       data-testid="agent-menu-runs"
     >
       <template
@@ -64,8 +64,8 @@
           :content="followUps"
           :title="t('followUps', { n: followUps })"
           color="warning"
-          inline
           data-testid="agent-menu-runs-badge"
+          inline
         />
       </template>
     </v-list-item>
@@ -73,8 +73,8 @@
       :to="{ query: { view: 'history' } }"
       :active="view === 'history' || view === 'history-conversation'"
       :prepend-icon="mdiArchiveEyeOutline"
-      class="agent-page-menu__item"
       :title="t('history')"
+      class="agent-page-menu__item"
       data-testid="agent-menu-history"
     />
     <v-list-item
@@ -82,8 +82,8 @@
       :to="{ query: { view: 'configure' } }"
       :active="view === 'configure'"
       :prepend-icon="mdiCog"
-      class="agent-page-menu__item"
       :title="t('configure')"
+      class="agent-page-menu__item"
       data-testid="agent-menu-configure"
     />
   </template>

@@ -1,9 +1,9 @@
 <template>
   <v-card
-    class="agent-chat d-flex flex-column"
     :border="0"
     :color="onPageBackground ? 'background' : undefined"
     :flat="onPageBackground"
+    class="agent-chat d-flex flex-column"
   >
     <agent-chat-header
       :is-admin="isAdmin"
@@ -39,7 +39,6 @@
     >
       <agent-chat-messages
         v-if="messages.length"
-        data-testid="agent-chat-transcript"
         :messages="messages"
         :is-streaming="isStreaming"
         :activity="activity"
@@ -47,9 +46,10 @@
         :welcome-text="t('welcome')"
         :tool-title="toolTitle"
         :action-visible-prompt="actionVisiblePrompt"
-        mermaid-enabled
         :agent-path="agentPath"
         :avatar-owner="agentAvatarOwner"
+        data-testid="agent-chat-transcript"
+        mermaid-enabled
         @navigate="url => sendDFrameMessage({ type: 'navigate', url })"
         @fix-mermaid="handleFixMermaid"
         @mermaid-error="handleMermaidError"
@@ -65,12 +65,12 @@
       >
         <v-alert
           v-if="chatError"
+          :text="chatError"
           type="error"
           variant="outlined"
           density="comfortable"
           class="mx-4 mb-4 flex-0-0 align-self-stretch"
           data-testid="agent-chat-error"
-          :text="chatError"
         />
         <p
           v-if="showWelcome"
@@ -82,7 +82,7 @@
            that is when it matters. Once the conversation runs, a caption under the composer recalls it. -->
         <p
           v-if="audited && !chatBlocked"
-          class="agent-chat__audited-intro text-body-2 text-medium-emphasis text-center mx-4 mb-4"
+          class="agent-chat__audited-intro text-body-medium text-medium-emphasis text-center mx-4 mb-4"
           data-testid="agent-chat-audited-intro"
         >
           {{ t('auditedNotice') }}
@@ -103,7 +103,7 @@
         density="compact"
         class="mx-4 mb-2 flex-0-0"
       >
-        <v-card-text class="pb-0 text-body-2">
+        <v-card-text class="pb-0 text-body-medium">
           {{ t('heldAction', { assistant: heldAssistantTitle, agent: heldAgentTitle }) }}
           <div class="mt-1 font-italic">
             {{ heldAction.visiblePrompt }}
@@ -140,7 +140,7 @@
         density="compact"
         class="mx-4 mb-2 flex-0-0"
       >
-        <v-card-text class="pb-0 text-body-2">
+        <v-card-text class="pb-0 text-body-medium">
           {{ t('displaced') }}
         </v-card-text>
         <v-card-actions class="justify-end flex-wrap px-4">
@@ -170,7 +170,7 @@
       <div
         v-if="audited && messages.length"
         data-testid="agent-chat-audited-notice"
-        class="d-flex align-center justify-center ga-1 px-3 pb-1 text-caption text-medium-emphasis text-no-wrap flex-0-0"
+        class="d-flex align-center justify-center ga-1 px-3 pb-1 text-body-small text-medium-emphasis text-no-wrap flex-0-0"
       >
         <v-icon
           :icon="mdiEyeOutline"
@@ -179,6 +179,7 @@
         <span class="text-truncate">{{ t('auditedShort') }}</span>
         <v-menu
           location="top"
+          transition="fade-transition"
           max-width="320"
         >
           <template #activator="{ props: menuProps }">
@@ -189,7 +190,7 @@
               @click.prevent
             >{{ t('details') }}</a>
           </template>
-          <v-card class="pa-3 text-body-2">
+          <v-card class="pa-3 text-body-medium">
             {{ t('auditedNotice') }}
             <!-- What it remembers is what it may repeat: instructors read it, admins change it on the agent's page. -->
             <div
@@ -232,30 +233,6 @@
 </template>
 
 <i18n lang="yaml">
-fr:
-  auditedShort: Visible par les administrateurs
-  details: Détails
-  auditedNotice: Cet agent est partagé dans l'organisation. Ses administrateurs peuvent relire vos échanges, et l'agent peut retenir ce que vous lui dites pour s'en servir avec d'autres personnes.
-  seeMemory: Voir sa mémoire
-  defaultTitle: Assistant
-  welcome: Comment puis-je vous aider ?
-  moderationRefusal: "Ce message a été refusé par la modération de contenu — il semble sortir du cadre de ce que cet assistant peut faire. Reformulez votre demande si vous pensez qu'il s'agit d'une erreur."
-  fixMermaidVisible: "Corrige le diagramme qui n'a pas pu s'afficher."
-  fixMermaidAuto: "Le diagramme n'a pas pu s'afficher, correction automatique en cours…"
-  quota_daily: "Votre quota IA du jour est épuisé. Il sera réinitialisé le {date}."
-  quota_weekly: "Votre quota IA de la semaine est épuisé. Il sera réinitialisé le {date}."
-  quota_monthly: "Votre quota IA du mois est épuisé. Il sera réinitialisé le {date}."
-  quotaShared: "Le quota IA partagé par les visiteurs est épuisé. Il sera réinitialisé le {date}."
-  quotaAccount: "Le budget IA de ce compte est épuisé jusqu'au {date}."
-  quotaAgent: "Le quota IA de cet agent est épuisé. Un administrateur de l'organisation peut le relever dans la configuration des agents."
-  heldAction: "Cette demande de la page s'adresse à {assistant}. Votre conversation avec {agent} restera dans l'historique."
-  heldActionConfirm: "Demander à {assistant}"
-  heldActionDismiss: Ignorer
-  displaced: Cette conversation se poursuit dans un autre onglet.
-  continueHere: Continuer ici
-  thisAgent: cet agent
-  portalAssistant: l'assistant du portail
-  backOfficeAssistant: l'assistant du back-office
 en:
   auditedShort: Visible to administrators
   details: Details
@@ -280,6 +257,30 @@ en:
   thisAgent: this agent
   portalAssistant: the portal assistant
   backOfficeAssistant: the back-office assistant
+fr:
+  auditedShort: Visible par les administrateurs
+  details: Détails
+  auditedNotice: Cet agent est partagé dans l'organisation. Ses administrateurs peuvent relire vos échanges, et l'agent peut retenir ce que vous lui dites pour s'en servir avec d'autres personnes.
+  seeMemory: Voir sa mémoire
+  defaultTitle: Assistant
+  welcome: Comment puis-je vous aider ?
+  moderationRefusal: "Ce message a été refusé par la modération de contenu — il semble sortir du cadre de ce que cet assistant peut faire. Reformulez votre demande si vous pensez qu'il s'agit d'une erreur."
+  fixMermaidVisible: "Corrige le diagramme qui n'a pas pu s'afficher."
+  fixMermaidAuto: "Le diagramme n'a pas pu s'afficher, correction automatique en cours…"
+  quota_daily: "Votre quota IA du jour est épuisé. Il sera réinitialisé le {date}."
+  quota_weekly: "Votre quota IA de la semaine est épuisé. Il sera réinitialisé le {date}."
+  quota_monthly: "Votre quota IA du mois est épuisé. Il sera réinitialisé le {date}."
+  quotaShared: "Le quota IA partagé par les visiteurs est épuisé. Il sera réinitialisé le {date}."
+  quotaAccount: "Le budget IA de ce compte est épuisé jusqu'au {date}."
+  quotaAgent: "Le quota IA de cet agent est épuisé. Un administrateur de l'organisation peut le relever dans la configuration des agents."
+  heldAction: "Cette demande de la page s'adresse à {assistant}. Votre conversation avec {agent} restera dans l'historique."
+  heldActionConfirm: "Demander à {assistant}"
+  heldActionDismiss: Ignorer
+  displaced: Cette conversation se poursuit dans un autre onglet.
+  continueHere: Continuer ici
+  thisAgent: cet agent
+  portalAssistant: l'assistant du portail
+  backOfficeAssistant: l'assistant du back-office
 </i18n>
 
 <script lang="ts" setup>

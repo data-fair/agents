@@ -7,10 +7,10 @@
 </template>
 
 <i18n lang="yaml">
-fr:
-  storedConversations: Conversations enregistrées
 en:
   storedConversations: Stored conversations
+fr:
+  storedConversations: Conversations enregistrées
 </i18n>
 
 <script lang="ts" setup>

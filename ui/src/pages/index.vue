@@ -11,8 +11,7 @@
   </v-app-bar>
   <v-container class="fill-height">
     <v-row
-      align="center"
-      justify="center"
+      class="align-center justify-center"
     >
       <v-col
         cols="12"
@@ -38,10 +37,10 @@
 </template>
 
 <i18n lang="yaml">
-fr:
-  activity: Activité
 en:
   activity: Activity
+fr:
+  activity: Activité
 </i18n>
 
 <script lang="ts" setup>

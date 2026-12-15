@@ -10,8 +10,8 @@
         :items="periodItems"
         :label="t('period')"
         density="compact"
-        hide-details
         variant="outlined"
+        hide-details
       />
     </v-col>
     <v-col
@@ -24,8 +24,8 @@
         :items="dimensionItems"
         :label="t('breakdown')"
         density="compact"
-        hide-details
         variant="outlined"
+        hide-details
       />
     </v-col>
   </v-row>
@@ -40,16 +40,6 @@
 </template>
 
 <i18n lang="yaml">
-fr:
-  period: Période
-  monthly: Par mois, 12 derniers mois
-  daily: Par jour, 30 derniers jours
-  breakdown: Répartition
-  total: Total
-  byModelRole: Par usage du modèle
-  byModel: Par modèle
-  byProfile: Par profil utilisateur
-  byTokenClass: Par classe de jetons
 en:
   period: Period
   monthly: By month, last 12 months
@@ -60,6 +50,16 @@ en:
   byModel: By model
   byProfile: By user profile
   byTokenClass: By token class
+fr:
+  period: Période
+  monthly: Par mois, 12 derniers mois
+  daily: Par jour, 30 derniers jours
+  breakdown: Répartition
+  total: Total
+  byModelRole: Par usage du modèle
+  byModel: Par modèle
+  byProfile: Par profil utilisateur
+  byTokenClass: Par classe de jetons
 </i18n>
 
 <script lang="ts" setup>

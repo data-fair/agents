@@ -73,17 +73,6 @@
 </template>
 
 <i18n lang="yaml">
-fr:
-  title: Configuration
-  subtitle: Quotas individuels de consommation, modération, enregistrement des conversations et modèles utilisés.
-  saved: Les modifications ont été enregistrées
-  tabs:
-    models: Modèle par usage
-    quotas: Quotas
-    moderation: Modération et relecture des conversations
-  moderationHint: "La modération ci-dessous classe les messages écrits par les personnes. Deux autres gardes utilisent le même modèle Modérateur et lui sont facturées, et désactiver la modération ne les désactive pas : le tripwire sur les résultats d'outils, qui relève de la configuration du déploiement, et le relecteur d'approbation, réglé sur chaque agent autonome. La « relecture » de cet onglet désigne la relecture des conversations enregistrées par les administrateurs, pas le relecteur d'approbation."
-  modelsHint: Laissez les usages vides pour utiliser les modèles par défaut affichés dans les champs. C'est le choix recommandé, ne sélectionnez un autre modèle que si vous avez une raison précise de le faire.
-  defaultModel: "Par défaut : {model}"
 en:
   title: Configuration
   subtitle: Individual consumption quotas, moderation, conversation storage and models in use.
@@ -95,6 +84,17 @@ en:
   moderationHint: "Moderation below classifies the messages people write. Two other guards use the same Moderator model and are billed to it, and switching moderation off does not switch them off: the tripwire on tool outputs, which is deployment configuration, and the approval reviewer, set on each autonomous agent. \"Review\" in this tab means admins re-reading stored conversations, not the approval reviewer."
   modelsHint: Leave the uses empty for the default models shown in the fields. This is the recommended choice, only select another model if you have a specific reason to.
   defaultModel: "Default: {model}"
+fr:
+  title: Configuration
+  subtitle: Quotas individuels de consommation, modération, enregistrement des conversations et modèles utilisés.
+  saved: Les modifications ont été enregistrées
+  tabs:
+    models: Modèle par usage
+    quotas: Quotas
+    moderation: Modération et relecture des conversations
+  moderationHint: "La modération ci-dessous classe les messages écrits par les personnes. Deux autres gardes utilisent le même modèle Modérateur et lui sont facturées, et désactiver la modération ne les désactive pas : le tripwire sur les résultats d'outils, qui relève de la configuration du déploiement, et le relecteur d'approbation, réglé sur chaque agent autonome. La « relecture » de cet onglet désigne la relecture des conversations enregistrées par les administrateurs, pas le relecteur d'approbation."
+  modelsHint: Laissez les usages vides pour utiliser les modèles par défaut affichés dans les champs. C'est le choix recommandé, ne sélectionnez un autre modèle que si vous avez une raison précise de le faire.
+  defaultModel: "Par défaut : {model}"
 </i18n>
 
 <script lang="ts" setup>

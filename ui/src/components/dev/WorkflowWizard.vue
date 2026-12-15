@@ -10,26 +10,26 @@
     >
       <v-stepper-header>
         <v-stepper-item
-          value="type"
           :title="t('stepType')"
           :subtitle="type ?? undefined"
+          value="type"
         />
         <v-divider />
         <v-stepper-item
-          value="title"
           :title="t('stepTitle')"
+          value="title"
         />
         <v-divider />
         <v-stepper-item
-          value="confirm"
           :title="t('stepConfirm')"
+          value="confirm"
         />
       </v-stepper-header>
       <v-stepper-window>
         <v-stepper-window-item value="type">
           <v-btn
-            class="mr-2"
             :color="type === 'note' ? 'primary' : undefined"
+            class="mr-2"
             @click="selectType('note')"
           >
             Note
@@ -72,18 +72,18 @@
 </template>
 
 <i18n lang="yaml">
-fr:
-  stepType: Type
-  stepTitle: Titre
-  stepConfirm: Confirmation
-  title: Titre
-  recap: "Créer {type} « {title} » ?"
 en:
   stepType: Type
   stepTitle: Title
   stepConfirm: Confirmation
   title: Title
   recap: "Create {type} \"{title}\"?"
+fr:
+  stepType: Type
+  stepTitle: Titre
+  stepConfirm: Confirmation
+  title: Titre
+  recap: "Créer {type} « {title} » ?"
 </i18n>
 
 <script lang="ts" setup>

@@ -3,9 +3,9 @@
     <!-- Only when there is no run to show: a failed re-read of a running run keeps the run on screen. -->
     <v-alert
       v-if="runFetch.error.value && !run"
+      :text="t('notFound')"
       type="warning"
       variant="outlined"
-      :text="t('notFound')"
     />
 
     <!-- The review page's own component: the same bar, detail and transcript as a conversation. -->
@@ -18,13 +18,13 @@
       <template #header>
         <div class="d-flex flex-wrap align-start ga-2 px-3 pb-2">
           <div class="flex-grow-1">
-            <h1 class="text-h6 text-wrap">
+            <h1 class="text-title-large text-wrap">
               {{ taskTitle }}
             </h1>
             <run-summary :run="run" />
             <div
               v-if="run.handled"
-              class="text-body-2 text-medium-emphasis mt-1"
+              class="text-body-medium text-medium-emphasis mt-1"
               data-testid="agent-run-handled"
             >
               {{ handledLine }}
@@ -33,7 +33,7 @@
             <div
               v-for="conversation of continuedIn"
               :key="conversation.id"
-              class="text-body-2 mt-1"
+              class="text-body-medium mt-1"
             >
               <router-link
                 :to="{ query: { view: 'conversation', conversation: conversation.id } }"
@@ -47,32 +47,32 @@
             <!-- Any finished run can be continued, by every admin (each in a thread of their own). -->
             <v-btn
               v-if="run.status !== 'running'"
-              color="primary"
-              variant="flat"
               :prepend-icon="mdiMessageReplyTextOutline"
               :loading="continuing"
               :disabled="dismissing"
               :text="t('continue')"
+              color="primary"
+              variant="flat"
               data-testid="agent-run-continue"
               @click="continueRun()"
             />
             <v-btn
               v-if="openFollowUp"
-              variant="text"
               :prepend-icon="mdiCheck"
               :loading="dismissing"
               :disabled="continuing"
               :text="t('dismiss')"
+              variant="text"
               data-testid="agent-run-dismiss"
               @click="dismiss()"
             />
             <v-btn
               v-if="run.status === 'running'"
-              variant="text"
-              color="warning"
               :prepend-icon="mdiStop"
               :loading="aborting"
               :text="t('abort')"
+              variant="text"
+              color="warning"
               @click="abort()"
             />
           </div>

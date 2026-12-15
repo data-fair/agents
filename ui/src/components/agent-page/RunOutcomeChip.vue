@@ -1,9 +1,9 @@
 <template>
   <v-chip
-    size="small"
-    variant="outlined"
     :color="color"
     :text="t(`outcomes.${key}`)"
+    size="small"
+    variant="outlined"
     data-testid="agent-run-outcome"
   />
 </template>

@@ -11,9 +11,9 @@
       <template #activator="{ props: activatorProps }">
         <v-btn
           v-bind="activatorProps"
+          :prepend-icon="mdiCancel"
           color="warning"
           variant="tonal"
-          :prepend-icon="mdiCancel"
         >
           {{ t('cancel') }}
         </v-btn>
@@ -36,11 +36,11 @@
       </v-card>
     </v-menu>
     <v-btn
-      color="accent"
-      variant="flat"
       :prepend-icon="mdiContentSave"
       :disabled="!valid"
       :loading="loading"
+      color="accent"
+      variant="flat"
       @click="emit('save')"
     >
       {{ t('save') }}
@@ -49,18 +49,18 @@
 </template>
 
 <i18n lang="yaml">
-fr:
-  save: Enregistrer
-  cancel: Annuler
-  confirmCancel: Voulez-vous annuler les modifications en cours ?
-  discard: Annuler les modifications
-  keep: Continuer l'édition
 en:
   save: Save
   cancel: Cancel
   confirmCancel: Do you want to discard the current changes?
   discard: Discard changes
   keep: Keep editing
+fr:
+  save: Enregistrer
+  cancel: Annuler
+  confirmCancel: Voulez-vous annuler les modifications en cours ?
+  discard: Annuler les modifications
+  keep: Continuer l'édition
 </i18n>
 
 <script lang="ts" setup>

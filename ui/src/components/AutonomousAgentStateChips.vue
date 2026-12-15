@@ -4,24 +4,24 @@
          that an autonomous agent is stopped. -->
     <v-chip
       v-if="!agent.enabled"
+      :text="t('disabled')"
       size="small"
       color="warning"
       variant="outlined"
-      :text="t('disabled')"
     />
     <v-chip
       v-if="agent.nhi?.clientId"
-      size="small"
-      variant="outlined"
       :title="agent.nhi.clientId"
       :text="t('enrolled')"
+      size="small"
+      variant="outlined"
     />
     <v-chip
       v-else
+      :text="t('notEnrolled')"
       size="small"
       color="warning"
       variant="outlined"
-      :text="t('notEnrolled')"
     />
   </div>
 </template>

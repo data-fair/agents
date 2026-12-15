@@ -42,7 +42,7 @@
             </div>
             <div
               v-if="role === 'untrusted' || role === 'autonomousAgent'"
-              class="text-caption text-medium-emphasis"
+              class="text-body-small text-medium-emphasis"
             >
               {{ t(`hints.${role}`) }}
             </div>
@@ -84,36 +84,13 @@
         </tr>
       </tbody>
     </v-table>
-    <p class="text-caption text-medium-emphasis mt-2">
+    <p class="text-body-small text-medium-emphasis mt-2">
       {{ t('footnote') }}
     </p>
   </div>
 </template>
 
 <i18n lang="yaml">
-fr:
-  profile: Limite pour
-  unlimited: Illimité
-  unlimitedValue: illimité
-  monthlyLimit: Par mois
-  weekly: Par semaine
-  daily: Par jour
-  globalLimit: "Limite globale du compte : {limit} crédits IA."
-  globalUnlimited: "Limite globale du compte : illimitée."
-  globalHint: Elle s'applique à tous ensemble, en plus des limites individuelles ci-dessous.
-  hints:
-    untrusted: Partagée par tous
-    autonomousAgent: Conversations et tâches planifiées ensemble
-  footnote: En crédits IA, 0 = aucun accès. Les conversations d'une personne avec l'assistant personnel comptent dans sa limite.
-  mustBePositive: Doit être positif ou nul
-  roles:
-    admin: Chaque administrateur
-    contrib: Chaque contributeur
-    user: Chaque utilisateur simple
-    external: Chaque utilisateur externe
-    anonymous: Chaque utilisateur anonyme
-    untrusted: Tous les anonymes et externes ensemble
-    autonomousAgent: Chaque agent autonome
 en:
   profile: Limit for
   unlimited: Unlimited
@@ -137,6 +114,29 @@ en:
     anonymous: Each anonymous user
     untrusted: All anonymous and external users together
     autonomousAgent: Each autonomous agent
+fr:
+  profile: Limite pour
+  unlimited: Illimité
+  unlimitedValue: illimité
+  monthlyLimit: Par mois
+  weekly: Par semaine
+  daily: Par jour
+  globalLimit: "Limite globale du compte : {limit} crédits IA."
+  globalUnlimited: "Limite globale du compte : illimitée."
+  globalHint: Elle s'applique à tous ensemble, en plus des limites individuelles ci-dessous.
+  hints:
+    untrusted: Partagée par tous
+    autonomousAgent: Conversations et tâches planifiées ensemble
+  footnote: En crédits IA, 0 = aucun accès. Les conversations d'une personne avec l'assistant personnel comptent dans sa limite.
+  mustBePositive: Doit être positif ou nul
+  roles:
+    admin: Chaque administrateur
+    contrib: Chaque contributeur
+    user: Chaque utilisateur simple
+    external: Chaque utilisateur externe
+    anonymous: Chaque utilisateur anonyme
+    untrusted: Tous les anonymes et externes ensemble
+    autonomousAgent: Chaque agent autonome
 </i18n>
 
 <script lang="ts" setup>

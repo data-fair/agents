@@ -16,8 +16,8 @@
 
       <df-section-tabs
         id="section-platform"
-        class="mt-6"
         :title="t('platformUsage')"
+        class="mt-6"
       >
         <template #content>
           <div class="pa-4">
@@ -30,14 +30,14 @@
 </template>
 
 <i18n lang="yaml">
-fr:
-  agents: Agents
-  selectAccount: Sélectionnez une organisation pour gérer la configuration de ses agents.
-  platformUsage: Consommation de la plateforme
 en:
   agents: Agents
   selectAccount: Select an organization to manage its agents configuration.
   platformUsage: Platform usage
+fr:
+  agents: Agents
+  selectAccount: Sélectionnez une organisation pour gérer la configuration de ses agents.
+  platformUsage: Consommation de la plateforme
 </i18n>
 
 <script lang="ts" setup>
