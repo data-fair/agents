@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "test": "playwright test",
-    "test-unit": "playwright test --project=unit --max-failures=1",
+    "test-unit": "playwright test --project=unit",
     "test-api": "playwright test --project=api",
     "test-api-fast": "playwright test --project=api --max-failures=1",
     "test-e2e": "playwright test --project=e2e",
@@ -44,12 +44,14 @@
   },
   "homepage": "https://github.com/data-fair/agents#readme",
   "devDependencies": {
-    "@commitlint/config-conventional": "^19.2.2",
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
     "@data-fair/lib-express": "^2.2.1",
     "@data-fair/lib-node": "^4.0.0",
     "@koumoul/vjsf-compiler": "^1.2.3",
     "@playwright/test": "^1.58.2",
     "@types/config": "^3.3.5",
+    "@types/debug": "^4.1.13",
     "@types/express": "^5.0.6",
     "@types/memoizee": "^0.4.12",
     "@types/mime-types": "^3.0.1",
@@ -57,7 +59,6 @@
     "@types/ws": "^8.18.1",
     "aws-sdk-client-mock": "^4.1.0",
     "axios": "^1.7.7",
-    "commitlint": "^19.2.2",
     "dayjs": "^1.11.20",
     "dotenv": "^18.0.7",
     "eslint": "^9.10.0",
@@ -68,12 +69,11 @@
     "neostandard": "^0.12.2",
     "nodemon": "^3.1.14",
     "pino-pretty": "^13.2.0",
+    "tough-cookie": "^5.1.2",
     "typescript": "~5.9.3"
   },
   "dependencies": {
-    "@data-fair/lib-types-builder": "^1.14.6",
-    "@types/debug": "^4.1.12",
-    "tough-cookie": "^5.1.2"
+    "@data-fair/lib-types-builder": "^1.14.6"
   },
   "relativeDependencies": {
     "@data-fair/lib-vuetify": "../lib/packages/vuetify",
@@ -86,5 +86,8 @@
     "mermaid": {
       "katex": "^0.18.10"
     }
+  },
+  "engines": {
+    "node": ">=24.22.1"
   }
 }

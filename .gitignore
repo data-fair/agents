@@ -1,24 +1,30 @@
+# dependencies and generated code
 node_modules/
-ui/dist/
-ui/node_modules/
-api/node_modules/
-shared/node_modules/
-*.log
+.type/
+
+# local environment and data
+.env
+**/config/local-*
+data/
 # test timings, the stateful run lock (tests/support/stateful-lock.ts), CI process logs
 dev/logs/
-.env
+
+# test output
+test-results/
+playwright-report/
+
+# agent working files
+docs/superpowers/
+.superpowers/
+.playwright-mcp/
+
+# agents
+/ui/dist/
+*.log
 .DS_Store
-coverage/
-.nyc_output/
-*.db
-.type/
 .claude/settings.local.json
 .claude/memory/
 .playwright-cli/
-test-results
-docs/superpowers/
-.superpowers/
 docs/presentation-fr/*.pdf
-
 # the dev file store of autonomous agents (api/config/development.js files.dataDir)
 dev/data/
