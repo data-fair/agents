@@ -67,6 +67,23 @@ test.describe('Approval card', () => {
     await expect(page.getByTestId('tool-chip').first()).toHaveText('Approved: Wipe everything', { timeout: 15000 })
   })
 
+  test('while the approved call runs, the chat shows the turn at work: Stop, not Send', async ({ page, goToWithAuth }) => {
+    // A chat that looks idle while the approved call runs invites a message, and a message stops the run:
+    // the call is cut off with an unknown outcome.
+    const gated = (await admin.post('/api/autonomous-agents/organization/test_agents_org1', {
+      title: 'Gate probe', persona: 'You answer briefly.', mcpServers: [{ serverId: 'dev-public-mcp' }], enabled: true, approvalRoutes: { write: 'reviewer+person' }
+    })).data.id
+    await admin.post('/api/test-env/enrol-autonomous-agent', { agentId: gated })
+    await goToWithAuth(`/agents/organization/test_agents_org1/chat?agentId=${gated}`, 'test_agents_org1_admin', { org: 'test_agents_org1' })
+    await ask(page, 'call tool slow_update {}')
+    await expect(page.getByTestId('approval-card')).toBeVisible({ timeout: 15000 })
+    await page.getByTestId('approval-approve').click()
+    // slow_update takes 2 s: Stop shows while it runs, before its result.
+    await expect(page.getByTestId('agent-chat-stop')).toBeVisible({ timeout: 1500 })
+    await expect.poll(() => fixture.invokedTools()).toEqual(['slow_update'])
+    await expect(page.getByTestId('agent-chat-stop')).toHaveCount(0, { timeout: 15000 })
+  })
+
   test('the card shows locked while the turn that asked finishes, then becomes decidable without a reload', async ({ page, goToWithAuth }) => {
     // `slow_lookup` holds the step open after the approval request: the server refuses a decision until
     // the turn has closed its message, so the card must not offer one before.
