@@ -22,7 +22,7 @@
         @update:model-value="(value: boolean | null) => emit('toggleEnabled', !!value)"
       />
       <div
-        class="flex-grow-1 d-flex flex-wrap align-center ga-2 text-body-2"
+        class="flex-grow-1 d-flex flex-wrap align-center ga-2 text-body-medium"
         data-testid="autonomous-agent-identity"
       >
         <template v-if="agent.nhi?.clientId">
@@ -55,7 +55,7 @@
       <v-btn
         :prepend-icon="mdiDelete"
         :text="t('delete')"
-        color="error"
+        color="warning"
         variant="text"
         data-testid="autonomous-agent-delete"
         @click="emit('delete')"
@@ -230,7 +230,7 @@
           <h2 class="text-title-large mb-2">
             {{ schemaText('approvalRoutes', 'title') }}
           </h2>
-          <p class="text-body-2 text-medium-emphasis mb-2">
+          <p class="text-body-medium text-medium-emphasis mb-2">
             {{ schemaText('approvalRoutes', 'description') }}
           </p>
           <v-form v-model="partValid.approval">

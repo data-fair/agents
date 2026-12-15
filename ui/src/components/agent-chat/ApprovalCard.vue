@@ -69,7 +69,7 @@
       </div>
       <div
         v-if="serverId"
-        class="text-caption"
+        class="text-body-small"
       >
         {{ t('server', { server: serverId }) }}
       </div>
@@ -99,7 +99,7 @@
       <v-row
         v-else-if="taskSections"
         data-testid="approval-task"
-        dense
+        density="compact"
       >
         <v-col
           v-for="section in taskSections"

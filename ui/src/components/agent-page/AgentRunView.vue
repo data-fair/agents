@@ -18,13 +18,13 @@
       <template #header>
         <div class="d-flex flex-wrap align-start ga-2 px-3 pb-2">
           <div class="flex-grow-1">
-            <h1 class="text-h6 text-wrap">
+            <h1 class="text-title-large text-wrap">
               {{ taskTitle }}
             </h1>
             <run-summary :run="run" />
             <div
               v-if="run.handled"
-              class="text-body-2 text-medium-emphasis mt-1"
+              class="text-body-medium text-medium-emphasis mt-1"
               data-testid="agent-run-handled"
             >
               {{ handledLine }}
@@ -33,7 +33,7 @@
             <div
               v-for="conversation of continuedIn"
               :key="conversation.id"
-              class="text-body-2 mt-1"
+              class="text-body-medium mt-1"
             >
               <router-link
                 :to="{ query: { view: 'conversation', conversation: conversation.id } }"

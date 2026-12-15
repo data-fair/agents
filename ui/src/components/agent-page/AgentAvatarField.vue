@@ -22,7 +22,7 @@
         hide-details
         @update:model-value="onPick"
       />
-      <div class="text-caption text-medium-emphasis mt-1">
+      <div class="text-body-small text-medium-emphasis mt-1">
         {{ t('hint') }}
       </div>
     </div>

@@ -1,14 +1,14 @@
 <template>
   <div data-testid="agent-conversations">
-    <h1 class="text-h6">
+    <h1 class="text-title-large">
       {{ t('title') }}
     </h1>
-    <p class="text-body-2 text-medium-emphasis mb-4">
+    <p class="text-body-medium text-medium-emphasis mb-4">
       {{ t('purpose') }}
     </p>
     <p
       v-if="threadsFetch.data.value && !threads.length"
-      class="text-body-2"
+      class="text-body-medium"
       data-testid="agent-conversations-empty"
     >
       {{ t('noConversations') }}
@@ -26,10 +26,10 @@
         :to="{ query: { view: 'conversation', conversation: thread.id } }"
         data-testid="agent-conversation"
       >
-        <v-list-item-title class="text-body-2">
+        <v-list-item-title class="text-body-medium">
           {{ thread.title || formatDate(thread.createdAt) }}
         </v-list-item-title>
-        <v-list-item-subtitle class="text-caption">
+        <v-list-item-subtitle class="text-body-small">
           {{ formatDate(thread.lastMessageAt ?? thread.createdAt) }}<span v-if="thread.fromRunId"> · {{ t('fromRun') }}</span>
         </v-list-item-subtitle>
       </v-list-item>

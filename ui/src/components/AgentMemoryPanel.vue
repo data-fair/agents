@@ -16,7 +16,7 @@
         cols="12"
         md="4"
       >
-        <div class="text-caption text-medium-emphasis mb-2">
+        <div class="text-body-small text-medium-emphasis mb-2">
           {{ t('usage', { documents: memory?.usage.documents ?? 0, maxDocuments: memory?.limits.documents ?? 0, chars: (memory?.usage.totalChars ?? 0).toLocaleString(locale), maxChars: (memory?.limits.totalChars ?? 0).toLocaleString(locale) }) }}
         </div>
         <v-list density="compact">
@@ -69,7 +69,7 @@
           />
           <div
             v-else
-            class="text-h6 mb-2"
+            class="text-title-large mb-2"
           >
             {{ selected.path }}
           </div>
@@ -83,7 +83,7 @@
           >
             <div
               v-if="selected.description"
-              class="text-body-2 text-medium-emphasis mb-2"
+              class="text-body-medium text-medium-emphasis mb-2"
             >
               {{ selected.description }}
             </div>
@@ -105,7 +105,7 @@
               @update:model-value="(data: any) => { selected.description = data?.description ?? ''; selected.content = data?.content ?? '' }"
             />
           </div>
-          <div class="text-caption text-medium-emphasis">
+          <div class="text-body-small text-medium-emphasis">
             {{ selected.updatedBy ? `${formatDate(selected.updatedAt)} · ${authorLabel(selected.updatedBy)}` : '' }}
           </div>
           <div
@@ -131,7 +131,7 @@
               v-if="!selected.isNew && selected.path !== 'MEMORY.md'"
               :text="t('delete')"
               variant="text"
-              color="error"
+              color="warning"
               @click="remove()"
             />
           </div>
@@ -171,7 +171,7 @@
               <v-expansion-panel-title>
                 <div>
                   <div>{{ opLabel(entry.version) }}</div>
-                  <div class="text-caption text-medium-emphasis">
+                  <div class="text-body-small text-medium-emphasis">
                     {{ formatDate(entry.version.createdAt) }} · {{ authorLabel(entry.version.author) }}
                   </div>
                 </div>
@@ -179,7 +179,7 @@
               <v-expansion-panel-text>
                 <div
                   v-if="entry.description"
-                  class="text-body-2 mb-2"
+                  class="text-body-medium mb-2"
                 >
                   {{ t('descriptionChanged', entry.description) }}
                 </div>
@@ -197,7 +197,7 @@
                 </div>
                 <div
                   v-else-if="entry.lines.length"
-                  class="memory-diff text-caption"
+                  class="memory-diff text-body-small"
                 >
                   <div
                     v-for="(line, i) of entry.lines"
@@ -234,7 +234,7 @@
                     :text="t('redact')"
                     variant="text"
                     size="small"
-                    color="error"
+                    color="warning"
                     @click="redact(entry.version.id)"
                   />
                 </div>

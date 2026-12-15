@@ -110,7 +110,7 @@
         {{ defaults.paths ? t('defaultsStored', { n: defaults.count, paths: defaults.paths }, defaults.count) : t('defaultsStoredUnnamed', { n: defaults.count }, defaults.count) }}
       </div>
     </template>
-    <div class="text-caption text-medium-emphasis mt-1">
+    <div class="text-body-small text-medium-emphasis mt-1">
       {{ t('computedAt', { at: time }) }}
     </div>
   </div>

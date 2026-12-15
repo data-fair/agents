@@ -53,7 +53,7 @@
                 >
                   <div
                     v-if="message.taskTitle"
-                    class="text-caption font-weight-bold"
+                    class="text-body-small font-weight-bold"
                     data-testid="task-prompt-title"
                   >
                     {{ t('taskPrompt', { title: message.taskTitle }) }}
@@ -106,7 +106,7 @@
                   <button
                     :aria-expanded="!!reasoningOpen[`${index}/${blockIndex}`]"
                     type="button"
-                    class="d-inline-flex align-center text-caption text-medium-emphasis"
+                    class="d-inline-flex align-center text-body-small text-medium-emphasis"
                     @click="toggleReasoning(`${index}/${blockIndex}`)"
                   >
                     <v-icon
@@ -123,7 +123,7 @@
                   </button>
                   <div
                     v-if="reasoningOpen[`${index}/${blockIndex}`]"
-                    class="text-caption text-medium-emphasis agent-chat__reasoning-text mt-1"
+                    class="text-body-small text-medium-emphasis agent-chat__reasoning-text mt-1"
                   >
                     {{ block.text }}
                   </div>
@@ -190,7 +190,7 @@
                         />
                         <span
                           v-if="showToolDetails && invocation.notSent"
-                          class="text-caption text-medium-emphasis ms-2"
+                          class="text-body-small text-medium-emphasis ms-2"
                           data-testid="not-sent"
                         >{{ invocation.notSent }}</span>
                         <!-- What a script did is the calls it made, summed up beside its chip: each tool once,
@@ -237,7 +237,7 @@
                              reads: no override button, which would be the reflex click again. -->
                         <span
                           v-if="!readonly && invocation.state === 'denied' && invocation.deniedByReviewer"
-                          class="text-caption text-medium-emphasis ms-2"
+                          class="text-body-small text-medium-emphasis ms-2"
                           data-testid="reviewer-denied-hint"
                         >{{ t('reviewerDeniedHint') }}</span>
                       </div>
@@ -270,7 +270,7 @@
                         <span class="text-body-medium font-weight-medium">{{ t('scriptTitle') }}</span>
                         <span
                           v-if="showToolDetails && invocation.notSent"
-                          class="text-caption text-medium-emphasis ms-2"
+                          class="text-body-small text-medium-emphasis ms-2"
                           data-testid="not-sent"
                         >{{ invocation.notSent }}</span>
                         <v-spacer />
@@ -358,7 +358,7 @@
         <div
           v-if="(isStreaming || activity?.kind === 'waiting' || activity?.kind === 'approval') && activityLabel"
           :data-activity="activity?.kind"
-          class="px-2 py-1 px-sm-4 py-sm-2 d-flex align-center text-caption text-medium-emphasis"
+          class="px-2 py-1 px-sm-4 py-sm-2 d-flex align-center text-body-small text-medium-emphasis"
           data-testid="chat-activity"
         >
           <!-- Still while the turn is stopped on the person: a spinner would say it is working. -->

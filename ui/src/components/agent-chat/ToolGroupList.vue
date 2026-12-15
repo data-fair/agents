@@ -1,7 +1,7 @@
 <template>
   <div
     v-if="!groups.length"
-    class="text-caption text-medium-emphasis pa-2"
+    class="text-body-small text-medium-emphasis pa-2"
   >
     {{ t('noTools') }}
   </div>
@@ -26,7 +26,7 @@
       >
         {{ t(`sources.${group.kind}`, { server: group.server ?? '' }) }}
       </v-chip>
-      <div class="text-caption">
+      <div class="text-body-small">
         <template
           v-for="(name, i) in group.names"
           :key="name"

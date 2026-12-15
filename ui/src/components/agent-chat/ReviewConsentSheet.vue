@@ -10,7 +10,7 @@
       rounded
     >
       <p>{{ t('message') }}</p>
-      <p class="text-medium-emphasis text-caption">
+      <p class="text-medium-emphasis text-body-small">
         {{ t('details') }}
       </p>
       <div class="d-flex justify-center ga-3 mt-4">

@@ -82,7 +82,7 @@
            that is when it matters. Once the conversation runs, a caption under the composer recalls it. -->
         <p
           v-if="audited && !chatBlocked"
-          class="agent-chat__audited-intro text-body-2 text-medium-emphasis text-center mx-4 mb-4"
+          class="agent-chat__audited-intro text-body-medium text-medium-emphasis text-center mx-4 mb-4"
           data-testid="agent-chat-audited-intro"
         >
           {{ t('auditedNotice') }}
@@ -103,7 +103,7 @@
         density="compact"
         class="mx-4 mb-2 flex-0-0"
       >
-        <v-card-text class="pb-0 text-body-2">
+        <v-card-text class="pb-0 text-body-medium">
           {{ t('heldAction', { assistant: heldAssistantTitle, agent: heldAgentTitle }) }}
           <div class="mt-1 font-italic">
             {{ heldAction.visiblePrompt }}
@@ -140,7 +140,7 @@
         density="compact"
         class="mx-4 mb-2 flex-0-0"
       >
-        <v-card-text class="pb-0 text-body-2">
+        <v-card-text class="pb-0 text-body-medium">
           {{ t('displaced') }}
         </v-card-text>
         <v-card-actions class="justify-end flex-wrap px-4">
@@ -170,7 +170,7 @@
       <div
         v-if="audited && messages.length"
         data-testid="agent-chat-audited-notice"
-        class="d-flex align-center justify-center ga-1 px-3 pb-1 text-caption text-medium-emphasis text-no-wrap flex-0-0"
+        class="d-flex align-center justify-center ga-1 px-3 pb-1 text-body-small text-medium-emphasis text-no-wrap flex-0-0"
       >
         <v-icon
           :icon="mdiEyeOutline"
@@ -189,7 +189,7 @@
               @click.prevent
             >{{ t('details') }}</a>
           </template>
-          <v-card class="pa-3 text-body-2">
+          <v-card class="pa-3 text-body-medium">
             {{ t('auditedNotice') }}
             <!-- What it remembers is what it may repeat: instructors read it, admins change it on the agent's page. -->
             <div

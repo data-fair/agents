@@ -79,7 +79,7 @@
           <v-list-item-title class="text-body-medium text-truncate">
             {{ conversation.title || t('untitled') }}
           </v-list-item-title>
-          <v-list-item-subtitle class="text-caption">
+          <v-list-item-subtitle class="text-body-small">
             {{ formatDate(conversation.lastMessageAt ?? conversation.createdAt) }}
           </v-list-item-subtitle>
         </v-list-item>
