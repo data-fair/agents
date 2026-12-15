@@ -1,10 +1,12 @@
+.git
 .husky
-node_modules
-ui/dist
-api/node_modules
-shared/node_modules
-*.log
+**/node_modules
+**/dist
+ui/dts
 .env
+data
+dev/data
+*.log
 .DS_Store
 coverage/
 .nyc_output/

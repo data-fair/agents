@@ -24,7 +24,8 @@ class FakeSocket {
   onopen?: () => void
   onclose?: () => void
   onmessage?: (event: { data: string }) => void
-  constructor (public url: string) { FakeSocket.all.push(this) }
+  url: string
+  constructor (url: string) { this.url = url; FakeSocket.all.push(this) }
   send (data: string) { this.sent.push(JSON.parse(data)) }
   close () { this.serverClose() }
   serverOpen () { this.readyState = FakeSocket.OPEN; this.onopen?.() }
