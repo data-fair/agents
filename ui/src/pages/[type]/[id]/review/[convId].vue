@@ -3,5 +3,5 @@
 </template>
 
 <script lang="ts" setup>
-import ConversationReviewPage from '~/components/ConversationReviewPage.vue'
+import ConversationReviewPage from '~/components/conversation-review-page.vue'
 </script>

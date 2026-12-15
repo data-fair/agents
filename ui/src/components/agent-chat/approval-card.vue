@@ -300,7 +300,7 @@ import { $fetch } from '~/context'
 import type { ReviewChange } from '@agents/shared/review-change'
 import type { ChatMessage } from '~/utils/chat-message'
 import { foldsArguments } from '~/utils/change-diff'
-import ChangeDiff from './ChangeDiff.vue'
+import ChangeDiff from './change-diff.vue'
 
 const props = defineProps<{
   toolName: string

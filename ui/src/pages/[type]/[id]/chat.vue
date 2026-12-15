@@ -16,7 +16,7 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { getAccountRole, useSession } from '@data-fair/lib-vue/session.js'
-import AgentChat from '~/components/AgentChat.vue'
+import AgentChat from '~/components/agent-chat.vue'
 
 const route = useRoute('/[type]/[id]/chat')
 const session = useSession()

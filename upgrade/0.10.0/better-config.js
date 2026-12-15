@@ -159,7 +159,7 @@ export function transformSettingsDoc (doc, eurosPerCredit = DEFAULT_EUROS_PER_CR
   // (api/src/auth.ts) would 403 EVERY caller, account admins included, with no
   // UI affordance to repair it. Same for moderation: a doc predating the
   // moderation feature must come out of the migration with the default, or the
-  // org config form (ui/src/components/OrgConfigSection.vue) reports a
+  // org config form (ui/src/components/org-config-section.vue) reports a
   // permanent unsaved change against the schema default vjsf materializes.
   const { global: globalQuota, ...oldRoleQuotas } = doc.quotas ?? {}
   // role caps were euro budgets too, and usage is now recorded in credits:

@@ -11,7 +11,7 @@
 </template>
 
 <script lang="ts" setup>
-import AgentChat from '~/components/AgentChat.vue'
+import AgentChat from '~/components/agent-chat.vue'
 import type { ChatMessage } from '~/utils/chat-message'
 import { useFrameServer } from '@data-fair/lib-vue-agents'
 import { useSessionAuthenticated } from '@data-fair/lib-vue/session.js'

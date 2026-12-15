@@ -103,7 +103,7 @@ segments, so the param route would otherwise match it with `type: 'conversation'
 
 - **Activity page** (`/:type/:id`) — the paginated list: preview, person, date and agent.
 - **Review page** (`/:type/:id/review/:convId`, and a superadmin variant under `admin/`) —
-  `ui/src/components/ConversationReview.vue`. It renders the thread through
+  `ui/src/components/conversation-review.vue`. It renders the thread through
   `AgentChatMessages`, the **same** renderer the chat uses, so a reviewer sees what the person saw
   rather than a second rendering that can drift. Read-only: no streaming, no activity, no composer.
   One prop, `showToolDetails`, is where it differs from the chat (a task run's view sets it too): a

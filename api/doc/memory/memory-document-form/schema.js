@@ -1,4 +1,4 @@
-// The edit form of one memory document in the admin panel (ui/src/components/AgentMemoryPanel.vue).
+// The edit form of one memory document in the admin panel (ui/src/components/agent-memory-panel.vue).
 // The path is not in it: it is the document's name, set once when a document is created. The limits
 // (MEMORY_LIMITS, api/src/memory/operations.ts) are left to the server, which refuses an overlong write
 // with the reason: the content's cap depends on the path, and MEMORY.md needs no description.

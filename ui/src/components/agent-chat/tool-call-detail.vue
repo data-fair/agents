@@ -187,7 +187,7 @@ fr:
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { ChatMessage } from '~/utils/chat-message'
-import ChangeDiff from './ChangeDiff.vue'
+import ChangeDiff from './change-diff.vue'
 
 const props = defineProps<{
   invocation: NonNullable<ChatMessage['toolInvocations']>[number]
