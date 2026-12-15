@@ -798,7 +798,7 @@ export default {
           // An unmapped role is the normal case: show the model it falls back
           // to as a persistent placeholder, so the empty field does not read as
           // missing information. The page computes the localized text into
-          // `context.roleDefaults` (see OrgConfigSection.vue).
+          // `context.roleDefaults` (see org-config-section.vue).
           getProps: `({ placeholder: context.roleDefaults?.${role}, persistentPlaceholder: !!context.roleDefaults?.${role} })`,
           getItems: {
             // eslint-disable-next-line no-template-curly-in-string

@@ -336,7 +336,7 @@ import { useUiNotif } from '@data-fair/lib-vue/ui-notif.js'
 import { $apiPath, $fetch } from '~/context'
 import { historyEntries, type DiffLine, type MemoryVersionRow } from '~/utils/memory-history'
 import VjsfMemoryDocumentForm from '~/components/vjsf/vjsf-memory-document-form.vue'
-import MarkdownContent from '~/components/agent-chat/MarkdownContent.vue'
+import MarkdownContent from '~/components/agent-chat/markdown-content.vue'
 import { renderMarkdown } from '~/utils/markdown'
 
 // The current documents, for everyone who may instruct the agent. Administrators also get each

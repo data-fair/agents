@@ -28,7 +28,7 @@ fr:
 <script lang="ts" setup>
 /** The organization's conversations with one agent, for its admins. */
 import { useI18n } from 'vue-i18n'
-import ReviewList from '~/components/ReviewList.vue'
+import ReviewList from '~/components/review-list.vue'
 
 defineProps<{
   agentId: string

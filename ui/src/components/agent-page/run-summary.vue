@@ -95,7 +95,7 @@ import { useI18n } from 'vue-i18n'
 import { useLocaleDayjs } from '@data-fair/lib-vue/locale-dayjs.js'
 import { formatCredits } from '~/utils/credits'
 import { runStatusLabel } from '~/utils/run-statuses'
-import RunOutcomeChip from '~/components/agent-page/RunOutcomeChip.vue'
+import RunOutcomeChip from '~/components/agent-page/run-outcome-chip.vue'
 
 const props = defineProps<{
   run: any

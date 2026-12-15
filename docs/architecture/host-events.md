@@ -76,7 +76,7 @@ set to `null`. Raw events rather than a digest, because the server holds the sam
 `HostEventStore` class: forwarding reproduces its retention and coalescing instead of
 reimplementing them.
 
-The chat also reports facts of its own as host state (`AgentChat.vue`'s `hostContext`:
+The chat also reports facts of its own as host state (`agent-chat.vue`'s `hostContext`:
 the person's language, organization, whether the surface is narrow, whether diagrams
 render). These used to be concatenated into a client-built system prompt; the prompt is
 the server's now, and as state the next turn simply sees a changed value.
@@ -293,9 +293,9 @@ declared, one `wake` turn per answered wait. This replaces the
 ## Dev page and tests
 
 `ui/src/pages/_dev/chat-workflow.vue` is the data-fair creation wizard in miniature: it
-publishes keyed `location` itself and embeds `ui/src/components/dev/WorkflowWizard.vue`
+publishes keyed `location` itself and embeds `ui/src/components/dev/workflow-wizard.vue`
 (keyed `wizard`, the `select_type`/`set_title`/`advance` page tools) and, once created,
-`WorkflowDetail.vue` (keyed `detail`); the wizard emits unkeyed `item-created` and a
+`workflow-detail.vue` (keyed `detail`); the wizard emits unkeyed `item-created` and a
 "Leave page" button is the departure a pending wait must survive. Mock seams
 (`api/src/models/mock-model.ts`): `where am i`, `what happened`, `select note`,
 `wait for me`.
@@ -314,7 +314,7 @@ wait, the label outliving the handover, a reload while waiting). Simulation case
 
 The judged simulation harness drives its persona only *between* runner turns, and its chat
 driver reports a pending wait as the turn handing control back (matched on the activity's kind,
-the `data-activity` attribute of `AgentChatMessages.vue`), so the runner lets the person act and
+the `data-activity` attribute of `agent-chat-messages.vue`), so the runner lets the person act and
 the wake continues on what they did. A `workflow-hand-back` run was judged doing exactly that (when the
 wait still blocked inside its turn): the person clicked Create, and the assistant continued into a
 second bubble reporting the creation before they said anything.

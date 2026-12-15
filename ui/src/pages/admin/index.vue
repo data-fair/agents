@@ -45,8 +45,8 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useSession } from '@data-fair/lib-vue/session.js'
 import DfSectionTabs from '@data-fair/lib-vuetify/section-tabs.vue'
-import AccountSelector from '~/components/AccountSelector.vue'
-import MonitoringPlatformSection from '~/components/MonitoringPlatformSection.vue'
+import AccountSelector from '~/components/account-selector.vue'
+import MonitoringPlatformSection from '~/components/monitoring-platform-section.vue'
 import { setBreadcrumbs } from '~/utils/breadcrumbs'
 
 const { t } = useI18n()

@@ -2,7 +2,7 @@ import OrgPutReq from './org-put-req/schema.js'
 
 /**
  * The org config page shows its form in tabs, one vjsf form per tab (except
- * quotas, edited as a plain table by QuotasTable.vue). Each tab
+ * quotas, edited as a plain table by quotas-table.vue). Each tab
  * schema is a slice of the org PUT body schema (the single source of truth,
  * still used to validate the whole body server side), so they cannot drift.
  * The page composes the slices back into the full body before saving.

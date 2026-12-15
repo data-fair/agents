@@ -109,7 +109,7 @@ The message carries two parts:
 - a **`data-refusal`** part with the structured reason — `{ kind: 'moderation' }`
   or `{ kind: 'quota', scope, period, resetsAt }`. The AI SDK validates `data-*`
   parts without a schema and leaves them out of what the model is sent. The chat
-  (`formatRefusal` in `AgentChat.vue`) renders it as a localized "which limit,
+  (`formatRefusal` in `agent-chat.vue`) renders it as a localized "which limit,
   resets when" sentence, falling back to the English text.
 
 Both halves go through `quotaErrorBody()`, so they are redacted the same way:

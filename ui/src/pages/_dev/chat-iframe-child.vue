@@ -7,7 +7,7 @@
 </template>
 
 <script lang="ts" setup>
-import AgentChat from '~/components/AgentChat.vue'
+import AgentChat from '~/components/agent-chat.vue'
 import { useSessionAuthenticated } from '@data-fair/lib-vue/session.js'
 
 const session = useSessionAuthenticated()

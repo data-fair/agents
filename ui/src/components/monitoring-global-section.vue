@@ -66,7 +66,7 @@ fr:
 import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { $apiPath } from '~/context.ts'
-import MonitoringAccountHistogram from '~/components/MonitoringAccountHistogram.vue'
+import MonitoringAccountHistogram from '~/components/monitoring-account-histogram.vue'
 import type { UsageDimension, UsageEntry } from '~/utils/usage-breakdown'
 
 const props = defineProps<{

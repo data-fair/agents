@@ -81,9 +81,9 @@ fr:
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useFrameServer, useAgentLocation, emitAgentEvent } from '@data-fair/lib-vue-agents'
-import AgentChat from '~/components/AgentChat.vue'
-import WorkflowWizard from '~/components/dev/WorkflowWizard.vue'
-import WorkflowDetail from '~/components/dev/WorkflowDetail.vue'
+import AgentChat from '~/components/agent-chat.vue'
+import WorkflowWizard from '~/components/dev/workflow-wizard.vue'
+import WorkflowDetail from '~/components/dev/workflow-detail.vue'
 import { useSessionAuthenticated } from '@data-fair/lib-vue/session.js'
 
 const { t } = useI18n()

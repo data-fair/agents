@@ -95,7 +95,7 @@ fr:
 import { ref, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAgentTool, useFrameServer, useAgentState } from '@data-fair/lib-vue-agents'
-import AgentChat from '~/components/AgentChat.vue'
+import AgentChat from '~/components/agent-chat.vue'
 import { useSessionAuthenticated } from '@data-fair/lib-vue/session.js'
 
 const { t } = useI18n()

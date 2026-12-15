@@ -89,7 +89,7 @@ import { $apiPath, $fetch, $sdUrl } from '~/context'
 import { useAutonomousAgentEnrolment } from '~/composables/use-autonomous-agent-enrolment'
 import { agentDefaults } from '~/utils/autonomous-agent-defaults'
 import { enrolmentErrorMessage } from '~/utils/autonomous-agent-enrolment-error'
-import NhiScopesField from '~/components/agent-page/NhiScopesField.vue'
+import NhiScopesField from '~/components/agent-page/nhi-scopes-field.vue'
 import type { ScopeRow } from '~/utils/nhi-scopes'
 
 const props = defineProps<{ accountType: string, accountId: string }>()

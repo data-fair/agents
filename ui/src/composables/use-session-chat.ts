@@ -1,7 +1,7 @@
 /**
  * The real chat, running on the server-held loop.
  *
- * It presents the surface `AgentChat.vue` consumes — messages, status, error, activity, tools,
+ * It presents the surface `agent-chat.vue` consumes — messages, status, error, activity, tools,
  * sendMessage, abort, reset — over `useAgentSession`.
  *
  * What it is NOT is a second loop. There is no model call here, no tool orchestration, no history

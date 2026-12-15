@@ -155,14 +155,14 @@ import DfSectionTabs from '@data-fair/lib-vuetify/section-tabs.vue'
 import DfNavigationRight from '@data-fair/lib-vuetify/navigation-right.vue'
 import DfToc from '@data-fair/lib-vuetify/toc.vue'
 import { useSettingsForm } from '~/composables/use-settings-form'
-import FormActions from '~/components/FormActions.vue'
-import AccountSelector from '~/components/AccountSelector.vue'
+import FormActions from '~/components/form-actions.vue'
+import AccountSelector from '~/components/account-selector.vue'
 import { useAccountNames } from '~/composables/use-account-names'
-import UsageCard from '~/components/UsageCard.vue'
-import MonitoringGlobalSection from '~/components/MonitoringGlobalSection.vue'
-import MonitoringIndividualSection from '~/components/MonitoringIndividualSection.vue'
-import ModerationSection from '~/components/ModerationSection.vue'
-import ReviewList from '~/components/ReviewList.vue'
+import UsageCard from '~/components/usage-card.vue'
+import MonitoringGlobalSection from '~/components/monitoring-global-section.vue'
+import MonitoringIndividualSection from '~/components/monitoring-individual-section.vue'
+import ModerationSection from '~/components/moderation-section.vue'
+import ReviewList from '~/components/review-list.vue'
 import { setBreadcrumbs } from '~/utils/breadcrumbs'
 
 const { t, locale } = useI18n()
@@ -187,7 +187,7 @@ watchEffect(() => {
 /**
  * The subset of the settings document this (superadmin) form owns. The rest —
  * modelMapping/quotas/moderation/reviewPersonalAssistant — belongs to the org admin and is
- * written through PUT /api/settings/:type/:id/org (see OrgConfigSection.vue).
+ * written through PUT /api/settings/:type/:id/org (see org-config-section.vue).
  *
  * The projection mirrors the form's own normalization: `models` is hidden — and
  * thus pruned by vjsf — until the account has at least one provider, and

@@ -37,7 +37,7 @@ fr:
 
 <script lang="ts" setup>
 import { useI18n } from 'vue-i18n'
-import AgentMemoryPanel from '~/components/AgentMemoryPanel.vue'
+import AgentMemoryPanel from '~/components/agent-memory-panel.vue'
 
 // A thin dialog around the panel, for the chat: the autonomous agent's own page shows the panel inline.
 defineProps<{

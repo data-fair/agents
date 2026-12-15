@@ -33,7 +33,7 @@
       style="height: 100%; width: 100%; position: relative;"
       v-bind="cardProps"
     >
-      <!-- laid over the right end of the chat header (AgentChatHeader.vue): same padding, spacing and
+      <!-- laid over the right end of the chat header (agent-chat-header.vue): same padding, spacing and
            density as its own buttons, so the two sets read as one toolbar -->
       <div style="position: absolute; top: 8px; right: 16px; z-index: 1; display: flex; gap: 8px;">
         <v-btn

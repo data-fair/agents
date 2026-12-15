@@ -13,7 +13,7 @@ test.describe('What a chip calls the service\'s own tools', () => {
   })
 
   test('every label has its words in both languages', () => {
-    const source = readFileSync(new URL('../../../ui/src/components/agent-chat/AgentChatMessages.vue', import.meta.url), 'utf8')
+    const source = readFileSync(new URL('../../../ui/src/components/agent-chat/agent-chat-messages.vue', import.meta.url), 'utf8')
     const i18n = source.match(/<i18n lang="yaml">([\s\S]*?)<\/i18n>/)![1]
     const [, fr, en] = i18n.split(/^(?:fr|en):$/m)
     const keys = LABELLED_BUILTIN_TOOLS.flatMap(name => {

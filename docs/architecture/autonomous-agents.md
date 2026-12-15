@@ -616,12 +616,12 @@ compacted away or approved out of order, and the compaction policy needs no guar
 An approved call's result, settled on its original part by the next run, keeps `toolMetadata.truncated` when it was
 cut at the result bound, beside `toolMetadata.decision`.
 
-In the chat the call is an **approval card** (`ui/src/components/agent-chat/ApprovalCard.vue`): the tool, its server
+In the chat the call is an **approval card** (`ui/src/components/agent-chat/approval-card.vue`): the tool, its server
 and arguments, the reviewer's view when it judged the call first (why the card is shown, and its reason), Approve and Reject, one click each. It is locked while the message asking is still pending
 (`approvalLocked`, set by the mapper) and while the decision is sending (released on a chat error). Once decided the
 card is gone: the call becomes an ordinary tool chip, and a rejection a "Declined: <tool>" chip. A call the reviewer denied never had a card: it is a "Denied by the reviewer: <tool>" chip, followed in a chat by "If you want this done, tell the agent so" (the way past a denial is the person's words, which the next review reads: [moderation](./moderation.md#approval-reviewer)), whose detail gives the reviewer's reason (the mapper reads `toolMetadata.review.reason`, not the model-facing `approval.reason`). Who decided, and
 when, is not shown in any UI; it is stored on the call (`toolMetadata.decision`) for audit, and is in the
-conversation's export. The admin review page (`ui/src/components/ConversationReview.vue`) shows a card still
+conversation's export. The admin review page (`ui/src/components/conversation-review.vue`) shows a card still
 awaiting a decision read-only. While waiting, the activity
 label reads "Awaiting your approval", with a static icon rather than a spinner, since nothing is running.
 
@@ -629,7 +629,7 @@ label reads "Awaiting your approval", with a static icon rather than a spinner, 
 
 An agent has ONE page, `ui/src/pages/[type]/[id]/agents/[agentId]/index.vue`, for using and configuring it. In
 data-fair it is reached at `/data-fair/agents-activity/agents/<agentId>` (the catch-all frame of that page), so
-each view is deep-linkable. The organization list (`ui/src/components/AutonomousAgentsSection.vue`) creates an
+each view is deep-linkable. The organization list (`ui/src/components/autonomous-agents-section.vue`) creates an
 agent, then opens its page, and links to it; it has no edit dialog. Creation asks for a name, a role and the
 identity's scopes only; the agent starts with a minimal standard persona naming it and no instructions
 (`ui/src/utils/autonomous-agent-defaults.ts`): it is specialised afterwards, by its instructions and skills, not by
@@ -642,7 +642,7 @@ query: `conversation` (with `conversation=<id>`), `conversations`, `history` (wi
 them), `tasks`, `runs` (with `followUp=open`, `task=<taskId>`), `run` (with `run=<runId>`), `profile`,
 `configure` (`ui/src/utils/agent-page-view.ts`: `resolveView` falls back to the chat for a view the person may not
 have, and turns `profile` and `configure` into each other by who can configure). Notification links point straight
-to a view (`api/src/autonomous-agents/page-url.ts`). A right menu (`AgentPageMenu.vue`, `df-navigation-right`)
+to a view (`api/src/autonomous-agents/page-url.ts`). A right menu (`agent-page-menu.vue`, `df-navigation-right`)
 lists them, the admin views under an Administration subheader, with the number of open follow-ups as the badge of
 Runs.
 
@@ -664,12 +664,12 @@ the agent:
 
 | | Views |
 | --- | --- |
-| whoever may instruct the agent | chat, their own conversations with it (`GET /api/conversations/:type/:id?agentId=`, always the caller's own), profile (read-only: persona, what it can reach by the catalog's names of its servers, its tasks in plain words; `AgentProfile.vue`) |
-| organization admins, in addition | planned tasks, runs, run, and the history: the organization's conversations with the agent through review and its consent rules (`AgentHistory.vue` over `ReviewList.vue`), each opened in the page with `ConversationReview.vue` |
+| whoever may instruct the agent | chat, their own conversations with it (`GET /api/conversations/:type/:id?agentId=`, always the caller's own), profile (read-only: persona, what it can reach by the catalog's names of its servers, its tasks in plain words; `agent-profile.vue`) |
+| organization admins, in addition | planned tasks, runs, run, and the history: the organization's conversations with the agent through review and its consent rules (`agent-history.vue` over `review-list.vue`), each opened in the page with `conversation-review.vue` |
 | who can configure (an organization admin, a superadmin in admin mode while the rollout gate is on) | configure, in place of the profile; the other views' writes (tasks) |
 | anyone else | the page's refusal: "You do not have access to this agent." (a 403, or a 400 when the page is opened on an account that cannot own an agent, which is where the host frames an outsider) |
 
-Configure is `AgentConfiguration.vue` (its description in [planned tasks](planned-tasks.md#the-views-of-the-agent-page)),
+Configure is `agent-configuration.vue` (its description in [planned tasks](planned-tasks.md#the-views-of-the-agent-page)),
 which opens with a status block: the enabled switch (saved at once, on its own), the identity (Create the identity
 when there is none), and Delete. An admin the rollout gate holds back reads the profile with the gate's notice, and
 the tasks read-only. Cross-account instructors are not listed anywhere (the list is of the URL's account); they
@@ -683,7 +683,7 @@ initials with a robot badge until someone uploads one, so there is always an ima
 as the agent, its title and nothing more (`autonomousAgentNhiName`, synced on rename by `identityPatch`): the
 `initials` library simple-directory uses takes a parenthesized part of a name as the initials, so a suffix such as
 " (autonomous agent)" drew "Aut" on every agent. An identity named otherwise is renamed when its configuration
-opens (`resyncName` in `AgentConfiguration.vue`). The UIs draw it with
+opens (`resyncName` in `agent-configuration.vue`). The UIs draw it with
 lib-vuetify's `owner-avatar` (`@data-fair/lib-vuetify/owner-avatar.vue`), the component simple-directory and the
 other services share for any owner, which builds that path from an owner. The API gives that owner as
 `avatarOwner: { type: 'user', id: <nhi.clientId>, name: <agent title> }` (`agentAvatarOwner` and `withAvatar` in
@@ -694,7 +694,7 @@ placeholder (the chat header, the org list): a robot icon there. It is used in t
 chat header and beside the agent's answers, the org list, the review list and page, the run list and the
 compact embed.
 
-The upload is not an agents route: `AgentAvatarField.vue` posts the image (multipart, field `avatar`) from the
+The upload is not an agents route: `agent-avatar-field.vue` posts the image (multipart, field `avatar`) from the
 browser to simple-directory's own avatar route for that identity, which already allows the organization's
 admins, then fetches the image again past the browser's cache and re-keys its preview (`owner-avatar` has no
 cache-buster). simple-directory's own upload component is not in the shared lib. The avatar is

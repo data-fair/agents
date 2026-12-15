@@ -1,4 +1,4 @@
-<!-- ui/src/components/dev/WorkflowDetail.vue -->
+<!-- ui/src/components/dev/workflow-detail.vue -->
 <template>
   <v-card
     variant="tonal"

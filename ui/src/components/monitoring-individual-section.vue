@@ -67,7 +67,7 @@ fr:
 import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { $apiPath } from '~/context.ts'
-import MonitoringUserHistogram from '~/components/MonitoringUserHistogram.vue'
+import MonitoringUserHistogram from '~/components/monitoring-user-histogram.vue'
 import type { UsageDimension, UsageEntry } from '~/utils/usage-breakdown'
 
 interface UserHistory {

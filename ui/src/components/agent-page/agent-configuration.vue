@@ -345,10 +345,10 @@ import VjsfAutonomousAgentFormRole from '~/components/vjsf/vjsf-autonomous-agent
 import VjsfAutonomousAgentFormInstructors from '~/components/vjsf/vjsf-autonomous-agent-form-instructors.vue'
 import VjsfAutonomousAgentFormApproval from '~/components/vjsf/vjsf-autonomous-agent-form-approval.vue'
 import VjsfAutonomousAgentFormMemory from '~/components/vjsf/vjsf-autonomous-agent-form-memory.vue'
-import AgentMemoryPanel from '~/components/AgentMemoryPanel.vue'
-import AgentAvatarField from '~/components/agent-page/AgentAvatarField.vue'
-import FormActions from '~/components/FormActions.vue'
-import NhiScopesField from '~/components/agent-page/NhiScopesField.vue'
+import AgentMemoryPanel from '~/components/agent-memory-panel.vue'
+import AgentAvatarField from '~/components/agent-page/agent-avatar-field.vue'
+import FormActions from '~/components/form-actions.vue'
+import NhiScopesField from '~/components/agent-page/nhi-scopes-field.vue'
 import { sameScopes, scopesPatchValue, type ScopeRow } from '~/utils/nhi-scopes'
 import { autonomousAgentEditDraft } from '~/utils/autonomous-agent-draft'
 import { enrolmentErrorMessage } from '~/utils/autonomous-agent-enrolment-error'
@@ -435,7 +435,7 @@ useLeaveGuard(hasDiff, { locale })
 defineExpose({ hasDiff })
 
 /**
- * As in OrgConfigSection.vue: each slice is kept as the exact object its form emitted, since vjsf only
+ * As in org-config-section.vue: each slice is kept as the exact object its form emitted, since vjsf only
  * ignores a modelValue that is the very object it emitted last, and re-deriving the slices on every edit
  * would reset the forms' internal state. They are re-derived when the draft changes from outside (load,
  * save, cancel, a pruned selection), and a slice whose content did not change keeps its

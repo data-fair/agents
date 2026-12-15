@@ -17,7 +17,7 @@ fr:
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
-import ConversationReview from '~/components/ConversationReview.vue'
+import ConversationReview from '~/components/conversation-review.vue'
 import { setBreadcrumbs } from '~/utils/breadcrumbs'
 
 const { t } = useI18n()
