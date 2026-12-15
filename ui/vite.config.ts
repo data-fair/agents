@@ -11,8 +11,12 @@ import Vuetify from 'vite-plugin-vuetify'
 import microTemplate from '@data-fair/lib-utils/micro-template.js'
 import { autoImports, settingsPath } from '@data-fair/lib-vuetify/vite.js'
 import { commonjsDeps } from '@koumoul/vjsf/utils/build.js'
-import dotenv from 'dotenv'
-dotenv.config({ path: import.meta.resolve('../.env').replace('file://', '') })
+// ports come from `dev/default.env`, overridden by `.env`, checked so a missing variable never becomes NaN
+const envPort = (name: string) => {
+  const port = Number(process.env[name])
+  if (!Number.isInteger(port) || port <= 0) throw new Error(`missing or invalid ${name}, run "npm run dev-deps" to create .env from dev/default.env`)
+  return port
+}
 
 // Every vuetify component and directive, as the deep imports vite-plugin-vuetify injects at transform
 // time — which is why the dependency scan never sees them (see optimizeDeps below).
@@ -22,7 +26,7 @@ const vuetifyDeps = ['components', 'directives'].flatMap(kind =>
     .filter(entry => entry.isDirectory())
     .map(entry => `vuetify/${kind}/${entry.name}`))
 
-export default defineConfig({
+export default defineConfig(({ command, isPreview }) => ({
   base: '/agents',
   // ALL the dependencies, known at startup. Left to discovery, vite finds a dependency the first time a
   // page imports it, re-optimises, and RELOADS every open page — mid-test, on a dev server whose cache
@@ -35,9 +39,9 @@ export default defineConfig({
   },
   resolve: {
     alias: [
-      { find: '~', replacement: path.resolve(__dirname, 'src/') },
+      { find: '~', replacement: path.resolve(import.meta.dirname, 'src/') },
       // The compiled vjsf forms import it with an interop only vite's dev mode satisfies: see the file.
-      { find: /^ajv\/dist\/runtime\/ucs2length\.js$/, replacement: path.resolve(__dirname, 'src/utils/ajv-ucs2length.ts') }
+      { find: /^ajv\/dist\/runtime\/ucs2length\.js$/, replacement: path.resolve(import.meta.dirname, 'src/utils/ajv-ucs2length.ts') }
     ]
   },
   html: {
@@ -45,7 +49,9 @@ export default defineConfig({
   },
   plugins: [
     VueRouter({
-      dts: './dts/typed-router.d.ts'
+      dts: './dts/typed-router.d.ts',
+      // dev pages are never bundled; the vite command is reliable where an inherited NODE_ENV is not
+      exclude: command === 'build' ? ['src/pages/_dev/**'] : []
     }),
     Vue({ template: { compilerOptions: { isCustomElement: (tag) => ['d-frame'].includes(tag) } } }),
     VueI18nPlugin(),
@@ -74,23 +80,13 @@ export default defineConfig({
       }
     }
   ],
-  server: {
-    port: parseInt(process.env.DEV_UI_PORT!),
-    // Fail on a taken port instead of drifting to the next free one. Nginx proxies
-    // to DEV_UI_PORT and nowhere else, so a vite that quietly moved to port+1 is not
-    // a degraded dev server — it is an invisible one, and every request through the
-    // proxy answers 502. A restart that races the instance it replaces hits exactly
-    // this: the outgoing sockets are still bound a second later. Better a refusal at
-    // startup, naming the port, than an e2e suite failing as if the code were broken.
-    strictPort: true,
-    hmr: { port: parseInt(process.env.DEV_UI_HMR_PORT!) }
-  },
-  build: {
-    outDir: 'dist',
-    rolldownOptions: {
-      input: {
-        main: path.resolve(__dirname, 'index.html')
-      }
+  experimental: {
+    renderBuiltUrl (filename, { hostType }) {
+      if (hostType === 'html') return '{SITE_PATH}/agents/' + filename
+      return { relative: true }
     }
-  }
-})
+  },
+  server: command === 'serve' && !isPreview
+    ? { port: envPort('DEV_UI_PORT'), strictPort: true, hmr: { port: envPort('DEV_UI_HMR_PORT') } }
+    : undefined
+}))
