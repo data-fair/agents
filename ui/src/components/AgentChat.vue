@@ -179,6 +179,7 @@
         <span class="text-truncate">{{ t('auditedShort') }}</span>
         <v-menu
           location="top"
+          transition="fade-transition"
           max-width="320"
         >
           <template #activator="{ props: menuProps }">
