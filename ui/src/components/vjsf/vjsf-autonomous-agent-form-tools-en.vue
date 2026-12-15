@@ -23,8 +23,118 @@ import textfieldNode from '@koumoul/vjsf/components/nodes/text-field.vue'
 import checkboxNode from '@koumoul/vjsf/components/nodes/checkbox.vue'
 
 
-import localizeErrors from "ajv-i18n/localize/en/index.js";
-import ucs2length from "ajv/dist/runtime/ucs2length.js";
+const localizeErrors = function localizeErrorsEn (errors) {
+  if (!errors) return
+  /** @type {(n: number, singular: string, plural: string) => string} */
+  const count = (n, singular, plural) => `${n} ${n === 1 ? singular : plural}`
+  /** @type {Record<string, string>} */
+  const typeLabels = { string: 'text', number: 'a number', integer: 'an integer', boolean: 'true or false', array: 'a list', object: 'an object', null: 'empty' }
+  /** @type {(value: unknown) => string} */
+  const show = (value) => {
+    if (typeof value === 'string') return value
+    if (value === null) return 'empty'
+    return JSON.stringify(value)
+  }
+  for (const error of errors) {
+    const p = /** @type {Record<string, any>} */(error.params ?? {})
+    let message
+    switch (error.keyword) {
+      case 'required':
+      case 'dependentRequired':
+      case 'dependencies':
+        message = `Required information: ${p.missingProperty}`
+        break
+      case 'minLength':
+        message = `Must be at least ${count(p.limit, 'character', 'characters')} long`
+        break
+      case 'maxLength':
+        message = `Must be at most ${count(p.limit, 'character', 'characters')} long`
+        break
+      case 'minimum':
+      case 'maximum':
+      case 'exclusiveMinimum':
+      case 'exclusiveMaximum':
+      case 'formatMinimum':
+      case 'formatMaximum':
+      case 'formatExclusiveMinimum':
+      case 'formatExclusiveMaximum':
+        message = `Must be ${p.comparison} ${p.limit}`
+        break
+      case 'multipleOf':
+        message = `Must be a multiple of ${p.multipleOf}`
+        break
+      case 'format':
+        message = `Must be in ${p.format} format`
+        break
+      case 'pattern':
+        message = `Must match ${p.pattern}`
+        break
+      case 'type':
+        message = `Must be ${String(p.type).split(',').map(type => typeLabels[type] ?? type).join(' or ')}`
+        break
+      case 'enum':
+        message = 'Must be one of the listed values'
+        break
+      case 'const':
+        message = `Must be ${show(p.allowedValue)}`
+        break
+      case 'minItems':
+        message = `Must have at least ${count(p.limit, 'item', 'items')}`
+        break
+      case 'maxItems':
+      case 'additionalItems':
+      case 'items':
+      case 'unevaluatedItems':
+        message = `Must have at most ${count(p.limit, 'item', 'items')}`
+        break
+      case 'uniqueItems':
+        message = 'Must have distinct values'
+        break
+      case 'contains':
+        if (p.maxContains === undefined) message = `Must have at least ${count(p.minContains ?? 1, 'valid item', 'valid items')}`
+        else if (p.minContains === p.maxContains) message = `Must have exactly ${count(p.maxContains, 'valid item', 'valid items')}`
+        else message = `Must have between ${p.minContains ?? 0} and ${count(p.maxContains, 'valid item', 'valid items')}`
+        break
+      case 'minProperties':
+        message = `Must have at least ${count(p.limit, 'property', 'properties')}`
+        break
+      case 'maxProperties':
+        message = `Must have at most ${count(p.limit, 'property', 'properties')}`
+        break
+      case 'additionalProperties':
+        message = `Property not allowed: ${p.additionalProperty}`
+        break
+      case 'unevaluatedProperties':
+        message = `Property not allowed: ${p.unevaluatedProperty}`
+        break
+      case 'propertyNames':
+        message = `Invalid property name: ${p.propertyName}`
+        break
+      case 'patternRequired':
+        message = `Must have a property matching ${p.missingPattern}`
+        break
+      case 'oneOf':
+      case 'discriminator':
+        message = 'Choose one'
+        break
+      case 'anyOf':
+        message = 'Must match one of the options'
+        break
+      case 'if':
+        message = 'Incompatible value'
+        break
+      case 'not':
+      case 'false schema':
+        message = 'Value not allowed'
+        break
+      default:
+        message = 'Invalid value'
+    }
+    error.message = message
+  }
+};
+import ucs2lengthModule from "ajv/dist/runtime/ucs2length.js";
+const ucs2length = ucs2lengthModule.default ?? ucs2lengthModule;
 
 const export0 = validate22;
 const schema26 = {"$id":"export0","$ref":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/mcpServers/items/properties/toolFilter/items"};
@@ -68,7 +178,7 @@ validate22.evaluated = {"dynamicProps":false,"dynamicItems":false};
 
 const export1 = validate24;
 const schema29 = {"$id":"export1","$ref":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/mcpServers/items"};
-const schema30 = {"type":"object","additionalProperties":false,"required":["serverId"],"properties":{"serverId":{"type":"string","title":"Server","layout":{"comp":"autocomplete","getItems":{"url":{"type":"js-tpl","expr":"${context.apiPath}/autonomous-agents/${context.accountType}/${context.accountId}/mcp-servers","pure":true,"dataAlias":"value","ref":2},"itemsResults":{"type":"js-eval","expr":"data.results","pure":true,"dataAlias":"body","ref":5},"itemTitle":{"type":"js-eval","expr":"item.name","pure":true,"dataAlias":"item","ref":3},"itemKey":{"type":"js-eval","expr":"item.id","pure":true,"dataAlias":"item","ref":4},"itemValue":{"type":"js-eval","expr":"item.id","pure":true,"dataAlias":"item","ref":4}}},"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/mcpServers/items/properties/serverId","errorMessage":{}},"toolFilter":{"type":"array","title":"Only these tools","description":"Leave empty to expose every tool this server offers.","items":{"type":"string","__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/mcpServers/items/properties/toolFilter/items","errorMessage":{}},"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/mcpServers/items/properties/toolFilter","errorMessage":{}}},"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/mcpServers/items","errorMessage":{"required":{"serverId":"required information"}}};
+const schema30 = {"type":"object","additionalProperties":false,"required":["serverId"],"properties":{"serverId":{"type":"string","title":"Server","layout":{"comp":"autocomplete","getItems":{"url":{"type":"js-tpl","expr":"${context.apiPath}/autonomous-agents/${context.accountType}/${context.accountId}/mcp-servers","pure":true,"dataAlias":"value","ref":2},"itemsResults":{"type":"js-eval","expr":"data.results","pure":true,"dataAlias":"body","ref":5},"itemTitle":{"type":"js-eval","expr":"item.name","pure":true,"dataAlias":"item","ref":3},"itemKey":{"type":"js-eval","expr":"item.id","pure":true,"dataAlias":"item","ref":4},"itemValue":{"type":"js-eval","expr":"item.id","pure":true,"dataAlias":"item","ref":4}}},"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/mcpServers/items/properties/serverId","errorMessage":{}},"toolFilter":{"type":"array","title":"Only these tools","description":"Leave empty to expose every tool this server offers.","items":{"type":"string","__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/mcpServers/items/properties/toolFilter/items","errorMessage":{}},"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/mcpServers/items/properties/toolFilter","errorMessage":{}}},"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/mcpServers/items","errorMessage":{"required":{"serverId":"Required information"}}};
 const obj0 = {"required":"missingProperty","dependencies":"property","dependentRequired":"property"};
 
 function validate24(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
@@ -235,8 +345,8 @@ validate24.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 const export2 = validate25;
 const schema31 = {"$id":"export2","$ref":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/externalMcpServers/items"};
-const schema32 = {"type":"object","additionalProperties":false,"required":["url"],"properties":{"url":{"type":"string","minLength":1,"title":"URL","__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/externalMcpServers/items/properties/url","errorMessage":{}}},"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/externalMcpServers/items","errorMessage":{"required":{"url":"required information"}}};
-const func1 = ucs2length.default;
+const schema32 = {"type":"object","additionalProperties":false,"required":["url"],"properties":{"url":{"type":"string","minLength":1,"title":"URL","__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/externalMcpServers/items/properties/url","errorMessage":{}}},"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/externalMcpServers/items","errorMessage":{"required":{"url":"Required information"}}};
+const func1 = ucs2length;
 
 function validate25(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 /*# sourceURL="export2" */;
@@ -469,7 +579,7 @@ validate27.evaluated = {"dynamicProps":false,"dynamicItems":false};
 
 const export5 = validate28;
 const schema37 = {"$id":"export5","$ref":"https://github.com/data-fair/agents/autonomous-agent/form-tools#"};
-const schema27 = {"$id":"https://github.com/data-fair/agents/autonomous-agent/form-tools","x-exports":["vjsf"],"x-vjsf":{"xI18n":true,"pluginsImports":["@koumoul/vjsf-markdown"]},"x-vjsf-locales":["en","fr"],"type":"object","additionalProperties":false,"required":["mcpServers"],"layout":{"title":null},"properties":{"mcpServers":{"type":"array","default":[],"title":"MCP servers","description":"Picked from the servers configured for this deployment.","layout":{"itemTitle":"item?.serverId || \"\"","listActions":["add","edit","delete"]},"items":{"type":"object","additionalProperties":false,"required":["serverId"],"properties":{"serverId":{"type":"string","title":"Server","layout":{"comp":"autocomplete","getItems":{"url":{"type":"js-tpl","expr":"${context.apiPath}/autonomous-agents/${context.accountType}/${context.accountId}/mcp-servers","pure":true,"dataAlias":"value","ref":2},"itemsResults":{"type":"js-eval","expr":"data.results","pure":true,"dataAlias":"body","ref":5},"itemTitle":{"type":"js-eval","expr":"item.name","pure":true,"dataAlias":"item","ref":3},"itemKey":{"type":"js-eval","expr":"item.id","pure":true,"dataAlias":"item","ref":4},"itemValue":{"type":"js-eval","expr":"item.id","pure":true,"dataAlias":"item","ref":4}}},"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/mcpServers/items/properties/serverId","errorMessage":{}},"toolFilter":{"type":"array","title":"Only these tools","description":"Leave empty to expose every tool this server offers.","items":{"type":"string","__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/mcpServers/items/properties/toolFilter/items","errorMessage":{}},"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/mcpServers/items/properties/toolFilter","errorMessage":{}}},"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/mcpServers/items","errorMessage":{"required":{"serverId":"required information"}}},"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/mcpServers","errorMessage":{}},"externalMcpServers":{"type":"array","maxItems":50,"default":[],"title":"External MCP servers","description":"Public MCP servers the agent uses anonymously — another data portal, on this platform or elsewhere. Their authors write the descriptions the agent reads, and what it sends them leaves the platform: like web access, this lets them in effect instruct the agent.","layout":{"itemTitle":"item?.url || \"\"","listActions":["add","edit","delete"]},"items":{"type":"object","additionalProperties":false,"required":["url"],"properties":{"url":{"type":"string","minLength":1,"title":"URL","__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/externalMcpServers/items/properties/url","errorMessage":{}}},"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/externalMcpServers/items","errorMessage":{"required":{"url":"required information"}}},"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/externalMcpServers","errorMessage":{}},"activatedSkills":{"type":"array","maxItems":100,"uniqueItems":true,"title":"Opt-in skills","description":"Skills its servers publish as opt-in, offered to the agent only when chosen here. The other skills of its servers are always offered. The list reflects the servers of the saved agent: save a change of its servers to see their skills.","layout":{"comp":"autocomplete","getItems":{"url":{"type":"js-tpl","expr":"${context.apiPath}/autonomous-agents/${context.accountType}/${context.accountId}/${context.agentId}/skills","pure":true,"dataAlias":"value","ref":7},"itemsResults":{"type":"js-eval","expr":"data.results.filter((item, i, all) => item.activation === \"opt-in\" && all.findIndex(other => other.activation === \"opt-in\" && other.name === item.name) === i)","pure":true,"dataAlias":"body","ref":9},"itemTitle":{"type":"js-eval","expr":"item.available === false ? item.name + (context.locale === \"fr\" ? \" (indisponible)\" : \" (unavailable)\") : item.name","pure":true,"dataAlias":"item","ref":8},"itemKey":{"type":"js-eval","expr":"item.name","pure":true,"dataAlias":"item","ref":3},"itemValue":{"type":"js-eval","expr":"item.name","pure":true,"dataAlias":"item","ref":3}}},"items":{"type":"string","minLength":1,"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/activatedSkills/items","errorMessage":{}},"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/activatedSkills","errorMessage":{}},"web":{"type":"object","additionalProperties":false,"required":["enabled"],"title":"Web access","description":"Pages under the allowed URLs are read by the agent as text, and text can contain instructions: their authors can in effect instruct this agent, with its identity and all its tools, and make it send information out. Enable this only on agents with very restricted write and administration capabilities.","properties":{"enabled":{"type":"boolean","default":false,"title":"Read web pages","description":"The agent can read pages, feeds and sitemaps under the allowed URLs, and ask an administrator of the organization, in a conversation, to allow more.","__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/web/properties/enabled","errorMessage":{}},"allowedUrls":{"type":"array","maxItems":100,"default":[],"title":"Allowed URLs","description":"An address can be read when it starts with one of these: \"https://github.com/data-fair\" allows the repositories of that organization only, \"https://www.data.gouv.fr/\" the whole site. A site's robots.txt, sitemaps and search description are readable as soon as one of its addresses is allowed.","layout":{"if":"parent.data?.enabled"},"items":{"type":"string","minLength":1,"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/web/properties/allowedUrls/items","errorMessage":{}},"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/web/properties/allowedUrls","errorMessage":{}}},"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/web","errorMessage":{"required":{"enabled":"required information"}}}},"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#","errorMessage":{"required":{"mcpServers":"required information"}}};
+const schema27 = {"$id":"https://github.com/data-fair/agents/autonomous-agent/form-tools","x-exports":["vjsf"],"x-vjsf":{"xI18n":true,"pluginsImports":["@koumoul/vjsf-markdown"]},"x-vjsf-locales":["en","fr"],"type":"object","additionalProperties":false,"required":["mcpServers"],"layout":{"title":null},"properties":{"mcpServers":{"type":"array","default":[],"title":"MCP servers","description":"Picked from the servers configured for this deployment.","layout":{"itemTitle":"item?.serverId || \"\"","listActions":["add","edit","delete"]},"items":{"type":"object","additionalProperties":false,"required":["serverId"],"properties":{"serverId":{"type":"string","title":"Server","layout":{"comp":"autocomplete","getItems":{"url":{"type":"js-tpl","expr":"${context.apiPath}/autonomous-agents/${context.accountType}/${context.accountId}/mcp-servers","pure":true,"dataAlias":"value","ref":2},"itemsResults":{"type":"js-eval","expr":"data.results","pure":true,"dataAlias":"body","ref":5},"itemTitle":{"type":"js-eval","expr":"item.name","pure":true,"dataAlias":"item","ref":3},"itemKey":{"type":"js-eval","expr":"item.id","pure":true,"dataAlias":"item","ref":4},"itemValue":{"type":"js-eval","expr":"item.id","pure":true,"dataAlias":"item","ref":4}}},"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/mcpServers/items/properties/serverId","errorMessage":{}},"toolFilter":{"type":"array","title":"Only these tools","description":"Leave empty to expose every tool this server offers.","items":{"type":"string","__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/mcpServers/items/properties/toolFilter/items","errorMessage":{}},"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/mcpServers/items/properties/toolFilter","errorMessage":{}}},"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/mcpServers/items","errorMessage":{"required":{"serverId":"Required information"}}},"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/mcpServers","errorMessage":{}},"externalMcpServers":{"type":"array","maxItems":50,"default":[],"title":"External MCP servers","description":"Public MCP servers the agent uses anonymously — another data portal, on this platform or elsewhere. Their authors write the descriptions the agent reads, and what it sends them leaves the platform: like web access, this lets them in effect instruct the agent.","layout":{"itemTitle":"item?.url || \"\"","listActions":["add","edit","delete"]},"items":{"type":"object","additionalProperties":false,"required":["url"],"properties":{"url":{"type":"string","minLength":1,"title":"URL","__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/externalMcpServers/items/properties/url","errorMessage":{}}},"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/externalMcpServers/items","errorMessage":{"required":{"url":"Required information"}}},"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/externalMcpServers","errorMessage":{}},"activatedSkills":{"type":"array","maxItems":100,"uniqueItems":true,"title":"Opt-in skills","description":"Skills its servers publish as opt-in, offered to the agent only when chosen here. The other skills of its servers are always offered. The list reflects the servers of the saved agent: save a change of its servers to see their skills.","layout":{"comp":"autocomplete","getItems":{"url":{"type":"js-tpl","expr":"${context.apiPath}/autonomous-agents/${context.accountType}/${context.accountId}/${context.agentId}/skills","pure":true,"dataAlias":"value","ref":7},"itemsResults":{"type":"js-eval","expr":"data.results.filter((item, i, all) => item.activation === \"opt-in\" && all.findIndex(other => other.activation === \"opt-in\" && other.name === item.name) === i)","pure":true,"dataAlias":"body","ref":9},"itemTitle":{"type":"js-eval","expr":"item.available === false ? item.name + (context.locale === \"fr\" ? \" (indisponible)\" : \" (unavailable)\") : item.name","pure":true,"dataAlias":"item","ref":8},"itemKey":{"type":"js-eval","expr":"item.name","pure":true,"dataAlias":"item","ref":3},"itemValue":{"type":"js-eval","expr":"item.name","pure":true,"dataAlias":"item","ref":3}}},"items":{"type":"string","minLength":1,"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/activatedSkills/items","errorMessage":{}},"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/activatedSkills","errorMessage":{}},"web":{"type":"object","additionalProperties":false,"required":["enabled"],"title":"Web access","description":"Pages under the allowed URLs are read by the agent as text, and text can contain instructions: their authors can in effect instruct this agent, with its identity and all its tools, and make it send information out. Enable this only on agents with very restricted write and administration capabilities.","properties":{"enabled":{"type":"boolean","default":false,"title":"Read web pages","description":"The agent can read pages, feeds and sitemaps under the allowed URLs, and ask an administrator of the organization, in a conversation, to allow more.","__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/web/properties/enabled","errorMessage":{}},"allowedUrls":{"type":"array","maxItems":100,"default":[],"title":"Allowed URLs","description":"An address can be read when it starts with one of these: \"https://github.com/data-fair\" allows the repositories of that organization only, \"https://www.data.gouv.fr/\" the whole site. A site's robots.txt, sitemaps and search description are readable as soon as one of its addresses is allowed.","layout":{"if":"parent.data?.enabled"},"items":{"type":"string","minLength":1,"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/web/properties/allowedUrls/items","errorMessage":{}},"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/web/properties/allowedUrls","errorMessage":{}}},"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#/properties/web","errorMessage":{"required":{"enabled":"Required information"}}}},"__pointer":"https://github.com/data-fair/agents/autonomous-agent/form-tools#","errorMessage":{"required":{"mcpServers":"Required information"}}};
 
 function validate28(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 /*# sourceURL="export5" */;
@@ -1815,8 +1925,9 @@ const compiledLayout = {
   locale: "en",
 
   messages: {
-    errorOneOf: "chose one",
-    errorRequired: "required information",
+    errorOneOf: "Choose one",
+    errorRequired: "Required information",
+    errorWithField: "{message}: {field}",
     addItem: "Add item",
     delete: "Delete",
     edit: "Edit",
@@ -1830,11 +1941,11 @@ const compiledLayout = {
     sort: "Sort",
     up: "Move up",
     down: "Move down",
-    showHelp: "Show a help message",
+    showHelp: "Show help",
     default: "default: ",
     name: "name: ",
     examples: "Examples: ",
-    deprecated: "Warning, this information is deprecated.",
+    deprecated: "Warning: this information is deprecated.",
     keyboardDate: "MM/DD/YYYY",
     keyboardDateTime: "MM/DD/YYYY HH:mm"
   },

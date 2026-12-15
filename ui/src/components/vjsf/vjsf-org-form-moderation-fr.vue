@@ -17,11 +17,124 @@ import checkboxNode from '@koumoul/vjsf/components/nodes/checkbox.vue'
 import selectNode from '@koumoul/vjsf/components/nodes/select.vue'
 
 
-import localizeErrors from "ajv-i18n/localize/fr/index.js";
+const localizeErrors = function localizeErrorsFr (errors) {
+  if (!errors) return
+  /** @type {(n: number, singular: string, plural: string) => string} */
+  const count = (n, singular, plural) => `${n} ${n > 1 ? plural : singular}`
+  /** @type {Record<string, string>} */
+  const typeLabels = { string: 'un texte', number: 'un nombre', integer: 'un nombre entier', boolean: 'vrai ou faux', array: 'une liste', object: 'un objet', null: 'vide' }
+  /** @type {(value: unknown) => string} */
+  const show = (value) => {
+    if (typeof value === 'string') return value
+    if (value === true) return 'oui'
+    if (value === false) return 'non'
+    if (value === null) return 'vide'
+    return JSON.stringify(value)
+  }
+  /** @type {(value: unknown) => unknown} */
+  const num = (value) => typeof value === 'number' ? String(value).replace('.', ',') : value
+  for (const error of errors) {
+    const p = /** @type {Record<string, any>} */(error.params ?? {})
+    let message
+    switch (error.keyword) {
+      case 'required':
+      case 'dependentRequired':
+      case 'dependencies':
+        message = `Information obligatoire : ${p.missingProperty}`
+        break
+      case 'minLength':
+        message = `Doit faire au moins ${count(p.limit, 'caractère', 'caractères')}`
+        break
+      case 'maxLength':
+        message = `Doit faire au plus ${count(p.limit, 'caractère', 'caractères')}`
+        break
+      case 'minimum':
+      case 'maximum':
+      case 'exclusiveMinimum':
+      case 'exclusiveMaximum':
+      case 'formatMinimum':
+      case 'formatMaximum':
+      case 'formatExclusiveMinimum':
+      case 'formatExclusiveMaximum':
+        message = `Doit être ${p.comparison} ${num(p.limit)}`
+        break
+      case 'multipleOf':
+        message = `Doit être un multiple de ${num(p.multipleOf)}`
+        break
+      case 'format':
+        message = `Doit être au format ${p.format}`
+        break
+      case 'pattern':
+        message = `Doit être au format ${p.pattern}`
+        break
+      case 'type':
+        message = `Doit être ${String(p.type).split(',').map(type => typeLabels[type] ?? type).join(' ou ')}`
+        break
+      case 'enum':
+        message = 'Doit être une des valeurs proposées'
+        break
+      case 'const':
+        message = `Doit valoir ${show(p.allowedValue)}`
+        break
+      case 'minItems':
+        message = `Doit contenir au moins ${count(p.limit, 'élément', 'éléments')}`
+        break
+      case 'maxItems':
+      case 'additionalItems':
+      case 'items':
+      case 'unevaluatedItems':
+        message = `Doit contenir au plus ${count(p.limit, 'élément', 'éléments')}`
+        break
+      case 'uniqueItems':
+        message = 'Doit contenir des valeurs distinctes'
+        break
+      case 'contains':
+        if (p.maxContains === undefined) message = `Doit contenir au moins ${count(p.minContains ?? 1, 'élément valide', 'éléments valides')}`
+        else if (p.minContains === p.maxContains) message = `Doit contenir exactement ${count(p.maxContains, 'élément valide', 'éléments valides')}`
+        else message = `Doit contenir entre ${p.minContains ?? 0} et ${count(p.maxContains, 'élément valide', 'éléments valides')}`
+        break
+      case 'minProperties':
+        message = `Doit contenir au moins ${count(p.limit, 'propriété', 'propriétés')}`
+        break
+      case 'maxProperties':
+        message = `Doit contenir au plus ${count(p.limit, 'propriété', 'propriétés')}`
+        break
+      case 'additionalProperties':
+        message = `Propriété non autorisée : ${p.additionalProperty}`
+        break
+      case 'unevaluatedProperties':
+        message = `Propriété non autorisée : ${p.unevaluatedProperty}`
+        break
+      case 'propertyNames':
+        message = `Nom de propriété non valide : ${p.propertyName}`
+        break
+      case 'patternRequired':
+        message = `Doit contenir une propriété au format ${p.missingPattern}`
+        break
+      case 'oneOf':
+      case 'discriminator':
+        message = 'Choisissez une valeur'
+        break
+      case 'anyOf':
+        message = 'Doit correspondre à une des options'
+        break
+      case 'if':
+        message = 'Valeur incompatible'
+        break
+      case 'not':
+      case 'false schema':
+        message = 'Valeur non autorisée'
+        break
+      default:
+        message = 'Valeur non valide'
+    }
+    error.message = message
+  }
+};
 
 const export0 = validate22;
 const schema26 = {"$id":"export0","$ref":"https://github.com/data-fair/agents/settings/org-form-moderation#/properties/moderation/properties/categories/items"};
-const schema28 = {"type":"string","oneOf":[{"const":"anonymous","title":"Anonyme"},{"const":"external","title":"Externe"},{"const":"user","title":"Utilisateur"},{"const":"contrib","title":"Contributeur"},{"const":"admin","title":"Administrateur"}],"__pointer":"https://github.com/data-fair/agents/settings/org-form-moderation#/properties/moderation/properties/categories/items","errorMessage":{"oneOf":"choisissez une valeur"}};
+const schema28 = {"type":"string","oneOf":[{"const":"anonymous","title":"Anonyme"},{"const":"external","title":"Externe"},{"const":"user","title":"Utilisateur"},{"const":"contrib","title":"Contributeur"},{"const":"admin","title":"Administrateur"}],"__pointer":"https://github.com/data-fair/agents/settings/org-form-moderation#/properties/moderation/properties/categories/items","errorMessage":{"oneOf":"Choisissez une valeur"}};
 
 function validate22(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 /*# sourceURL="export0" */;
@@ -209,7 +322,7 @@ validate22.evaluated = {"dynamicProps":false,"dynamicItems":false};
 
 const export1 = validate24;
 const schema29 = {"$id":"export1","$ref":"https://github.com/data-fair/agents/settings/org-form-moderation#"};
-const schema27 = {"$id":"https://github.com/data-fair/agents/settings/org-form-moderation","x-exports":["vjsf"],"x-vjsf":{"xI18n":true},"x-vjsf-locales":["en","fr"],"type":"object","additionalProperties":false,"layout":{"title":null},"definitions":{"RoleQuota":{"type":"object","layout":"card","required":["unlimited","monthlyLimit"],"properties":{"unlimited":{"type":"boolean","title":"Illimité","default":false},"monthlyLimit":{"layout":{"if":"!parent.data.unlimited"},"type":"number","title":"Limite mensuelle","description":"Limite hebdomadaire = mensuelle / 2, limite journalière = mensuelle / 4","default":0,"minimum":0}}}},"properties":{"moderation":{"type":"object","title":"Modération des entrées","layout":{"title":null},"default":{"enabled":false,"categories":["anonymous","external"]},"required":["enabled","categories"],"additionalProperties":false,"properties":{"enabled":{"type":"boolean","title":"Activer la modération des entrées","description":"Si activé, le dernier message utilisateur de chaque requête provenant d'une catégorie modérée est classé avant la réponse du modèle.","default":false,"__pointer":"https://github.com/data-fair/agents/settings/org-form-moderation#/properties/moderation/properties/enabled","errorMessage":{}},"categories":{"type":"array","uniqueItems":true,"default":["anonymous","external"],"title":"Catégories d'utilisateurs modérées","description":"Catégories d'utilisateurs dont les requêtes sont vérifiées par le filtre lorsque la modération est activée.","items":{"type":"string","oneOf":[{"const":"anonymous","title":"Anonyme"},{"const":"external","title":"Externe"},{"const":"user","title":"Utilisateur"},{"const":"contrib","title":"Contributeur"},{"const":"admin","title":"Administrateur"}],"__pointer":"https://github.com/data-fair/agents/settings/org-form-moderation#/properties/moderation/properties/categories/items","errorMessage":{"oneOf":"choisissez une valeur"}},"__pointer":"https://github.com/data-fair/agents/settings/org-form-moderation#/properties/moderation/properties/categories","errorMessage":{}}},"__pointer":"https://github.com/data-fair/agents/settings/org-form-moderation#/properties/moderation","errorMessage":{"required":{"enabled":"information obligatoire","categories":"information obligatoire"}}},"reviewPersonalAssistant":{"type":"boolean","title":"Relire les conversations avec l'assistant personnel","description":"Si activé, les conversations des utilisateurs consentants avec l'assistant personnel sont enregistrées sur le serveur pendant 30 jours pour relecture par un administrateur. Chaque utilisateur doit explicitement accepter. Les conversations avec les agents autonomes sont toujours consultables et ne demandent pas de consentement.","default":false,"__pointer":"https://github.com/data-fair/agents/settings/org-form-moderation#/properties/reviewPersonalAssistant","errorMessage":{}}},"__pointer":"https://github.com/data-fair/agents/settings/org-form-moderation#","errorMessage":{}};
+const schema27 = {"$id":"https://github.com/data-fair/agents/settings/org-form-moderation","x-exports":["vjsf"],"x-vjsf":{"xI18n":true},"x-vjsf-locales":["en","fr"],"type":"object","additionalProperties":false,"layout":{"title":null},"definitions":{"RoleQuota":{"type":"object","layout":"card","required":["unlimited","monthlyLimit"],"properties":{"unlimited":{"type":"boolean","title":"Illimité","default":false},"monthlyLimit":{"layout":{"if":"!parent.data.unlimited"},"type":"number","title":"Limite mensuelle","description":"Limite hebdomadaire = mensuelle / 2, limite journalière = mensuelle / 4","default":0,"minimum":0}}}},"properties":{"moderation":{"type":"object","title":"Modération des entrées","layout":{"title":null},"default":{"enabled":false,"categories":["anonymous","external"]},"required":["enabled","categories"],"additionalProperties":false,"properties":{"enabled":{"type":"boolean","title":"Activer la modération des entrées","description":"Si activé, le dernier message utilisateur de chaque requête provenant d'une catégorie modérée est classé avant la réponse du modèle.","default":false,"__pointer":"https://github.com/data-fair/agents/settings/org-form-moderation#/properties/moderation/properties/enabled","errorMessage":{}},"categories":{"type":"array","uniqueItems":true,"default":["anonymous","external"],"title":"Catégories d'utilisateurs modérées","description":"Catégories d'utilisateurs dont les requêtes sont vérifiées par le filtre lorsque la modération est activée.","items":{"type":"string","oneOf":[{"const":"anonymous","title":"Anonyme"},{"const":"external","title":"Externe"},{"const":"user","title":"Utilisateur"},{"const":"contrib","title":"Contributeur"},{"const":"admin","title":"Administrateur"}],"__pointer":"https://github.com/data-fair/agents/settings/org-form-moderation#/properties/moderation/properties/categories/items","errorMessage":{"oneOf":"Choisissez une valeur"}},"__pointer":"https://github.com/data-fair/agents/settings/org-form-moderation#/properties/moderation/properties/categories","errorMessage":{}}},"__pointer":"https://github.com/data-fair/agents/settings/org-form-moderation#/properties/moderation","errorMessage":{"required":{"enabled":"Information obligatoire","categories":"Information obligatoire"}}},"reviewPersonalAssistant":{"type":"boolean","title":"Relire les conversations avec l'assistant personnel","description":"Si activé, les conversations des utilisateurs consentants avec l'assistant personnel sont enregistrées sur le serveur pendant 30 jours pour relecture par un administrateur. Chaque utilisateur doit explicitement accepter. Les conversations avec les agents autonomes sont toujours consultables et ne demandent pas de consentement.","default":false,"__pointer":"https://github.com/data-fair/agents/settings/org-form-moderation#/properties/reviewPersonalAssistant","errorMessage":{}}},"__pointer":"https://github.com/data-fair/agents/settings/org-form-moderation#","errorMessage":{}};
 const obj0 = {"required":"missingProperty","dependencies":"property","dependentRequired":"property"};
 
 function validate24(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
@@ -868,11 +981,12 @@ const compiledLayout = {
   locale: "fr",
 
   messages: {
-    errorOneOf: "choisissez une valeur",
-    errorRequired: "information obligatoire",
+    errorOneOf: "Choisissez une valeur",
+    errorRequired: "Information obligatoire",
+    errorWithField: "{message} : {field}",
     addItem: "Ajouter un élément",
     delete: "Supprimer",
-    edit: "Éditer",
+    edit: "Modifier",
     confirm: "Confirmer",
     close: "Fermer",
     actions: "Actions",
@@ -881,13 +995,13 @@ const compiledLayout = {
     copy: "Copier",
     paste: "Coller",
     sort: "Trier",
-    up: "Décaler vers le haut",
-    down: "Décaler vers le bas",
-    showHelp: "Afficher un message d'aide",
+    up: "Déplacer vers le haut",
+    down: "Déplacer vers le bas",
+    showHelp: "Afficher l'aide",
     default: "défaut : ",
     name: "nom : ",
     examples: "Exemples : ",
-    deprecated: "Attention, cette information est obsolète.",
+    deprecated: "Attention, cette information est dépréciée.",
     keyboardDate: "JJ/MM/AAAA",
     keyboardDateTime: "JJ/MM/AAAA HH:mm"
   },
