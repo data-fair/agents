@@ -9,6 +9,7 @@
     :no-filter="true"
     :return-object="true"
     :placeholder="t('searchName')"
+    :clearable="!navigate"
     item-title="name"
     density="compact"
     max-width="300"
@@ -43,6 +44,13 @@ import { useAccountNames } from '~/composables/use-account-names'
 
 type Owner = { type: string, id: string, name: string }
 
+/**
+ * `navigate` (default): picking an account opens its page under /admin, and the route says which is picked.
+ * Off: a filter — the choice is only emitted (`update:modelValue`), the route is neither read nor changed.
+ */
+const props = withDefaults(defineProps<{ navigate?: boolean }>(), { navigate: true })
+const emit = defineEmits<{ 'update:modelValue': [owner: Owner | null] }>()
+
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
@@ -54,6 +62,7 @@ const selectedOwner = ref<Owner | null>(null)
 const routeParams = computed(() => route.params as { type?: string, id?: string })
 
 const syncFromRoute = () => {
+  if (!props.navigate) return
   const type = routeParams.value.type
   const id = routeParams.value.id
   if (type && id) {
@@ -88,7 +97,8 @@ const owners = computed(() => {
 })
 
 const onSelect = (o: Owner | null) => {
-  if (o) router.push(`/admin/${o.type}/${o.id}`)
+  if (!props.navigate) emit('update:modelValue', o)
+  else if (o) router.push(`/admin/${o.type}/${o.id}`)
   else router.push('/admin')
 }
 </script>
