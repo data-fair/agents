@@ -43,8 +43,13 @@ test.describe('Superadmin conversations of every account', () => {
     await expect(section.getByTestId('review-row')).toHaveCount(1)
     await expect(section.getByTestId('review-row')).toContainText('Audited')
 
-    // a pasted id opens the thread, in its account
-    await section.getByLabel('Conversation id or link').fill(personal)
+    // a link with no conversation in it says so, rather than doing nothing
+    await section.getByLabel('Conversation id or link').fill('https://x/agents/user/u/chat')
+    await section.getByLabel('Conversation id or link').press('Enter')
+    await expect(section.getByText('No conversation id in this input.')).toBeVisible()
+
+    // a pasted agent-page link opens the thread, in its account
+    await section.getByLabel('Conversation id or link').fill(`https://x/data-fair/agents-activity/agents/a1?view=history&conversation=${personal}`)
     await section.getByLabel('Conversation id or link').press('Enter')
     await expect(page).toHaveURL(new RegExp(`/agents/admin/user/test_agents_standalone/review/${personal}`))
     await expect(page.getByText('hello', { exact: true })).toBeVisible({ timeout: 10000 })

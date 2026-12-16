@@ -21,6 +21,15 @@ test.describe('conversation id from a pasted input', () => {
     assert.equal(conversationIdFromInput('https://x/agents/user/u/chat?conversationId=abc123'), 'abc123')
   })
 
+  test('an agent page link opened on a conversation (?conversation=)', () => {
+    assert.equal(conversationIdFromInput('https://x/data-fair/agents-activity/agents/a1?view=conversation&conversation=XYZ'), 'XYZ')
+    assert.equal(conversationIdFromInput('https://x/agents/organization/o/agents/a1?conversation=XYZ&view=history'), 'XYZ')
+  })
+
+  test('a malformed escape is nothing usable, not an exception', () => {
+    assert.equal(conversationIdFromInput('https://x/review/%E0%A4%A'), undefined)
+  })
+
   test('nothing usable', () => {
     assert.equal(conversationIdFromInput('  '), undefined)
     assert.equal(conversationIdFromInput('https://x/agents/user/u/chat'), undefined)

@@ -91,6 +91,7 @@ en:
   user: User (id or name)
   conversationId: Conversation id or link
   notFound: No reviewable conversation with this id.
+  noId: No conversation id in this input.
 fr:
   agents: Agents
   selectAccount: Sélectionnez une organisation pour gérer la configuration de ses agents.
@@ -104,6 +105,7 @@ fr:
   user: Utilisateur (id ou nom)
   conversationId: Id ou lien de la conversation
   notFound: Aucune conversation consultable avec cet id.
+  noId: Aucun id de conversation dans cette saisie.
 </i18n>
 
 <script lang="ts" setup>
@@ -145,10 +147,14 @@ const idInput = ref('')
 const idError = ref<string>()
 const openConversation = async () => {
   idError.value = undefined
+  if (!idInput.value.trim()) return
   const id = conversationIdFromInput(idInput.value)
-  if (!id) return
-  const res = await fetch(`${$apiPath}/review/conversation/${encodeURIComponent(id)}`, { credentials: 'include' })
-  if (!res.ok) {
+  if (!id) {
+    idError.value = t('noId')
+    return
+  }
+  const res = await fetch(`${$apiPath}/review/conversation/${encodeURIComponent(id)}`, { credentials: 'include' }).catch(() => undefined)
+  if (!res?.ok) {
     idError.value = t('notFound')
     return
   }
