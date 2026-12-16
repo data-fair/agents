@@ -30,7 +30,7 @@ import { partsText } from '../conversations/operations.ts'
 import { purgeConversation } from '../conversations/service.ts'
 import { buildConversationExport, exportFilename } from './operations.ts'
 import { retentionCutoff } from '../retention.ts'
-import { reviewableFilter } from './reviewable.ts'
+import { reviewableFilter, platformReviewFilter } from './reviewable.ts'
 import { PERSONAL_AGENT_IDS } from '@agents/shared/agent-audit'
 import { personalAgentTitle } from '../agent-session/personal-agent.ts'
 import { splitHiddenContext } from '@agents/shared/hidden-context'
@@ -69,6 +69,70 @@ const agentLabels = async (owner: AccountKeys, agentIds: Array<string | undefine
 const agentFields = (label: { title: string, avatarOwner?: AvatarOwner } | undefined) =>
   label ? { agentTitle: label.title, ...(label.avatarOwner ? { avatarOwner: label.avatarOwner } : {}) } : {}
 
+const ROW_PROJECTION = { _id: 0, id: 1, owner: 1, title: 1, userId: 1, userName: 1, createdAt: 1, lastMessageAt: 1, agentId: 1, archivedAt: 1 }
+
+/**
+ * One page of review rows for a conversation filter: the account's list and the superadmin's list of every
+ * account read the same rows, the latter showing whose account each thread is in.
+ */
+const listRows = async (filter: Record<string, any>, page: number, size: number, withOwner = false) => {
+  // A plain find on the conversations collection, where the old version aggregated and grouped the
+  // trace collection to reconstitute one row per conversation. The rows ARE conversations now.
+  const [results, count] = await Promise.all([
+    mongo.conversations
+      .find(filter, { projection: ROW_PROJECTION })
+      .sort({ lastMessageAt: -1 })
+      .skip((page - 1) * size)
+      .limit(size)
+      .toArray(),
+    mongo.conversations.countDocuments(filter)
+  ])
+
+  // Agents are configured per account: their titles are looked up account by account.
+  const owners = new Map<string, AccountKeys>()
+  for (const conversation of results) owners.set(`${conversation.owner.type}:${conversation.owner.id}`, conversation.owner)
+  const labels: Record<string, Record<string, { title: string, avatarOwner?: AvatarOwner }>> = {}
+  await Promise.all([...owners].map(async ([key, owner]) => {
+    labels[key] = await agentLabels(owner, results.filter(c => `${c.owner.type}:${c.owner.id}` === key).map(c => c.agentId))
+  }))
+
+  // The preview is the first thing the person said, read from the conversation rather than dug out
+  // of a stored request body — which is why it is a real preview again.
+  const previews = await Promise.all(results.map(async conversation => {
+    const first = await mongo.messages.findOne(
+      { conversationId: conversation.id, role: 'user' },
+      { projection: { _id: 0, parts: 1 }, sort: { seq: 1 } }
+    )
+    // What the person asked: an action button's hidden context is the page's, not theirs.
+    return splitHiddenContext(partsText((first?.parts ?? []) as any)).visible.slice(0, 150)
+  }))
+
+  return {
+    count,
+    results: results.map((conversation, i) => ({
+      conversationId: conversation.id,
+      ...(withOwner ? { owner: conversation.owner } : {}),
+      title: conversation.title,
+      startedAt: conversation.createdAt,
+      lastMessageAt: conversation.lastMessageAt,
+      userId: conversation.userId,
+      userName: conversation.userName,
+      agentId: conversation.agentId,
+      ...agentFields(conversation.agentId ? labels[`${conversation.owner.type}:${conversation.owner.id}`]?.[conversation.agentId] : undefined),
+      // Surfaced so an admin can see the person has deleted their side of it. An audited thread is
+      // kept as the organization's record; a personal assistant's is purged when its review window
+      // closes, which is worth knowing before relying on it still being there tomorrow.
+      ...(conversation.archivedAt ? { archivedAt: conversation.archivedAt } : {}),
+      preview: previews[i]
+    }))
+  }
+}
+
+const pagination = (query: any) => ({
+  size: Math.min(Math.max(parseInt(String(query.size ?? '20'), 10) || 20, 1), 200),
+  page: Math.max(parseInt(String(query.page ?? '1'), 10) || 1, 1)
+})
+
 const reqOwner = (req: any): AccountKeys => ({ type: req.params.type, id: req.params.id })
 
 /**
@@ -83,8 +147,35 @@ const assertMayReview = async (req: any, owner: AccountKeys) => {
   const session = reqSessionAuthenticated(req)
   assertAccountRole(session, owner, 'admin')
   const settings = await getSettings(owner)
-  return { reviewPersonalAssistant: settings.reviewPersonalAssistant === true, cutoff: retentionCutoff().toISOString() }
+  return {
+    reviewPersonalAssistant: settings.reviewPersonalAssistant === true,
+    cutoff: retentionCutoff().toISOString(),
+    // A superadmin in admin mode opens a thread under the platform's rule (platformReviewFilter), so a row
+    // of their list of every account never opens on a 404. The account's LIST keeps the account's rule.
+    superadmin: !!session.user.adminMode
+  }
 }
+
+/**
+ * The conversations of EVERY account, for a superadmin tracing a situation a client reports.
+ *
+ * The platform's rule (platformReviewFilter): the person's consent is the only gate on the personal
+ * assistant's threads, the organization's setting is not read. Narrowed by `owner` (`<type>:<id>`), `kind`
+ * (`personal` | `agent`) and `user` (an id, or part of a name). Agents are configured per account, so there is
+ * no agent filter here: the account's own list has one.
+ */
+router.get('/', async (req, res, next) => {
+  try {
+    reqAdminMode(req)
+    const { size, page } = pagination(req.query)
+    const [ownerType, ownerId] = typeof req.query.owner === 'string' ? req.query.owner.split(':') : []
+    const owner = ownerType && ownerId ? { type: ownerType, id: ownerId } as AccountKeys : undefined
+    const kind = req.query.kind === 'personal' || req.query.kind === 'agent' ? req.query.kind : undefined
+    const user = typeof req.query.user === 'string' ? req.query.user : undefined
+    const filter = platformReviewFilter({ cutoff: retentionCutoff().toISOString(), owner, kind, user })
+    res.json(await listRows(filter, page, size, true))
+  } catch (err) { next(err) }
+})
 
 /**
  * Resolve a conversation by id alone, for a review link that does not carry the account.
@@ -112,55 +203,13 @@ router.get('/:type/:id', async (req, res, next) => {
     const owner = reqOwner(req)
     const scope = await assertMayReview(req, owner)
 
-    const size = Math.min(Math.max(parseInt(String(req.query.size ?? '20'), 10) || 20, 1), 200)
-    const page = Math.max(parseInt(String(req.query.page ?? '1'), 10) || 1, 1)
+    const { size, page } = pagination(req.query)
     // `agentId`: one agent's conversations, the Conversations tab of its page. Added to the reviewable
     // filter, never in place of it: a personal-assistant thread stays consent-gated when named.
     const agentId = typeof req.query.agentId === 'string' && req.query.agentId ? req.query.agentId : undefined
     const filter = { ...reviewableFilter(owner, scope), ...(agentId ? { agentId } : {}) }
 
-    // A plain find on the conversations collection, where the old version aggregated and grouped the
-    // trace collection to reconstitute one row per conversation. The rows ARE conversations now.
-    const [results, count] = await Promise.all([
-      mongo.conversations
-        .find(filter, { projection: { _id: 0, id: 1, title: 1, userId: 1, userName: 1, createdAt: 1, lastMessageAt: 1, agentId: 1, archivedAt: 1 } })
-        .sort({ lastMessageAt: -1 })
-        .skip((page - 1) * size)
-        .limit(size)
-        .toArray(),
-      mongo.conversations.countDocuments(filter)
-    ])
-
-    // The preview is the first thing the person said, read from the conversation rather than dug out
-    // of a stored request body — which is why it is a real preview again.
-    const labels = await agentLabels(owner, results.map(conversation => conversation.agentId))
-    const previews = await Promise.all(results.map(async conversation => {
-      const first = await mongo.messages.findOne(
-        { conversationId: conversation.id, role: 'user' },
-        { projection: { _id: 0, parts: 1 }, sort: { seq: 1 } }
-      )
-      // What the person asked: an action button's hidden context is the page's, not theirs.
-      return splitHiddenContext(partsText((first?.parts ?? []) as any)).visible.slice(0, 150)
-    }))
-
-    res.json({
-      count,
-      results: results.map((conversation, i) => ({
-        conversationId: conversation.id,
-        title: conversation.title,
-        startedAt: conversation.createdAt,
-        lastMessageAt: conversation.lastMessageAt,
-        userId: conversation.userId,
-        userName: conversation.userName,
-        agentId: conversation.agentId,
-        ...agentFields(conversation.agentId ? labels[conversation.agentId] : undefined),
-        // Surfaced so an admin can see the person has deleted their side of it. An audited thread is
-        // kept as the organization's record; a personal assistant's is purged when its review window
-        // closes, which is worth knowing before relying on it still being there tomorrow.
-        ...(conversation.archivedAt ? { archivedAt: conversation.archivedAt } : {}),
-        preview: previews[i]
-      }))
-    })
+    res.json(await listRows(filter, page, size))
   } catch (err) { next(err) }
 })
 
@@ -174,9 +223,10 @@ router.get('/:type/:id', async (req, res, next) => {
  * Shared by the two routes below so the rendered page and the downloaded file are the SAME read,
  * under the same gate: a reviewer comparing them must not be shown two different things.
  */
-const loadForReview = async (owner: AccountKeys, scope: { reviewPersonalAssistant: boolean, cutoff: string }, conversationId: string) => {
+const loadForReview = async (owner: AccountKeys, scope: { reviewPersonalAssistant: boolean, cutoff: string, superadmin: boolean }, conversationId: string) => {
+  const filter = scope.superadmin ? platformReviewFilter({ cutoff: scope.cutoff, owner }) : reviewableFilter(owner, scope)
   const conversation = await mongo.conversations.findOne(
-    { ...reviewableFilter(owner, scope), id: conversationId },
+    { ...filter, id: conversationId },
     { projection: { _id: 0 } }
   )
   // 404 rather than 403 for a thread that exists but was not consented to: an admin has no
