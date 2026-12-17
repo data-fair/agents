@@ -145,6 +145,9 @@ router.get('/:type/:id', async (req, res, next) => {
 
     res.json({
       count,
+      // Whether the personal assistant's consented threads are part of this list: without it, a list
+      // missing them looks like nothing was recorded, when the threads exist and only the setting hides them.
+      personalAssistantIncluded: scope.reviewPersonalAssistant,
       results: results.map((conversation, i) => ({
         conversationId: conversation.id,
         title: conversation.title,
