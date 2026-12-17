@@ -209,7 +209,12 @@ router.get('/:type/:id', async (req, res, next) => {
     const agentId = typeof req.query.agentId === 'string' && req.query.agentId ? req.query.agentId : undefined
     const filter = { ...reviewableFilter(owner, scope), ...(agentId ? { agentId } : {}) }
 
-    res.json(await listRows(filter, page, size))
+    res.json({
+      ...await listRows(filter, page, size),
+      // Whether the personal assistant's consented threads are part of this list: without it, a list
+      // missing them looks like nothing was recorded, when the threads exist and only the setting hides them.
+      personalAssistantIncluded: scope.reviewPersonalAssistant
+    })
   } catch (err) { next(err) }
 })
 

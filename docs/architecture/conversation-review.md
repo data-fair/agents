@@ -81,7 +81,7 @@ always reviewable (`assertMayReview` no longer refuses).
 
 | Route | What it does |
 | --- | --- |
-| `GET /api/review/:type/:id` | paginated, newest-first list of audited threads plus, with `reviewPersonalAssistant`, consented personal-assistant threads inside the window, each with a real preview of the first user message |
+| `GET /api/review/:type/:id` | paginated, newest-first list of audited threads plus, with `reviewPersonalAssistant`, consented personal-assistant threads inside the window, each with a real preview of the first user message, and `personalAssistantIncluded` (the setting's value) so the list can warn that personal-assistant threads are hidden |
 | `GET /api/review` | **superadmin (admin mode) only**: the conversations of every account under the platform's rule (below), newest first, each row with its `owner`; `owner=<type>:<id>`, `kind=personal\|agent` and `user` (an id, or part of a name) narrow it |
 | `GET /api/review/:type/:id/:conversationId` | one thread: `{ conversation, messages, runs, toolDefinitions, agentTitle, avatarOwner }` (`avatarOwner` for a configured agent with an identity, as on the list's rows) |
 | `GET /api/review/:type/:id/:conversationId/export` | the same, as a JSONL file — **superadmin (admin mode) only** |

@@ -83,4 +83,30 @@ test.describe('Consented review flow', () => {
     // superadmin-only, so rendering it here would offer a button that answers 403.
     await expect(page.getByRole('link', { name: 'Download' })).toHaveCount(0)
   })
+
+  test('the list warns when the personal assistant\'s threads are hidden by the account setting', async ({ page, goToWithAuth }) => {
+    // Off: a consented thread exists but is not listed, and the admin must be told why rather than
+    // conclude that nothing was recorded.
+    await putMockSettings(admin, 'user/test_agents_standalone', { reviewPersonalAssistant: false })
+    await goToWithAuth('/agents/user/test_agents_standalone', 'test_agents_standalone')
+    await page.getByRole('tab', { name: 'Stored conversations' }).click()
+    const warning = page.getByTestId('review-personal-assistant-hidden')
+    await expect(warning).toBeVisible({ timeout: 10000 })
+    const link = warning.getByRole('link', { name: 'Review personal assistant conversations' })
+    await expect(link).toBeVisible()
+    // The link leads to the setting: the account settings are on this same page, above the list, and
+    // a hash alone does not scroll without the router's scrollBehavior (data-fair frames this page).
+    const setting = page.locator('#configuration').getByText('Review personal assistant conversations').first()
+    await link.scrollIntoViewIfNeeded()
+    await expect(setting).not.toBeInViewport()
+    await link.click()
+    await expect(setting).toBeInViewport({ timeout: 5000 })
+
+    // On: nothing is hidden, nothing to warn about.
+    await putMockSettings(admin, 'user/test_agents_standalone', { reviewPersonalAssistant: true })
+    await page.reload()
+    await page.getByRole('tab', { name: 'Stored conversations' }).click()
+    await expect(page.getByText('No stored conversation.')).toBeVisible({ timeout: 10000 })
+    await expect(warning).toHaveCount(0)
+  })
 })

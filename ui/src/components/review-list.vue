@@ -1,5 +1,18 @@
 <template>
   <div>
+    <v-alert
+      v-if="personalAssistantHidden"
+      type="warning"
+      variant="tonal"
+      density="compact"
+      class="mb-3"
+      data-testid="review-personal-assistant-hidden"
+    >
+      {{ t('personalAssistantHidden') }}
+      <router-link :to="`/${accountType}/${accountId}#configuration-moderation`">
+        {{ t('settingName') }}
+      </router-link>
+    </v-alert>
     <p
       v-if="loadError"
       class="text-error text-body-small"
@@ -51,9 +64,13 @@
 en:
   noConversations: No stored conversation.
   loadError: Failed to load conversations.
+  personalAssistantHidden: "Conversations with the personal assistant are not shown here. To show them, and to ask users for their consent, enable the account setting:"
+  settingName: Review personal assistant conversations
 fr:
   noConversations: Aucune conversation enregistrée.
   loadError: Erreur de chargement des conversations.
+  personalAssistantHidden: "Les conversations avec l'assistant personnel ne sont pas affichées ici. Pour les afficher, et demander leur consentement aux utilisateurs, activez le réglage du compte :"
+  settingName: Relire les conversations avec l'assistant personnel
 </i18n>
 
 <script lang="ts" setup>
@@ -108,12 +125,14 @@ const filterQuery = computed(() => Object.fromEntries(Object.entries(props.filte
 // new filter does
 watch([apiBase, () => props.agentId, filterQuery], () => { page.value = 1 })
 
-const rowsFetch = useFetch<{ results: any[], count?: number }>(apiBase, {
+const rowsFetch = useFetch<{ results: any[], count?: number, personalAssistantIncluded?: boolean }>(apiBase, {
   query: computed(() => ({ page: page.value, size: SIZE, ...(props.agentId ? { agentId: props.agentId } : {}), ...filterQuery.value })),
   notifError: false
 })
 const rows = computed(() => rowsFetch.data.value?.results ?? [])
 const accountNames = useAccountNames(() => rows.value.filter(row => row.owner).map(row => ({ type: row.owner.type, id: row.owner.id })))
 const pageCount = computed(() => Math.max(1, Math.ceil((rowsFetch.data.value?.count ?? 0) / SIZE)))
+// One agent's list (a configured agent's page) never holds personal-assistant threads: nothing is hidden there.
+const personalAssistantHidden = computed(() => !props.agentId && rowsFetch.data.value?.personalAssistantIncluded === false)
 const loadError = computed(() => rowsFetch.error.value ? t('loadError') : '')
 </script>

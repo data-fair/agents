@@ -48,6 +48,7 @@ test.describe('Conversation review API', () => {
     assert.equal(res.data.results[0].preview, 'hello')
     assert.equal(res.data.results[0].agentId, 'portal-assistant')
     assert.equal(res.data.results[0].agentTitle, 'Assistant')
+    assert.equal(res.data.personalAssistantIncluded, true)
   })
 
   test('a thread the person did NOT consent to is invisible', async () => {
@@ -62,6 +63,9 @@ test.describe('Conversation review API', () => {
     await chat(false, true)
     const res = await admin.get('/api/review/user/test_agents_standalone')
     assert.equal(res.data.count, 0)
+    // Said in the response, so the list can explain why a consented thread is missing rather than
+    // look empty (the admin would otherwise conclude nothing was recorded).
+    assert.equal(res.data.personalAssistantIncluded, false)
   })
 
   test('a non-admin cannot review', async () => {
