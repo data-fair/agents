@@ -81,7 +81,8 @@ always reviewable (`assertMayReview` no longer refuses).
 
 | Route | What it does |
 | --- | --- |
-| `GET /api/review/:type/:id` | paginated, newest-first list of audited threads plus, with `reviewPersonalAssistant`, consented personal-assistant threads inside the window, each with a real preview of the first user message |
+| `GET /api/review/:type/:id` | paginated, newest-first list of audited threads plus, with `reviewPersonalAssistant`, consented personal-assistant threads inside the window, each with a real preview of the first user message, and `personalAssistantIncluded` (the setting's value) so the list can warn that personal-assistant threads are hidden |
+| `GET /api/review` | **superadmin (admin mode) only**: the conversations of every account under the platform's rule (below), newest first, each row with its `owner`; `owner=<type>:<id>`, `kind=personal\|agent` and `user` (an id, or part of a name) narrow it |
 | `GET /api/review/:type/:id/:conversationId` | one thread: `{ conversation, messages, runs, toolDefinitions, agentTitle, avatarOwner }` (`avatarOwner` for a configured agent with an identity, as on the list's rows) |
 | `GET /api/review/:type/:id/:conversationId/export` | the same, as a JSONL file — **superadmin (admin mode) only** |
 | `GET /api/review/conversation/:conversationId` | resolve which account a thread lives in, for a link that does not carry it |
@@ -95,6 +96,14 @@ asked; an admin able to remove threads one at a time could remove exactly the on
 leave by retention, with their agent, or by a person's GDPR erasure — the one instruction that outranks the
 record, logged as `agents.review.erase`. The list and the page name the agent by its title (a personal
 assistant's built-in name, a configured agent's title; a deleted agent's id stands).
+
+**The superadmin's rule** (`platformReviewFilter`): the same populations without the organization's
+setting. The person's consent is the permission; `reviewPersonalAssistant` only says whether the
+organization's own admins want to read consented threads, and the operator tracing a situation a client
+reports must not be blind to a thread the person agreed to have read. The 30-day window still applies, and
+anonymous threads are never listed. A superadmin in admin mode also opens one thread under this rule, so a
+row of their list never opens on a 404; an account's list keeps the account's rule for everyone. There is no
+agent filter across accounts: agents are configured per account.
 
 `GET /review/conversation/:id` is declared **before** `/:type/:id` and that is load-bearing — two
 segments, so the param route would otherwise match it with `type: 'conversation'`.

@@ -98,7 +98,8 @@ fr:
 </i18n>
 
 <script lang="ts" setup>
-import { computed, ref, shallowRef, toRaw, watch } from 'vue'
+import { computed, nextTick, ref, shallowRef, toRaw, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { mdiGauge, mdiRobotOutline, mdiShieldCheckOutline } from '@mdi/js'
 import { useI18n } from 'vue-i18n'
 import { getAccountRole, useSession } from '@data-fair/lib-vue/session.js'
@@ -240,6 +241,18 @@ const tabValid = ref<Record<TabKey, boolean | null>>({ models: null, quotas: nul
 const valid = computed(() => tabKeys.every(tab => tabValid.value[tab] !== false))
 
 const tab = ref<TabKey>('quotas')
+
+// A link to one of these settings (`#<id>-moderation`, as the stored conversations list gives when the setting
+// hides the personal assistant's threads) opens its tab and scrolls to the section. Watched rather than read
+// once: the link is on this same page, and the section only renders once the settings have loaded.
+const route = useRoute()
+watch([() => route.hash, () => !!editedSettings.value], async ([hash, loaded]) => {
+  const key = hash.startsWith(`#${props.id}-`) ? hash.slice(props.id.length + 2) as TabKey : undefined
+  if (!loaded || !key || !tabKeys.includes(key)) return
+  tab.value = key
+  await nextTick()
+  document.getElementById(props.id)?.scrollIntoView({ behavior: 'smooth' })
+}, { immediate: true })
 const tabs = computed(() => ([
   { key: 'quotas', icon: mdiGauge },
   { key: 'moderation', icon: mdiShieldCheckOutline },

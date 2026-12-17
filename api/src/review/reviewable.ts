@@ -20,3 +20,28 @@ export const reviewableFilter = (owner: AccountKeys, opts: { reviewPersonalAssis
       : [])
   ]
 })
+
+/**
+ * Pure: which conversations of EVERY account a superadmin may review, to trace a situation a client reports.
+ *
+ * The same two populations without the organization's setting: the person's consent is the permission, and
+ * `reviewPersonalAssistant` only says whether the organization's own admins want to read consented threads.
+ * The window still applies (it is what the person consented to), and an anonymous visitor's thread is never
+ * consented. Optional filters narrow it to one account, one kind of agent, or one user (exact id, or a part
+ * of their name).
+ */
+export const platformReviewFilter = (opts: { cutoff: string, owner?: AccountKeys, kind?: 'personal' | 'agent', user?: string }) => {
+  const branches = {
+    agent: { agentId: { $nin: PERSONAL_AGENT_IDS } },
+    personal: { agentId: { $in: PERSONAL_AGENT_IDS }, consentedToReview: true, lastMessageAt: { $gte: opts.cutoff } }
+  }
+  const user = opts.user?.trim()
+  return {
+    ...(opts.owner ? { 'owner.type': opts.owner.type, 'owner.id': opts.owner.id } : {}),
+    anonymous: { $ne: true },
+    $or: opts.kind ? [branches[opts.kind]] : [branches.agent, branches.personal],
+    ...(user
+      ? { $and: [{ $or: [{ userId: user }, { userName: { $regex: user.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' } }] }] }
+      : {})
+  }
+}
