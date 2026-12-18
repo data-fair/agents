@@ -53,6 +53,7 @@
         ref="dFrameRef"
         v-show="state.menuOpen.value"
         :src="resolvedSrc"
+        :iframe-title="chatTitle || 'Assistant'"
         resize="no"
         style="height: 100%; width: 100%;"
         @message="state.onDFrameMessage"
