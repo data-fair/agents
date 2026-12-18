@@ -14,7 +14,7 @@
 
 import { ref } from 'vue'
 import { ofetch } from 'ofetch'
-import { autonomousAgentNhiBody } from '@agents/shared/autonomous-agent-identity'
+import { autonomousAgentNhiBody, type IdentityMembership } from '@agents/shared/autonomous-agent-identity'
 import { $apiPath, $fetch, $sdUrl } from '~/context'
 import { autonomousAgentEditDraft } from '~/utils/autonomous-agent-draft'
 import { enrolmentErrorMessage } from '~/utils/autonomous-agent-enrolment-error'
@@ -50,16 +50,16 @@ export function useAutonomousAgentEnrolment (accountType: string, accountId: str
    *
    * Two phases, because the subject is derived from the agent's id: the agent must exist before its
    * identity can be created. That is why this is an action on a saved agent rather than a field in
-   * the creation form.
+   * the creation form. Its role, department and scopes are the identity's only, never stored on the agent.
    */
-  const enrol = async (autonomousAgent: { id: string, title: string, role?: string, scopes?: string[] }): Promise<void> => {
+  const enrol = async (autonomousAgent: { id: string, title: string }, identity: IdentityMembership & { scopes?: string[] }): Promise<void> => {
     enrolling.value = true
     error.value = null
     try {
       const issuer = await readIssuer()
       const created = await $crossServiceFetch<{ id: string }>(nhisUrl, {
         method: 'POST',
-        body: autonomousAgentNhiBody({ agentId: autonomousAgent.id, title: autonomousAgent.title, issuer, role: autonomousAgent.role, scopes: autonomousAgent.scopes }),
+        body: autonomousAgentNhiBody({ agentId: autonomousAgent.id, title: autonomousAgent.title, issuer, ...identity }),
         credentials: 'include'
       })
       try {
@@ -104,10 +104,10 @@ export function useAutonomousAgentEnrolment (accountType: string, accountId: str
   }
 
   /**
-   * Keep the identity in step with the autonomous agent: simple-directory accepts a name, a role and its maximum
+   * Change the identity: simple-directory accepts a name, a role, a department (`''` leaves it) and its maximum
    * scopes (`null` clears them). Throws; the caller formats the error.
    */
-  const syncIdentity = async (clientId: string, patch: { name?: string, role?: string, scopes?: string[] | null }): Promise<void> => {
+  const syncIdentity = async (clientId: string, patch: { name?: string, role?: string, department?: string, scopes?: string[] | null }): Promise<void> => {
     await $crossServiceFetch(`${nhisUrl}/${clientId}`, { method: 'PATCH', body: patch, credentials: 'include' })
   }
 
@@ -115,14 +115,16 @@ export function useAutonomousAgentEnrolment (accountType: string, accountId: str
   const readScopes = async (): Promise<ScopeRow[]> => scopeRows(await $crossServiceFetch(`${$sdUrl}/api/scopes`, { credentials: 'include' }))
 
   /**
-   * The name and maximum scopes of this identity, from the organization's identity list (simple-directory has no
-   * single-identity read). One missing from the list is declared outside the directory's API (its files, in
-   * dev): its scopes are not editable here.
+   * The name, membership and maximum scopes of this identity, from the organization's identity list
+   * (simple-directory has no single-identity read). One missing from the list is declared outside the
+   * directory's API (its files, in dev): it is not editable here, and its membership is unknown.
    */
-  const readIdentity = async (clientId: string): Promise<{ name?: string, scopes: string[], managedElsewhere: boolean }> => {
-    const list = await $crossServiceFetch<{ results?: { id: string, name?: string, scopes?: string[] }[] }>(nhisUrl, { credentials: 'include' })
+  const readIdentity = async (clientId: string): Promise<{ name?: string, membership?: IdentityMembership, scopes: string[], managedElsewhere: boolean }> => {
+    const list = await $crossServiceFetch<{ results?: { id: string, name?: string, role: string, department?: string, scopes?: string[] }[] }>(nhisUrl, { credentials: 'include' })
     const nhi = list.results?.find(n => n.id === clientId)
-    return nhi ? { name: nhi.name, scopes: nhi.scopes ?? [], managedElsewhere: false } : { scopes: [], managedElsewhere: true }
+    if (!nhi) return { scopes: [], managedElsewhere: true }
+    const membership: IdentityMembership = nhi.department ? { role: nhi.role, department: nhi.department } : { role: nhi.role }
+    return { name: nhi.name, membership, scopes: nhi.scopes ?? [], managedElsewhere: false }
   }
 
   /** Delete the identity from the directory. Throws; the caller formats the error. */

@@ -6,12 +6,12 @@ import AutonomousAgentSchema from '#types/autonomous-agent/schema.js'
  * the tabs cannot drift from it. The page composes the slices back into the whole write body (with the
  * fields no tab shows, nhi and enabled) before saving; the write-req schema validates that body.
  *
- * A tab may hold several slices, in sections the page titles itself (the security tab: role, instructors,
+ * A tab may hold several slices, in sections the page titles itself (the security tab: instructors,
  * approval): `pageTitled` names the properties whose title and description the page shows, read from this
  * same schema, so the form leaves them out rather than showing them twice.
  *
  * @param {string} name
- * @param {('title' | 'persona' | 'instructions' | 'mcpServers' | 'externalMcpServers' | 'activatedSkills' | 'web' | 'approvalRoutes' | 'instructors' | 'role' | 'memory')[]} keys
+ * @param {('title' | 'persona' | 'instructions' | 'mcpServers' | 'externalMcpServers' | 'activatedSkills' | 'web' | 'approvalRoutes' | 'instructors' | 'memory')[]} keys
  * @param {{ pageTitled?: string[] }} [options]
  */
 export const autonomousAgentFormPart = (name, keys, { pageTitled = [] } = {}) => {
