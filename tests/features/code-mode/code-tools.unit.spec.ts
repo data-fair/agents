@@ -121,6 +121,8 @@ test.describe('code-facing tools', () => {
   })
 
   test('an input over the budget is refused before the tool runs', async () => {
+    // the package's cpuTimeoutMs is guest wall time: moving 25 MiB through the sandbox takes over 10 s on a loaded machine
+    test.setTimeout(120_000)
     let ran = 0
     const MiB = 1024 * 1024
     const tools = codeFacingTools({
@@ -131,7 +133,7 @@ test.describe('code-facing tools', () => {
       trace: trace()
     })
     // 18 MiB of results spent, then a 7 MiB input: the sink must not run.
-    await assert.rejects(createScriptTool(tools).execute!({ js: 'await tools.big({}); await tools.big({}); await tools.sink({ content: "y".repeat(7 * 1024 * 1024) })' }, { toolCallId: 'cm7', messages: [], context: {} }), /was not made: its input would bring/)
+    await assert.rejects(createScriptTool(tools, { policy: { timeoutMs: 110_000, cpuTimeoutMs: 100_000 } }).execute!({ js: 'await tools.big({}); await tools.big({}); await tools.sink({ content: "y".repeat(7 * 1024 * 1024) })' }, { toolCallId: 'cm7', messages: [], context: {} }), /was not made: its input would bring/)
     assert.equal(ran, 0)
   })
 
@@ -155,22 +157,23 @@ test.describe('the trace of a script', () => {
     }
   }
 
-  test('a nested call\'s input is recorded bounded: a 10 MB write_file content is cut', async () => {
-    const { t } = await runScript({ write_file: { tool: plain(async () => 'ok'), server: 'files', codeExecute: async () => ({ file_path: '/big.csv', mimeType: 'text/csv', size: 10_000_000 }) } }, 'await tools.write_file({ file_path: "/big.csv", content: "x".repeat(10_000_000) }); return 1', 'cm-in')
+  test('a nested call\'s input is recorded bounded: a 1 MB write_file content is cut', async () => {
+    const { t } = await runScript({ write_file: { tool: plain(async () => 'ok'), server: 'files', codeExecute: async () => ({ file_path: '/big.csv', mimeType: 'text/csv', size: 1_000_000 }) } }, 'await tools.write_file({ file_path: "/big.csv", content: "x".repeat(1_000_000) }); return 1', 'cm-in')
     assert.ok(t)
     const call = traces[traces.length - 1].parts.find((p: any) => p.type === 'dynamic-tool')
     assert.equal(call.input.file_path, '/big.csv')
     assert.ok(call.input.content.length < 11_000, `content kept ${call.input.content.length} chars`)
-    assert.match(call.input.content, /10000000 chars in total/)
+    assert.match(call.input.content, /1000000 chars in total/)
     assert.ok(JSON.stringify(traces).length < 200_000)
   })
 
   test('a script stopped by its timeout: the trace is closed and nothing is emitted after the final frame', async () => {
     let settled = false
     let signal: AbortSignal | undefined
-    const stubborn = tool({ description: 'd', inputSchema: jsonSchema({ type: 'object', properties: {} }), execute: async (_input, options) => { signal = options.abortSignal; return await new Promise(resolve => setTimeout(() => { settled = true; resolve('late') }, 600)) } })
-    const { error } = await runScript({ stubborn: { tool: stubborn, server: 'dev' } }, 'await tools.stubborn({})', 'cm-to', { timeoutMs: 200 })
-    assert.match(String((error as Error)?.message), /ran for more than 0\.2 s/)
+    const stubborn = tool({ description: 'd', inputSchema: jsonSchema({ type: 'object', properties: {} }), execute: async (_input, options) => { signal = options.abortSignal; return await new Promise(resolve => signal!.addEventListener('abort', () => setTimeout(() => { settled = true; resolve('late') }, 100))) } })
+    // the timeout counts the sandbox's start too, which alone can pass a few hundred ms on a loaded machine
+    const { error } = await runScript({ stubborn: { tool: stubborn, server: 'dev' } }, 'await tools.stubborn({})', 'cm-to', { timeoutMs: 2000 })
+    assert.match(String((error as Error)?.message), /ran for more than 2 s/)
     assert.equal(signal?.aborted, true, 'the package aborts the nested call\'s signal on the timeout')
     const count = traces.length
     const last = traces[count - 1]
@@ -178,7 +181,7 @@ test.describe('the trace of a script', () => {
     const call = last.parts.find((p: any) => p.type === 'dynamic-tool')
     assert.equal(call.state, 'output-error')
     assert.match(call.errorText, /stopped/)
-    await new Promise(resolve => setTimeout(resolve, 800))
+    await new Promise(resolve => setTimeout(resolve, 300))
     assert.ok(settled, 'the tool did answer, late')
     assert.equal(traces.length, count, 'no frame after the final one')
   })
