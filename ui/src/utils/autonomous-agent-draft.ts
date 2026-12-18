@@ -17,6 +17,8 @@ export function autonomousAgentEditDraft (autonomousAgent: Record<string, any>):
   for (const key of AUTONOMOUS_AGENT_WRITABLE_KEYS) {
     if (autonomousAgent[key] !== undefined) draft[key] = autonomousAgent[key]
   }
+  // An agent's role is its identity's, in simple-directory (shared/autonomous-agent-identity.ts): one stored
+  // before it moved there is not writable any more, and the PUT would refuse it.
   // Arrays the form edits in place must exist, or vjsf has nothing to add an item to.
   draft.mcpServers = autonomousAgent.mcpServers ?? []
   // The defaults the form materializes on load, listed rather than walked from the schema: the agent
@@ -27,7 +29,6 @@ export function autonomousAgentEditDraft (autonomousAgent: Record<string, any>):
   // and the leave guard then held every navigation away from the page.
   if (draft.instructions === '') delete draft.instructions
   draft.instructors = autonomousAgent.instructors ?? []
-  draft.role = autonomousAgent.role ?? 'user'
   draft.approvalRoutes = { ...DEFAULT_APPROVAL_ROUTES, ...autonomousAgent.approvalRoutes }
   draft.memory = autonomousAgent.memory ?? { enabled: false }
   draft.web = autonomousAgent.web ?? { enabled: false }

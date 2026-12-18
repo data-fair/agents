@@ -39,9 +39,16 @@
              is on a wrapper because a disabled button receives no hover. -->
         <template v-else>
           <span>{{ t('noIdentity') }}</span>
+          <!-- What the identity will be in the organization: its own, in simple-directory, chosen as it is created. -->
+          <identity-membership-fields
+            v-model="enrolMembership"
+            :account-id="accountId"
+            fresh
+            inline
+          />
           <span :title="hasDiff ? t('saveFirst') : undefined">
             <v-btn
-              :disabled="hasDiff"
+              :disabled="hasDiff || !enrolMembership.role"
               :loading="enrolling"
               :text="t('enrol')"
               color="warning"
@@ -164,24 +171,33 @@
           <h2 class="text-title-large mb-2">
             {{ t('sections.rights') }}
           </h2>
-          <v-form v-model="partValid.role">
-            <vjsf-autonomous-agent-form-role
-              :model-value="parts.role"
-              :options="vjsfOptions"
-              :locale="locale"
-              @update:model-value="(data: any) => onPartUpdate('role', data)"
-            />
-          </v-form>
-          <!-- Not part of the agent document: the identity's maximum scopes live on its NHI in simple-directory. -->
-          <template v-if="agent.nhi?.clientId">
+          <!-- Not part of the agent document: the identity's role, department and maximum scopes live on its NHI
+               in simple-directory, which the organization's members page edits too. -->
+          <p
+            v-if="!agent.nhi?.clientId"
+            class="text-body-medium text-medium-emphasis"
+          >
+            {{ t('rightsNeedIdentity') }}
+          </p>
+          <template v-else>
             <v-alert
-              v-if="scopesError"
-              :text="scopesError"
+              v-if="identityError"
+              :text="identityError"
               type="error"
               variant="outlined"
               class="my-2"
               data-testid="autonomous-agent-scopes-error"
             />
+            <v-form
+              v-if="membership"
+              v-model="membershipValid"
+            >
+              <identity-membership-fields
+                v-model="membership"
+                :account-id="accountId"
+                :readonly="scopesElsewhere"
+              />
+            </v-form>
             <nhi-scopes-field
               v-model="scopes"
               :items="scopeItems"
@@ -289,12 +305,9 @@ en:
   enrol: Create the identity
   enrolFailed: The identity of this autonomous agent could not be created
   saveFirst: Save or cancel your changes before creating the identity.
-  scopesRefused: "The directory refused the scopes, nothing was saved: {message}"
-  syncFailed: "The agent is saved, but the directory did not accept the new {field}: {message}. The identity keeps the previous value."
-  fields:
-    name: name
-    role: role
-    both: name and role
+  rightsNeedIdentity: The agent's role, department and scopes are those of its identity, once created.
+  identityRefused: "The directory refused the change to the identity, nothing was saved: {message}"
+  syncFailed: "The agent is saved, but the directory did not accept the new name: {message}. The identity keeps the previous value."
   unreachableSites: "These sites of the organization use their own sign-in: the agent cannot act on them as itself, only anonymously: {sites}"
 fr:
   title: Ce qu'est l'agent et ce qu'il fait
@@ -313,12 +326,9 @@ fr:
   enrol: Créer l'identité
   enrolFailed: L'identité de cet agent autonome n'a pas pu être créée
   saveFirst: Enregistrez ou annulez vos modifications avant de créer l'identité.
-  scopesRefused: "L'annuaire a refusé les portées, rien n'a été enregistré : {message}"
-  syncFailed: "L'agent est enregistré, mais l'annuaire n'a pas accepté le nouveau {field} : {message}. L'identité garde l'ancienne valeur."
-  fields:
-    name: nom
-    role: rôle
-    both: nom et rôle
+  rightsNeedIdentity: Le rôle, le département et les portées de l'agent sont ceux de son identité, une fois créée.
+  identityRefused: "L'annuaire a refusé la modification de l'identité, rien n'a été enregistré : {message}"
+  syncFailed: "L'agent est enregistré, mais l'annuaire n'a pas accepté le nouveau nom : {message}. L'identité garde l'ancienne valeur."
   unreachableSites: "Ces sites de l'organisation ont leur propre authentification : l'agent ne peut pas y agir en son nom, seulement anonymement : {sites}"
 </i18n>
 
@@ -331,17 +341,15 @@ import DfSectionTabs from '@data-fair/lib-vuetify/section-tabs.vue'
 import OwnerAvatar from '@data-fair/lib-vuetify/owner-avatar.vue'
 import { useAsyncAction } from '@data-fair/lib-vue/async-action.js'
 import { useLeaveGuard } from '@data-fair/lib-vue/leave-guard.js'
-import { autonomousAgentNhiName, identityPatch } from '@agents/shared/autonomous-agent-identity'
+import { autonomousAgentNhiName, identityPatch, membershipPatch, type IdentityMembership } from '@agents/shared/autonomous-agent-identity'
 import missionSlice from '../../../../api/doc/autonomous-agents/autonomous-agent-form-mission/schema.js'
 import toolsSlice from '../../../../api/doc/autonomous-agents/autonomous-agent-form-tools/schema.js'
-import roleSlice from '../../../../api/doc/autonomous-agents/autonomous-agent-form-role/schema.js'
 import instructorsSlice from '../../../../api/doc/autonomous-agents/autonomous-agent-form-instructors/schema.js'
 import approvalSlice from '../../../../api/doc/autonomous-agents/autonomous-agent-form-approval/schema.js'
 import autonomousAgentSchema from '../../../../api/types/autonomous-agent/schema.js'
 import memorySlice from '../../../../api/doc/autonomous-agents/autonomous-agent-form-memory/schema.js'
 import VjsfAutonomousAgentFormMission from '~/components/vjsf/vjsf-autonomous-agent-form-mission.vue'
 import VjsfAutonomousAgentFormTools from '~/components/vjsf/vjsf-autonomous-agent-form-tools.vue'
-import VjsfAutonomousAgentFormRole from '~/components/vjsf/vjsf-autonomous-agent-form-role.vue'
 import VjsfAutonomousAgentFormInstructors from '~/components/vjsf/vjsf-autonomous-agent-form-instructors.vue'
 import VjsfAutonomousAgentFormApproval from '~/components/vjsf/vjsf-autonomous-agent-form-approval.vue'
 import VjsfAutonomousAgentFormMemory from '~/components/vjsf/vjsf-autonomous-agent-form-memory.vue'
@@ -349,6 +357,7 @@ import AgentMemoryPanel from '~/components/agent-memory-panel.vue'
 import AgentAvatarField from '~/components/agent-page/agent-avatar-field.vue'
 import FormActions from '~/components/form-actions.vue'
 import NhiScopesField from '~/components/agent-page/nhi-scopes-field.vue'
+import IdentityMembershipFields from '~/components/agent-page/identity-membership-fields.vue'
 import { sameScopes, scopesPatchValue, type ScopeRow } from '~/utils/nhi-scopes'
 import { autonomousAgentEditDraft } from '~/utils/autonomous-agent-draft'
 import { enrolmentErrorMessage } from '~/utils/autonomous-agent-enrolment-error'
@@ -375,11 +384,10 @@ const router = useRouter()
 
 // Each slice is a part of the agent schema (api/doc/autonomous-agents/autonomous-agent-form-part.js): the
 // fields of a form are read from its slice, so they cannot drift. A tab shows one slice, or several in sections.
-type PartKey = 'mission' | 'tools' | 'role' | 'instructors' | 'approval' | 'memory'
+type PartKey = 'mission' | 'tools' | 'instructors' | 'approval' | 'memory'
 const PART_FIELDS: Record<PartKey, string[]> = {
   mission: Object.keys(missionSlice.properties),
   tools: Object.keys(toolsSlice.properties),
-  role: Object.keys(roleSlice.properties),
   instructors: Object.keys(instructorsSlice.properties),
   approval: Object.keys(approvalSlice.properties),
   memory: Object.keys(memorySlice.properties)
@@ -390,7 +398,7 @@ type TabKey = 'mission' | 'tools' | 'security' | 'memory'
 const TAB_PARTS: Record<TabKey, PartKey[]> = {
   mission: ['mission'],
   tools: ['tools'],
-  security: ['role', 'instructors', 'approval'],
+  security: ['instructors', 'approval'],
   memory: ['memory']
 }
 const tabKeys = Object.keys(TAB_PARTS) as TabKey[]
@@ -406,21 +414,31 @@ const schemaText = (key: 'instructors' | 'approvalRoutes', annotation: 'title' |
 // agent. It also fills the defaults the forms materialize, so a page merely opened has nothing to save.
 const draft = ref<Record<string, any>>({})
 const saved = ref<Record<string, any>>({})
-// The identity's maximum scopes, edited beside the draft: they are the NHI's in simple-directory, not the agent's.
+// The identity's membership (role, department) and maximum scopes, edited beside the draft: they are the NHI's in
+// simple-directory, not the agent's. The membership is null until read, and stays so when it cannot be.
+const membership = ref<IdentityMembership | null>(null)
+const savedMembership = ref<IdentityMembership | null>(null)
+const membershipValid = ref<boolean | null>(null)
 const scopes = ref<string[]>([])
 const savedScopes = ref<string[]>([])
 const scopesElsewhere = ref(false)
 const scopeItems = ref<ScopeRow[]>([])
-const scopesError = ref<string | null>(null)
+const identityError = ref<string | null>(null)
 const scopesChanged = computed(() => !scopesElsewhere.value && !sameScopes(scopes.value, savedScopes.value))
+const membershipChange = computed(() => !scopesElsewhere.value && membership.value && savedMembership.value
+  ? membershipPatch(savedMembership.value, membership.value)
+  : null)
+// What the identity is created with, from the button beside "no identity yet".
+const enrolMembership = ref<IdentityMembership>({ role: 'user' })
 
 const reset = () => {
   draft.value = autonomousAgentEditDraft(props.agent)
   saved.value = autonomousAgentEditDraft(props.agent)
   scopes.value = [...savedScopes.value]
+  membership.value = savedMembership.value && { ...savedMembership.value }
 }
 
-const hasDiff = computed(() => scopesChanged.value || JSON.stringify(canonical(draft.value)) !== JSON.stringify(canonical(saved.value)))
+const hasDiff = computed(() => scopesChanged.value || !!membershipChange.value || JSON.stringify(canonical(draft.value)) !== JSON.stringify(canonical(saved.value)))
 
 // The agent is re-read after a change made outside this form — the status block's enabled switch saves on its
 // own. Unsaved edits survive it: the stored agent becomes the new baseline, and only `enabled` (on no tab)
@@ -445,7 +463,7 @@ const pick = (source: Record<string, any>, keys: string[]) =>
   Object.fromEntries(keys.filter(key => source[key] !== undefined).map(key => [key, source[key]]))
 const sameContent = (a: any, b: any) => JSON.stringify(canonical(a)) === JSON.stringify(canonical(b))
 
-const parts = shallowRef<Record<PartKey, Record<string, any>>>({ mission: {}, tools: {}, role: {}, instructors: {}, approval: {}, memory: {} })
+const parts = shallowRef<Record<PartKey, Record<string, any>>>({ mission: {}, tools: {}, instructors: {}, approval: {}, memory: {} })
 let composed: Record<string, any> | null = null
 watch(draft, (value) => {
   if (toRaw(value) === composed) return
@@ -464,9 +482,9 @@ const onPartUpdate = (part: PartKey, data: Record<string, any>) => {
 }
 
 // v-form reports null until validated: only an explicit false blocks the save
-const partValid = ref<Record<PartKey, boolean | null>>({ mission: null, tools: null, role: null, instructors: null, approval: null, memory: null })
-const valid = computed(() => partKeys.every(key => partValid.value[key] !== false))
-const tabInvalid = (tab: TabKey) => TAB_PARTS[tab].some(key => partValid.value[key] === false)
+const partValid = ref<Record<PartKey, boolean | null>>({ mission: null, tools: null, instructors: null, approval: null, memory: null })
+const valid = computed(() => partKeys.every(key => partValid.value[key] !== false) && membershipValid.value !== false)
+const tabInvalid = (tab: TabKey) => TAB_PARTS[tab].some(key => partValid.value[key] === false) || (tab === 'security' && membershipValid.value === false)
 
 // The tab lives in the query, apart from the page's own `tab`, so a reload or a shared link keeps it.
 const tab = computed({
@@ -491,12 +509,12 @@ const tabs = computed(() => tabKeys.map(key => ({
 /**
  * `context` is load-bearing, not decoration: the MCP server picker is an autocomplete whose getItems url
  * interpolates ${context.apiPath}/${context.accountType}/${context.accountId}, and the access-ref variants
- * of the instructors field and the role picker use ${context.owner.*} — without these the pickers fetch a
+ * of the instructors field use ${context.owner.*} — without these the pickers fetch a
  * broken url and silently offer nothing.
  *
  * `fetch` is json-layout's getItems fetcher, not the app's $fetch (which carries our API baseURL and would
- * prefix simple-directory urls into it, see use-autonomous-agent-enrolment.ts). The access-ref schema and
- * the role picker name simple-directory root-absolute, so it is rewritten onto $sitePath here.
+ * prefix simple-directory urls into it, see use-autonomous-agent-enrolment.ts). The access-ref schema names
+ * simple-directory urls root-absolute, so they are rewritten onto $sitePath here.
  */
 const vjsfOptions = computed(() => ({
   validateOn: 'input' as const,
@@ -540,26 +558,29 @@ const resyncName = async (clientId: string, directoryName: string | undefined) =
   try {
     await syncIdentity(clientId, { name: expected })
   } catch (err) {
-    syncError.value = t('syncFailed', { field: t('fields.name'), message: enrolmentErrorMessage(err) })
+    syncError.value = t('syncFailed', { message: enrolmentErrorMessage(err) })
   }
 }
 
-const loadScopes = async (clientId: string | undefined) => {
+const loadIdentity = async (clientId: string | undefined) => {
   if (!clientId) return
   readScopes().then(rows => { scopeItems.value = rows }).catch(() => { scopeItems.value = [] })
   try {
     const identity = await readIdentity(clientId)
     if (!identity.managedElsewhere) await resyncName(clientId, identity.name)
     savedScopes.value = identity.scopes
+    savedMembership.value = identity.membership ?? null
     scopesElsewhere.value = identity.managedElsewhere
   } catch {
     // unreadable (not an organization admin, the directory down): shown, not editable
     savedScopes.value = []
+    savedMembership.value = null
     scopesElsewhere.value = true
   }
   scopes.value = [...savedScopes.value]
+  membership.value = savedMembership.value && { ...savedMembership.value }
 }
-watch(() => props.agent.nhi?.clientId, loadScopes, { immediate: true })
+watch(() => props.agent.nhi?.clientId, loadIdentity, { immediate: true })
 
 // The organization's sites outside its issuer's realm, where it acts only anonymously. Read once, when the
 // security tab is first shown: the read costs a token request.
@@ -585,7 +606,7 @@ if (typeof arrivedWith === 'string' && arrivedWith) enrolError.value = arrivedWi
 
 const createIdentity = async () => {
   try {
-    await enrol(props.agent)
+    await enrol(props.agent, enrolMembership.value)
     emit('changed')
   } catch {
     // enrolError carries simple-directory's own message, shown above the block.
@@ -597,18 +618,23 @@ const save = useAsyncAction(async () => {
   // Against the saved baseline, before it is replaced by the save: what changed for the identity.
   const patch = identityPatch(saved.value, body)
   const clientId = body.nhi?.clientId
-  // The scopes first, and a refusal stops the save: an administrator narrowing them must never be left
-  // with a saved agent that still has the wider reach. The PUT follows even when only they changed, since it
-  // is what drops the agent's sessions (forgetAgentSessions), so the next turn carries the new scopes.
-  // The baseline moves only once the PUT is done: until then the change stays pending, so a failed PUT
-  // leaves something to save again rather than written scopes with the old sessions still live.
+  // The identity's rights first (membership, scopes), and a refusal stops the save: an administrator
+  // narrowing them must never be left with a saved agent that still has the wider reach. The PUT follows
+  // even when only they changed, since it is what drops the agent's sessions (forgetAgentSessions), so the
+  // next turn carries the new rights. The baselines move only once the PUT is done: until then the change
+  // stays pending, so a failed PUT leaves something to save again rather than new rights with the old
+  // sessions still live.
   const writtenScopes = clientId && scopesChanged.value ? [...scopes.value] : undefined
-  if (clientId && writtenScopes) {
+  const writtenMembership = clientId && membershipChange.value ? { ...membership.value! } : undefined
+  if (clientId && (writtenScopes || writtenMembership)) {
     try {
-      await syncIdentity(clientId, { scopes: scopesPatchValue(writtenScopes) })
-      scopesError.value = null
+      await syncIdentity(clientId, {
+        ...(writtenScopes ? { scopes: scopesPatchValue(writtenScopes) } : {}),
+        ...(membershipChange.value ?? {})
+      })
+      identityError.value = null
     } catch (err) {
-      scopesError.value = t('scopesRefused', { message: enrolmentErrorMessage(err) })
+      identityError.value = t('identityRefused', { message: enrolmentErrorMessage(err) })
       throw err
     }
   }
@@ -616,14 +642,14 @@ const save = useAsyncAction(async () => {
     method: 'PUT', body, credentials: 'include'
   })
   if (writtenScopes) savedScopes.value = writtenScopes
+  if (writtenMembership) savedMembership.value = writtenMembership
   if (clientId && patch) {
     try {
       await syncIdentity(clientId, patch)
       syncError.value = null
     } catch (err) {
       // The divergence is accepted (a read-only directory refuses it), never silent.
-      const field = patch.name && patch.role ? 'both' : patch.name ? 'name' : 'role'
-      syncError.value = t('syncFailed', { field: t(`fields.${field}`), message: enrolmentErrorMessage(err) })
+      syncError.value = t('syncFailed', { message: enrolmentErrorMessage(err) })
     }
   }
   // Saved: the agent re-read next is a fresh start, not a change to keep unsaved edits over.

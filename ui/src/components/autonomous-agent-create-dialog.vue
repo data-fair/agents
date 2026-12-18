@@ -18,15 +18,12 @@
             counter
             autofocus
           />
-          <v-select
-            v-model="role"
-            :items="roles"
-            :label="t('role')"
-            :hint="t('roleHint')"
-            :rules="[v => !!v || t('required')]"
-            class="mb-4"
-            data-testid="autonomous-agent-create-role"
-            persistent-hint
+          <!-- Not part of the agent: the role and department are its identity's, in simple-directory. -->
+          <identity-membership-fields
+            v-if="open"
+            v-model="membership"
+            :account-id="accountId"
+            fresh
           />
           <nhi-scopes-field
             v-model="scopes"
@@ -59,37 +56,32 @@ en:
   title: Create an autonomous agent
   name: Name
   required: Required
-  role: Role in the organization
-  roleHint: What the autonomous agent can do in data-fair, like a member with this role.
   cancel: Cancel
   create: Create
   createFailed: Could not create this autonomous agent.
   notEnrolled: "The autonomous agent was created, but its identity could not be: {reason}"
-  rolesFailed: The organization's roles could not be read, only the default ones are offered.
 fr:
   title: Créer un agent autonome
   name: Nom
   required: Obligatoire
-  role: Rôle dans l'organisation
-  roleHint: Ce que l'agent autonome peut faire dans data-fair, comme un membre ayant ce rôle.
   cancel: Annuler
   create: Créer
   createFailed: Impossible de créer cet agent autonome.
   notEnrolled: "L'agent autonome a été créé, mais pas son identité : {reason}"
-  rolesFailed: Les rôles de l'organisation n'ont pas pu être lus, seuls les rôles par défaut sont proposés.
 </i18n>
 
 <script lang="ts" setup>
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { ofetch } from 'ofetch'
 import { useUiNotif } from '@data-fair/lib-vue/ui-notif.js'
-import { $apiPath, $fetch, $sdUrl } from '~/context'
+import { $apiPath, $fetch } from '~/context'
 import { useAutonomousAgentEnrolment } from '~/composables/use-autonomous-agent-enrolment'
 import { agentDefaults } from '~/utils/autonomous-agent-defaults'
 import { enrolmentErrorMessage } from '~/utils/autonomous-agent-enrolment-error'
 import NhiScopesField from '~/components/agent-page/nhi-scopes-field.vue'
+import IdentityMembershipFields from '~/components/agent-page/identity-membership-fields.vue'
+import type { IdentityMembership } from '@agents/shared/autonomous-agent-identity'
 import type { ScopeRow } from '~/utils/nhi-scopes'
 
 const props = defineProps<{ accountType: string, accountId: string }>()
@@ -102,36 +94,19 @@ const { enrol, readScopes } = useAutonomousAgentEnrolment(props.accountType, pro
 
 // The identity's name in simple-directory, which caps it at 150 characters: keep in step with api/types/autonomous-agent/schema.js.
 const AUTONOMOUS_AGENT_TITLE_MAX = 150
-const DEFAULT_ROLES = ['admin', 'user']
 const formRef = ref<any>(null)
 const title = ref('')
-const role = ref('user')
-const roles = ref<string[]>(DEFAULT_ROLES)
+const membership = ref<IdentityMembership>({ role: 'user' })
 // Nothing chosen by default: an identity with no maximum scopes is unrestricted, what its role allows.
 const scopes = ref<string[]>([])
 const scopeItems = ref<ScopeRow[]>([])
 const saving = ref(false)
 
-// The organization's own roles (simple-directory), so a role it does not have is not offered. Cross-service:
-// ofetch directly, not $fetch, whose baseURL would rewrite the path (see use-autonomous-agent-enrolment).
-const loadRoles = async () => {
-  try {
-    const list = await ofetch<string[]>(`${$sdUrl}/api/organizations/${props.accountId}/roles`, { credentials: 'include' })
-    roles.value = Array.isArray(list) && list.length ? list : DEFAULT_ROLES
-  } catch {
-    roles.value = DEFAULT_ROLES
-    sendUiNotif({ type: 'warning', msg: t('rolesFailed') })
-  }
-  // Least privilege: without a `user` role, the first non-admin one, else none (the admin must choose).
-  if (!roles.value.includes(role.value)) role.value = roles.value.find(r => r !== 'admin') ?? ''
-}
-
 watch(open, (isOpen) => {
   if (!isOpen) return
   title.value = ''
-  role.value = 'user'
+  membership.value = { role: 'user' }
   scopes.value = []
-  loadRoles()
   readScopes().then(rows => { scopeItems.value = rows }).catch(() => { scopeItems.value = [] })
 })
 
@@ -139,14 +114,14 @@ const create = async () => {
   if (saving.value) return
   if (!(await formRef.value?.validate())?.valid) return
   saving.value = true
-  let created: { id: string, title: string, role?: string }
+  let created: { id: string, title: string }
   try {
     const name = title.value.trim()
     // A minimal standard persona: the agent is specialised afterwards, by its instructions and skills.
     const fields = agentDefaults(locale.value === 'fr' ? 'fr' : 'en', name)
     created = await $fetch(`${$apiPath}/autonomous-agents/${props.accountType}/${props.accountId}`, {
       method: 'POST',
-      body: { title: name, role: role.value, ...fields, mcpServers: [], enabled: true },
+      body: { title: name, ...fields, mcpServers: [], enabled: true },
       credentials: 'include'
     })
   } catch (error) {
@@ -156,7 +131,7 @@ const create = async () => {
   }
   let enrolReason = ''
   try {
-    await enrol({ ...created, scopes: scopes.value })
+    await enrol(created, { ...membership.value, scopes: scopes.value })
   } catch (error) {
     // The agent exists; only its identity does not. Say so, and land on the page, where it can be retried.
     const reason = enrolmentErrorMessage(error)

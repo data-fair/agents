@@ -38,12 +38,14 @@ test.describe('Autonomous agents configuration', () => {
     })
   }
 
-  test('creation asks only for a name, a role and its scopes', async ({ page, goToWithAuth }) => {
+  test('creation asks only for a name, a role, a department and its scopes', async ({ page, goToWithAuth }) => {
     await goToWithAuth('/agents/organization/test_agents_org1', 'test_agents_superadmin', asSuperAdmin)
     await page.getByTestId('autonomous-agents-add').click({ timeout: 20000 })
     const dialog = page.locator('.v-overlay--active')
     await expect(dialog.getByTestId('autonomous-agent-create-title')).toBeVisible()
-    await expect(dialog.getByTestId('autonomous-agent-create-role')).toBeVisible()
+    await expect(dialog.getByTestId('autonomous-agent-role')).toBeVisible()
+    // test_agents_org1 has departments: the identity can be placed in one as it is created
+    await expect(dialog.getByTestId('autonomous-agent-department')).toBeVisible()
     await expect(dialog.getByTestId('autonomous-agent-scopes')).toBeVisible()
     // nothing else: no persona, no MCP servers, no client id
     await expect(dialog.getByRole('textbox')).toHaveCount(1)
@@ -64,7 +66,8 @@ test.describe('Autonomous agents configuration', () => {
 
     const listed = (await admin.get('/api/autonomous-agents/organization/test_agents_org1')).data.results
     const agent = listed.find((a: any) => a.title === 'Quality agent')
-    expect(agent.role).toBe('user')
+    // the role is the identity's, in simple-directory, never stored on the agent
+    expect('role' in agent).toBe(false)
     expect(agent.approvalRoutes).toEqual(agentDefaults('en', 'Quality agent').approvalRoutes)
     expect(agent.persona).toBe(agentDefaults('en', 'Quality agent').persona)
     expect(agent.instructions).toBeUndefined()
@@ -103,6 +106,27 @@ test.describe('Autonomous agents configuration', () => {
     await expect.poll(() => directoryDeletes).toEqual(['/simple-directory/api/organizations/test_agents_org1/nhis/nhi-stub'])
   })
 
+  test('creating the identity from the page sends the role and department chosen beside the button', async ({ page, goToWithAuth }) => {
+    const created = await admin.post('/api/autonomous-agents/organization/test_agents_org1', {
+      title: 'Enrolled later', persona: 'x', mcpServers: [], enabled: true
+    })
+    let nhiBody: any
+    await page.route('**/simple-directory/api/organizations/*/nhis', async route => {
+      if (route.request().method() !== 'POST') return route.continue()
+      nhiBody = route.request().postDataJSON()
+      // refused: only the body sent matters here
+      await route.fulfill({ status: 400, contentType: 'text/plain', body: 'refused (test)' })
+    })
+    await goToWithAuth(`/agents/organization/test_agents_org1/agents/${created.data.id}?view=configure`, 'test_agents_superadmin', asSuperAdmin)
+    const status = page.getByTestId('autonomous-agent-status')
+    await status.getByTestId('autonomous-agent-department').click({ timeout: 20000 })
+    await page.locator('.v-overlay--active .v-list-item').filter({ hasText: 'Department 1' }).click()
+    await page.getByTestId('autonomous-agent-enrol').click()
+    await expect(page.getByTestId('autonomous-agent-enrol-error')).toBeVisible({ timeout: 20000 })
+    expect(nhiBody.role).toBe('user')
+    expect(nhiBody.department).toBe('dep1')
+  })
+
   test('creation enrols the identity when the directory accepts it', { tag: '@smoke' }, async ({ page, goToWithAuth }) => {
     let nhiBody: any
     await page.route('**/simple-directory/api/organizations/*/nhis', async route => {
@@ -122,9 +146,43 @@ test.describe('Autonomous agents configuration', () => {
     await page.getByTestId('autonomous-agent-save').click()
     await expect(page).toHaveURL(/\/agents\/organization\/test_agents_org1\/agents\/[^/?]+/, { timeout: 20000 })
     expect(nhiBody.role).toBe('user')
+    // no department chosen, none sent: the identity stays at the organization's root
+    expect('department' in nhiBody).toBe(false)
     // the agent's own name: simple-directory draws its avatar's initials from it
     expect(nhiBody.name).toBe('Enrolled by creation')
     expect('scopes' in nhiBody).toBe(false)
+  })
+
+  test('the creation dialog sends the chosen role and department with the new identity, not with the agent', async ({ page, goToWithAuth }) => {
+    let nhiBody: any
+    let agentBody: any
+    await page.route('**/simple-directory/api/organizations/*/nhis', async route => {
+      if (route.request().method() !== 'POST') return route.continue()
+      nhiBody = route.request().postDataJSON()
+      await route.fulfill({ status: 201, json: { id: 'nhi-stub' } })
+    })
+    await page.route('**/api/autonomous-agents/organization/test_agents_org1', async route => {
+      if (route.request().method() === 'POST') agentBody = route.request().postDataJSON()
+      return route.continue()
+    })
+    await page.route('**/api/autonomous-agents/organization/test_agents_org1/*', async route => {
+      if (route.request().method() !== 'PUT') return route.continue()
+      const current = await (await route.fetch({ method: 'GET' })).json()
+      await route.fulfill({ status: 200, json: { ...current, ...route.request().postDataJSON() } })
+    })
+    await goToWithAuth('/agents/organization/test_agents_org1', 'test_agents_superadmin', asSuperAdmin)
+    await page.getByTestId('autonomous-agents-add').click({ timeout: 20000 })
+    await page.getByTestId('autonomous-agent-create-title').locator('input').fill('In a department')
+    await page.getByTestId('autonomous-agent-role').click()
+    await page.locator('.v-overlay--active .v-list-item').filter({ hasText: /^admin$/ }).click()
+    await page.getByTestId('autonomous-agent-department').click()
+    await page.locator('.v-overlay--active .v-list-item').filter({ hasText: 'Department 1' }).click()
+    await page.getByTestId('autonomous-agent-save').click()
+    await expect(page).toHaveURL(/\/agents\/organization\/test_agents_org1\/agents\/[^/?]+/, { timeout: 20000 })
+    expect(nhiBody.role).toBe('admin')
+    expect(nhiBody.department).toBe('dep1')
+    expect('role' in agentBody).toBe(false)
+    expect('department' in agentBody).toBe(false)
   })
 
   test('the creation dialog sends the chosen scopes with the new identity', async ({ page, goToWithAuth }) => {
@@ -457,12 +515,12 @@ test.describe('Scopes of an autonomous agent\'s identity', () => {
   })
 
   // The NHI list as simple-directory answers it, and every write the page sends, in order.
-  const stubDirectory = async (page: Page, stored: string[] | undefined, patchAnswer?: { status: number, json: any }, name?: string) => {
+  const stubDirectory = async (page: Page, stored: string[] | undefined, patchAnswer?: { status: number, json: any }, name?: string, membership: { role: string, department?: string } = { role: 'user' }) => {
     await stubScopes(page)
     const sent: Array<{ method: string, path: string, body: any }> = []
     await page.route('**/simple-directory/api/organizations/test_agents_org1/nhis**', async route => {
       const req = route.request()
-      if (req.method() === 'GET') return route.fulfill({ json: { count: 1, results: [{ id: 'test_agents_org1_agent_nhi', ...(name ? { name } : {}), ...(stored ? { scopes: stored } : {}) }] } })
+      if (req.method() === 'GET') return route.fulfill({ json: { count: 1, results: [{ id: 'test_agents_org1_agent_nhi', ...membership, ...(name ? { name } : {}), ...(stored ? { scopes: stored } : {}) }] } })
       sent.push({ method: req.method(), path: new URL(req.url()).pathname, body: req.postDataJSON() })
       return route.fulfill(patchAnswer ?? { status: 200, json: {} })
     })
@@ -575,6 +633,55 @@ test.describe('Scopes of an autonomous agent\'s identity', () => {
     await pickScope(page, 'datasets:write')
     await page.getByRole('button', { name: 'Save' }).click()
     await expect(page.getByTestId('autonomous-agent-scopes-error')).toContainText('unknown scope', { timeout: 20000 })
+    expect(sent.map(r => r.method)).toEqual(['PATCH'])
+  })
+
+  test('the role and department are read from the identity', async ({ page, goToWithAuth }) => {
+    await stubDirectory(page, ['datasets:read'], undefined, 'Scoped agent', { role: 'admin', department: 'dep1' })
+    await goToWithAuth(AGENT_PAGE, 'test_agents_superadmin', asSuperAdmin)
+    await expect(page.getByTestId('autonomous-agent-role')).toContainText('admin', { timeout: 20000 })
+    await expect(page.getByTestId('autonomous-agent-department')).toContainText('Department 1')
+  })
+
+  test('changing the role and department patches the identity before the agent, which stores neither', async ({ page, goToWithAuth }) => {
+    const sent = await stubDirectory(page, ['datasets:read'], undefined, 'Scoped agent')
+    const puts: any[] = []
+    await page.route('**/agents/api/autonomous-agents/organization/test_agents_org1/test-fixture', async route => {
+      if (route.request().method() === 'PUT') puts.push(route.request().postDataJSON())
+      return route.fallback()
+    })
+    await goToWithAuth(AGENT_PAGE, 'test_agents_superadmin', asSuperAdmin)
+    await expect(page.getByTestId('autonomous-agent-role')).toContainText('user', { timeout: 20000 })
+    await page.getByTestId('autonomous-agent-role').click()
+    await page.locator('.v-overlay--active .v-list-item').filter({ hasText: /^admin$/ }).click()
+    await page.getByTestId('autonomous-agent-department').click()
+    await page.locator('.v-overlay--active .v-list-item').filter({ hasText: 'Department 1' }).click()
+    await page.getByRole('button', { name: 'Save' }).click()
+    await expect.poll(() => sent.map(r => r.method)).toEqual(['PATCH', 'PUT'])
+    expect(sent[0].body).toEqual({ role: 'admin', department: 'dep1' })
+    expect('role' in puts[0]).toBe(false)
+    // saved: nothing left to save
+    await expect(page.getByRole('button', { name: 'Save' })).toBeHidden()
+  })
+
+  test('leaving the department sends the empty string', async ({ page, goToWithAuth }) => {
+    const sent = await stubDirectory(page, ['datasets:read'], undefined, 'Scoped agent', { role: 'user', department: 'dep1' })
+    await goToWithAuth(AGENT_PAGE, 'test_agents_superadmin', asSuperAdmin)
+    await expect(page.getByTestId('autonomous-agent-department')).toContainText('Department 1', { timeout: 20000 })
+    await page.getByTestId('autonomous-agent-department').locator('.v-field__clearable i').click({ force: true })
+    await page.getByRole('button', { name: 'Save' }).click()
+    await expect.poll(() => sent.map(r => r.method)).toEqual(['PATCH', 'PUT'])
+    expect(sent[0].body).toEqual({ department: '' })
+  })
+
+  test('a refused role change stops the save', async ({ page, goToWithAuth }) => {
+    const sent = await stubDirectory(page, ['datasets:read'], { status: 400, json: 'unknown role' }, 'Scoped agent')
+    await goToWithAuth(AGENT_PAGE, 'test_agents_superadmin', asSuperAdmin)
+    await expect(page.getByTestId('autonomous-agent-role')).toContainText('user', { timeout: 20000 })
+    await page.getByTestId('autonomous-agent-role').click()
+    await page.locator('.v-overlay--active .v-list-item').filter({ hasText: /^admin$/ }).click()
+    await page.getByRole('button', { name: 'Save' }).click()
+    await expect(page.getByTestId('autonomous-agent-scopes-error')).toContainText('unknown role', { timeout: 20000 })
     expect(sent.map(r => r.method)).toEqual(['PATCH'])
   })
 

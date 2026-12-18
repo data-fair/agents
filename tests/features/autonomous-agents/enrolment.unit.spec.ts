@@ -3,7 +3,7 @@
  */
 import { test } from 'playwright/test'
 import assert from 'node:assert/strict'
-import { autonomousAgentNhiBody, autonomousAgentNhiName, autonomousAgentSubject, identityPatch } from '@agents/shared/autonomous-agent-identity'
+import { autonomousAgentNhiBody, autonomousAgentNhiName, autonomousAgentSubject, identityPatch, membershipPatch } from '@agents/shared/autonomous-agent-identity'
 import { enrolmentErrorMessage } from '../../../ui/src/utils/autonomous-agent-enrolment-error.ts'
 import { buildNhi } from '../../../api/src/autonomous-agents/operations.ts'
 import { scopeRows, sameScopes, scopesPatchValue } from '../../../ui/src/utils/nhi-scopes.ts'
@@ -34,6 +34,13 @@ test.describe('autonomousAgentNhiBody', () => {
 
   test('an explicit role overrides the default', () => {
     assert.equal(autonomousAgentNhiBody({ agentId: 'a', title: 't', issuer, role: 'admin' }).role, 'admin')
+  })
+
+  test('carries the department only when one is chosen', () => {
+    // simple-directory places the identity in it at creation, so it need not be set afterwards
+    assert.equal(autonomousAgentNhiBody({ agentId: 'a', title: 't', issuer, department: 'dep1' }).department, 'dep1')
+    assert.equal('department' in autonomousAgentNhiBody({ agentId: 'a', title: 't', issuer, department: '' }), false)
+    assert.equal('department' in autonomousAgentNhiBody({ agentId: 'a', title: 't', issuer }), false)
   })
 
   test('names the identity as the agent, as simple-directory lists it and draws its initials', () => {
@@ -122,20 +129,12 @@ test.describe('buildNhi', () => {
 })
 
 test.describe('identityPatch', () => {
-  test('is null when neither the title nor the role changed', () => {
-    assert.equal(identityPatch({ title: 'A', role: 'user' }, { title: 'A', role: 'user' }), null)
+  test('is null when the title did not change', () => {
+    assert.equal(identityPatch({ title: 'A' }, { title: 'A' }), null)
   })
 
   test('a title change renames the identity', () => {
-    assert.deepEqual(identityPatch({ title: 'A', role: 'user' }, { title: 'B', role: 'user' }), { name: 'B' })
-  })
-
-  test('a role change carries the role only', () => {
-    assert.deepEqual(identityPatch({ title: 'A', role: 'user' }, { title: 'A', role: 'admin' }), { role: 'admin' })
-  })
-
-  test('an undefined role counts as user', () => {
-    assert.equal(identityPatch({ title: 'A' }, { title: 'A', role: 'user' }), null)
+    assert.deepEqual(identityPatch({ title: 'A' }, { title: 'B' }), { name: 'B' })
   })
 
   test('the registration body and the rename use the same name', () => {
@@ -147,6 +146,26 @@ test.describe('identityPatch', () => {
     // simple-directory's initials library takes a parenthesized part as the initials: a suffix drew "Aut"
     assert.equal(autonomousAgentNhiName('Veille des données'), 'Veille des données')
     assert.doesNotMatch(autonomousAgentNhiName('Support'), /\(/)
+  })
+})
+
+test.describe('membershipPatch', () => {
+  // The role and department live on the identity in simple-directory only: what to PATCH there.
+  test('is null when nothing changed', () => {
+    assert.equal(membershipPatch({ role: 'user', department: 'dep1' }, { role: 'user', department: 'dep1' }), null)
+    assert.equal(membershipPatch({ role: 'user' }, { role: 'user' }), null)
+  })
+
+  test('a role change carries the role only', () => {
+    assert.deepEqual(membershipPatch({ role: 'user', department: 'dep1' }, { role: 'admin', department: 'dep1' }), { role: 'admin' })
+  })
+
+  test('a department change carries the department only', () => {
+    assert.deepEqual(membershipPatch({ role: 'user' }, { role: 'user', department: 'dep1' }), { department: 'dep1' })
+  })
+
+  test('leaving the department sends the empty string simple-directory reads as none', () => {
+    assert.deepEqual(membershipPatch({ role: 'user', department: 'dep1' }, { role: 'user' }), { department: '' })
   })
 })
 

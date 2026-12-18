@@ -665,7 +665,8 @@ test.describe('Autonomous agent page', () => {
     // What the agent may do, who may make it act, then what is checked: each a titled section, in that order.
     const security = page.locator('[data-testid^="autonomous-agent-security-"]')
     await expect(security.getByRole('heading', { level: 2 })).toHaveText(['What the agent may do', 'Who may instruct', 'Approval'])
-    await expect(page.getByTestId('autonomous-agent-security-rights').getByRole('combobox', { name: 'Role in the organization' })).toBeVisible()
+    // no identity yet: its role, department and scopes are the identity's, chosen beside the button creating it
+    await expect(page.getByTestId('autonomous-agent-security-rights')).toContainText('those of its identity, once created')
     // what adding someone means is said before the list, not in a tooltip
     await expect(page.getByTestId('autonomous-agent-instructors-warning')).toContainText('borrows this autonomous agent\'s permissions')
     await changesRoute(page, 'Reviewed, then confirmed by a person').check()
@@ -677,10 +678,11 @@ test.describe('Autonomous agent page', () => {
 
     // The kill switch is not part of the form, in any tab (the hidden ones included): it is in the status block.
     await expect(page.locator('#autonomous-agent-configuration').getByRole('checkbox', { name: 'Enabled', exact: true, includeHidden: true })).toHaveCount(0)
-    // The organization's own roles are offered (read from simple-directory), the default selected.
-    const role = page.getByRole('combobox', { name: 'Role in the organization' })
-    await expect(role).toHaveValue('user')
-    await role.click({ force: true })
+    // The organization's own roles are offered beside the identity's creation (read from simple-directory), the
+    // least privilege selected.
+    const role = page.getByTestId('autonomous-agent-status').getByTestId('autonomous-agent-role')
+    await expect(role).toContainText('user')
+    await role.click()
     await expect(page.getByRole('option', { name: 'admin' })).toBeVisible()
     await expect(page.getByRole('option', { name: 'user' })).toBeVisible()
   })

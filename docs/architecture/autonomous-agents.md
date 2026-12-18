@@ -200,12 +200,15 @@ sites does not move it.
   API with the admin's own session (`ui/src/composables/use-autonomous-agent-enrolment.ts`), taking
   the subject from `shared/autonomous-agent-identity.ts` and the issuer from this service's discovery
   document, so neither is restated. It happens **at creation**: the dialog asks for the organization
-  role the identity gets (listed by simple-directory, default `user`), POSTs the agent, which stores
-  that `role`, then enrols the NHI from it. If enrolment fails the agent exists without an identity,
-  and its page offers a "Create the identity" retry. There is no "reuse an existing identity" path:
+  role (listed by simple-directory, default `user`) and department (optional, when the organization has
+  some) the identity gets, POSTs the agent, then enrols the NHI with them. The role and department, like
+  the maximum scopes, are the identity's only and never stored on the agent: the organization's members
+  page edits them too, and a copy here would go stale. If enrolment fails the agent exists without an
+  identity, and its page offers a "Create the identity" retry, with the role and department beside it. There is no "reuse an existing identity" path:
   an agent's identity is always the one created for it, so its subject can never be shared.
-  The identity then follows the agent from the same place. On save, a changed title or role is
-  PATCHed onto the NHI (`identityPatch`, `syncIdentity`), and deleting the agent
+  The identity then follows the agent from the same place. The security tab reads the role, department
+  and scopes from the identity and PATCHes a change before the agent's PUT (`membershipPatch`,
+  `syncIdentity`; a refusal stops the save), a changed title is PATCHed after it (`identityPatch`), and deleting the agent
   removes the agent first, then its identity (best effort, a warning if the directory refuses): an
   identity whose subject names a deleted agent is inert, nothing signs for it, whereas the other order
   could leave a surviving agent with a dead identity. A failed enrolment (the PUT that attaches the

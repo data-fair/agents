@@ -24,17 +24,29 @@ export function autonomousAgentNhiName (title: string): string {
 }
 
 /**
- * What to PATCH on the identity in simple-directory after the autonomous agent was saved: the changed
- * fields only, or null when its name and role are as they were. An undefined role is the default, `user`.
+ * What to PATCH on the identity in simple-directory after the autonomous agent was saved: its new name, or null
+ * when the title is as it was.
  */
-export function identityPatch (
-  saved: { title?: string, role?: string },
-  next: { title?: string, role?: string }
-): { name?: string, role?: string } | null {
-  const patch: { name?: string, role?: string } = {}
-  if (saved.title !== next.title && next.title !== undefined) patch.name = autonomousAgentNhiName(next.title)
-  const nextRole = next.role ?? 'user'
-  if ((saved.role ?? 'user') !== nextRole) patch.role = nextRole
+export function identityPatch (saved: { title?: string }, next: { title?: string }): { name?: string } | null {
+  if (saved.title === next.title || next.title === undefined) return null
+  return { name: autonomousAgentNhiName(next.title) }
+}
+
+/**
+ * The agent's membership in its organization: what it may do, like a member with this role in this department.
+ * It lives on the identity in simple-directory only, never on the agent: the organization's members page
+ * edits it too, and a copy here would go stale.
+ */
+export type IdentityMembership = { role: string, department?: string }
+
+/**
+ * What to PATCH on the identity for a membership change: the changed fields only, or null. Leaving the
+ * department is the empty string, which simple-directory reads as none.
+ */
+export function membershipPatch (saved: IdentityMembership, next: IdentityMembership): { role?: string, department?: string } | null {
+  const patch: { role?: string, department?: string } = {}
+  if (saved.role !== next.role) patch.role = next.role
+  if ((saved.department ?? '') !== (next.department ?? '')) patch.department = next.department ?? ''
   return Object.keys(patch).length ? patch : null
 }
 
@@ -51,6 +63,8 @@ export function autonomousAgentNhiBody (opts: {
   title: string
   issuer: string
   role?: string
+  /** Its department in the organization; none chosen, none sent: the organization's root. */
+  department?: string
   /** Its maximum scopes; none chosen, none sent: unrestricted, what its role allows. */
   scopes?: string[]
 }) {
@@ -65,6 +79,7 @@ export function autonomousAgentNhiBody (opts: {
     // memberships without validating their roles. A reader comparing the two should not conclude the
     // fixtures are wrong.
     role: opts.role ?? 'user',
+    ...(opts.department ? { department: opts.department } : {}),
     provider: { issuer: opts.issuer },
     subject: autonomousAgentSubject(opts.agentId),
     ...(opts.scopes?.length ? { scopes: opts.scopes } : {})

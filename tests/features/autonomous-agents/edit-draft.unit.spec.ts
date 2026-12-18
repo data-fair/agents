@@ -58,7 +58,6 @@ test.describe('autonomousAgentEditDraft', () => {
     const draft = autonomousAgentEditDraft(thin)
     assert.deepEqual(draft.instructors, [])
     assert.deepEqual(draft.approvalRoutes, { write: 'reviewer', destructive: 'reviewer+person' })
-    assert.equal(draft.role, 'user')
     assert.deepEqual(draft.memory, { enabled: false })
     // not allowedUrls: it is hidden while web access is off, and vjsf leaves it out
     assert.deepEqual(draft.web, { enabled: false })
@@ -77,8 +76,9 @@ test.describe('autonomousAgentEditDraft', () => {
     assert.deepEqual(draft.web, { enabled: true, allowedUrls: ['https://github.com/data-fair'] })
   })
 
-  test('keeps a stored role over the default', () => {
-    assert.equal(autonomousAgentEditDraft({ ...stored, role: 'contrib' }).role, 'contrib')
+  test('leaves out a role stored before it moved to the identity', () => {
+    // The role is the identity's, in simple-directory: a stored one must not travel back to the PUT, which refuses it.
+    assert.equal('role' in autonomousAgentEditDraft({ ...stored, role: 'contrib' }), false)
   })
 
   test('treats empty instructions as absent, as the form does', () => {
