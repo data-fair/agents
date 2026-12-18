@@ -11,6 +11,7 @@
     <d-frame
       v-show="state.drawerOpen.value"
       :src="resolvedSrc"
+      :iframe-title="chatTitle || 'Assistant'"
       resize="no"
       style="height: 100%;"
       @message="state.onDFrameMessage"

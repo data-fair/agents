@@ -13,7 +13,7 @@
 </template>
 
 <script lang="ts" setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watchEffect } from 'vue'
 import { useRoute } from 'vue-router'
 import { getAccountRole, useSession } from '@data-fair/lib-vue/session.js'
 import AgentChat from '~/components/agent-chat.vue'
@@ -27,6 +27,7 @@ const accountId = computed(() => route.params.id as string)
 // No default: a title the host did not choose must stay absent, so `AgentChat` can name an agent
 // this page was pointed at (`?agentId=`) rather than always falling back to a generic "Assistant".
 const chatTitle = useStringSearchParam('title')
+watchEffect(() => { document.title = chatTitle.value || 'Assistant' })
 // Names an agent; it does NOT carry prose. The former `?systemPrompt=` on this route let anyone who
 // could craft a link set the model's instructions — the sharpest form of the client-controlled
 // instruction problem, since it needed no host application at all. An unknown id is refused by the
