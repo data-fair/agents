@@ -42,6 +42,16 @@ test.describe('code_mode engine', () => {
     assert.equal(await run(t, 'const a = await tools.echo({ value: "a" }); return a + "!"'), 'echo:a!')
   })
 
+  test('tools lists the tools a script can call, and no other: typeof, in and Object.keys tell the truth', async () => {
+    const t = createScriptTool({ echo })
+    const out = JSON.parse(await run(t, 'return { keys: Object.keys(tools), echo: typeof tools.echo, missing: typeof tools.missing_tool, inEcho: "echo" in tools, inMissing: "missing_tool" in tools }'))
+    assert.deepEqual(out, { keys: ['echo'], echo: 'function', missing: 'undefined', inEcho: true, inMissing: false })
+  })
+
+  test('a script may declare its own tools binding', async () => {
+    assert.equal(await run(createScriptTool({ echo }), 'const tools = 1\nreturn tools'), '1')
+  })
+
   test('console output is returned after the result, never written to the server', async () => {
     const t = createScriptTool({})
     const out = await run(t, 'console.log("rows:", 2, { ok: true }); console.error("careful"); return 1')

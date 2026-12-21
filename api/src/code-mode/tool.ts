@@ -16,7 +16,7 @@ import {
   experimental_isCodeModeApprovalInterrupt as isCodeModeApprovalInterrupt,
   type CodeModeOptions
 } from '@ai-sdk/code-mode'
-import { CODE_MODE_POLICY, withoutPrototypeKeys, MAX_BRACKET_DEPTH, SCRIPT_ARGUMENT_DESCRIPTION, bracketDepth, bracketDepthMessage, WRAPPER_BYTES, wrapScript, renderScriptResult, scriptErrorMessage, describeScriptTool, PAUSED_SCRIPT_MAX_AGE_MS, SCRIPT_RESUME_FAILED_MESSAGE, scriptPauseTooLargeMessage, scriptToolsHead, scriptFormsBlock, type CodeModePolicy, type ScriptToolOffer } from './operations.ts'
+import { CODE_MODE_POLICY, withoutPrototypeKeys, MAX_BRACKET_DEPTH, SCRIPT_ARGUMENT_DESCRIPTION, bracketDepth, bracketDepthMessage, WRAPPER_BYTES, toolNamesBytes, wrapScript, renderScriptResult, scriptErrorMessage, describeScriptTool, PAUSED_SCRIPT_MAX_AGE_MS, SCRIPT_RESUME_FAILED_MESSAGE, scriptPauseTooLargeMessage, scriptToolsHead, scriptFormsBlock, type CodeModePolicy, type ScriptToolOffer } from './operations.ts'
 import { codeOutputSchemaFor } from '../mcp-servers/operations.ts'
 import { noScriptSpent, type ScriptPauses } from './code-tools.ts'
 import { LoopSignal } from '../conversations/operations.ts'
@@ -63,8 +63,9 @@ export const createScriptTool = (tools: Record<string, Tool>, opts: { policy?: P
   const cleaned = Object.fromEntries(Object.entries(tools).map(([name, t]) => [name, t.execute
     ? { ...t, execute: (input: unknown, options: any) => t.execute!(withoutPrototypeKeys(input), options) }
     : t])) as Record<string, Tool>
+  const toolNames = Object.keys(cleaned)
   const options: CodeModeOptions = {
-    executionPolicy: { ...policy, maxSourceBytes: policy.maxSourceBytes + WRAPPER_BYTES },
+    executionPolicy: { ...policy, maxSourceBytes: policy.maxSourceBytes + WRAPPER_BYTES + toolNamesBytes(toolNames) },
     ...(pauses ? { approval: { mode: 'interrupt' as const } } : {})
   }
   const inner = createCodeModeTool(cleaned, options)
@@ -107,7 +108,7 @@ export const createScriptTool = (tools: Record<string, Tool>, opts: { policy?: P
       const resumed = pauses?.resumes.get(executionOptions.toolCallId)
       let result: unknown
       try {
-        result = resumed ? await resume(resumed, executionOptions) : await inner.execute!({ js: wrapScript(js) }, executionOptions)
+        result = resumed ? await resume(resumed, executionOptions) : await inner.execute!({ js: wrapScript(js, toolNames) }, executionOptions)
       } catch (err) {
         // An abort is ours, not the script's: the loop must recognise it.
         if (executionOptions?.abortSignal?.aborted) throw err

@@ -46,7 +46,8 @@ export const CODE_MODE_POLICY = {
   maxBridgeRequests: 100,
   maxInFlightBridgeRequests: 8
 }
-export type CodeModePolicy = typeof CODE_MODE_POLICY
+/** `cpuTimeoutMs`: the package's guest-time limit, left at its default; a spec on a loaded machine raises it. */
+export type CodeModePolicy = typeof CODE_MODE_POLICY & { cpuTimeoutMs?: number }
 
 /**
  * The most tool calls the scripts of one turn may make together. A script is bounded (maxBridgeRequests), but a
@@ -81,7 +82,15 @@ export const SCRIPT_LOG_CHARS = 5_000
  * line, so a syntax error or a stack names the line the model wrote.
  */
 const PRELUDE = 'const __agentLogs = []; const __agentShow = (v) => { if (typeof v === "string") return v; try { return String(JSON.stringify(v)) } catch (e) { return String(v) } }; const __agentLog = (...values) => { __agentLogs.push(values.map(__agentShow).join(" ")) }; const console = { log: __agentLog, info: __agentLog, warn: __agentLog, error: __agentLog, debug: __agentLog }; Object.assign(globalThis.console, console); '
-const SCRIPT_START = 'return { value: await (async () => {'
+/**
+ * The `tools` a script reads: the package's is a Proxy answering every name (an unknown one with a function that
+ * fails when called), so `typeof tools.x`, `'x' in tools` and `Object.keys(tools)` lied about what the turn offers,
+ * and a model checking before calling concluded the wrong thing either way. Shadowed by a frozen object holding the
+ * script's tools only, as a parameter of a wrapper function, so a script may still declare its own `tools`.
+ */
+const toolsBinding = (names: string[]) => `const __agentTools = Object.freeze(Object.assign(Object.create(null), Object.fromEntries(${JSON.stringify(names)}.map((n) => [n, tools[n]])))); `
+const SCRIPT_START = 'return { value: await ((tools) => (async () => {'
+const SCRIPT_END = '\n})())(__agentTools), logs: __agentLogs }'
 
 /**
  * THE ONE LIBRARY a script gets: papaparse, as `Papa`, for CSV — data-fair's own export format, and the one other
@@ -94,11 +103,13 @@ export const PAPAPARSE_VERSION = '5.7.0'
 const PAPAPARSE = readFileSync(createRequire(import.meta.url).resolve('papaparse/papaparse.min.js'), 'utf8')
 const usesPapa = (js: string) => /\bPapa\b/.test(js)
 /** What wrapScript adds to a script at most, beyond the model's own source: the policy's source limit is the model's. */
-export const WRAPPER_BYTES = Buffer.byteLength(PRELUDE + SCRIPT_START) + Buffer.byteLength(PAPAPARSE) + 1024
+export const WRAPPER_BYTES = Buffer.byteLength(PRELUDE + toolsBinding([]) + SCRIPT_START + SCRIPT_END) + Buffer.byteLength(PAPAPARSE) + 1024
+/** What the names of a script's tools add to its wrapper (toolsBinding). */
+export const toolNamesBytes = (names: string[]): number => Buffer.byteLength(JSON.stringify(names))
 
-export const wrapScript = (js: string): string => usesPapa(js)
-  ? `${PRELUDE}const Papa = __agentPapa(); ${SCRIPT_START}${js}\n})(), logs: __agentLogs }\nfunction __agentPapa () { const module = { exports: {} }; const exports = module.exports; ${PAPAPARSE}\nreturn module.exports }`
-  : `${PRELUDE}${SCRIPT_START}${js}\n})(), logs: __agentLogs }`
+export const wrapScript = (js: string, toolNames: string[] = []): string => usesPapa(js)
+  ? `${PRELUDE}${toolsBinding(toolNames)}const Papa = __agentPapa(); ${SCRIPT_START}${js}${SCRIPT_END}\nfunction __agentPapa () { const module = { exports: {} }; const exports = module.exports; ${PAPAPARSE}\nreturn module.exports }`
+  : `${PRELUDE}${toolsBinding(toolNames)}${SCRIPT_START}${js}${SCRIPT_END}`
 
 /** What the model reads: the value (JSON unless a string), cut like any large result, then the console. */
 /**

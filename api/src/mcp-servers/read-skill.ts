@@ -75,7 +75,7 @@ export const createReadSkillTool = (opts: { guides: ServerGuide[] | (() => Serve
     } catch (err) {
       throw new Error(wrapToolResult(server, READ_SKILL_TOOL_NAME, err instanceof Error ? err.message : String(err)))
     }
-    const attached = guides.find(g => g.server === server)?.skills.find(s => s.uri === uri)?.resources
-    return skillEnvelope(server, uri, body, attached)
+    const listed = guides.find(g => g.server === server)?.skills.find(s => s.uri === uri)
+    return skillEnvelope(server, uri, body, listed?.resources, listed?.missingTools)
   }
 })
