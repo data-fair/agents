@@ -46,7 +46,8 @@ export const CODE_MODE_POLICY = {
   maxBridgeRequests: 100,
   maxInFlightBridgeRequests: 8
 }
-export type CodeModePolicy = typeof CODE_MODE_POLICY
+/** `cpuTimeoutMs`: the package's guest-time limit, left at its default; a spec on a loaded machine raises it. */
+export type CodeModePolicy = typeof CODE_MODE_POLICY & { cpuTimeoutMs?: number }
 
 /**
  * The most tool calls the scripts of one turn may make together. A script is bounded (maxBridgeRequests), but a
