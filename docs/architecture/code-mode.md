@@ -451,6 +451,12 @@ returns `{ value, logs }`; it sits entirely on the script's first
 line, so a syntax error or a stack names the line the model wrote. Values are logged as `JSON.stringify`
 would, falling back to `String` for a circular value or a BigInt.
 
+The prelude also replaces the package's `tools`, a Proxy that answers every name (an unknown one with a function
+failing on call): `typeof tools.x` said a missing tool was there and `Object.keys(tools)` listed none, and models
+checking a tool before calling it concluded wrong both ways. The script gets a frozen object holding only its
+tools, as the parameter of a wrapper function, so a script may still declare its own `tools`; the names count in
+the source budget beside `WRAPPER_BYTES`.
+
 What the model reads (`renderScriptResult`): the value (a string as is, anything else as indented JSON, or
 "The script returned nothing."), cut at **20,000** characters with the same truncation notice as any large
 result ([context management](./context-management.md)), then "Console output:" and the log, cut at 5,000.

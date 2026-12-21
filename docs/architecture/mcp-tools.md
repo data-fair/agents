@@ -343,8 +343,8 @@ publishes listed skills (one of them opt-in) and one reachable by URI only.
   no tool stays. Read in full, data-fair's guides of its writes (publish a reuse, create a page) led it to
   answer that a change was impossible rather than open the screen whose tools make it. A skill kept for some
   of its tools carries the others as `missingTools`: its line in the Skills index ends `(not your tools: …)` and
-  `read_skill` adds a note after its body (`missingToolsNote`) to never call them and to do those steps on the
-  person's page. Served whole, data-fair's applications skill had the assistant call `create_application`,
+  `read_skill` adds a note after its body (`missingToolsNote`) to never call them and to take the person to the
+  screen that does those steps, doing them there with its tools. Served whole, data-fair's applications skill had the assistant call `create_application`,
   fail, and invent a permission problem instead of opening the new-application wizard.
 - **In the system prompt**, after the agent's persona, instructions, platform note and identity clauses and before the
   task note and memory (`buildSystemPrompt`): an "Instructions from tool servers" section, one

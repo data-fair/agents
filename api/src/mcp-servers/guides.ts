@@ -173,10 +173,10 @@ export function renderGuidesBlock (guides: ServerGuide[]): string | undefined {
 
 const stripFrontmatter = (text: string) => text.replace(/^---\r?\n[\s\S]*?\r?\n---[ \t]*(\r?\n|$)/, '').trim()
 
-/** A loaded skill as the model reads it: origin-tagged, defused, bounded, with the guidance note. */
 /** What a loaded skill adds when the turn lacks some of its tools (GuideSkill.missingTools). */
 export const missingToolsNote = (tools: string[]) => `You do not have ${tools.map(oneLine).join(', ')}: never call them, and do not guess why. When one of the person's screens does those steps, take the person there yourself (navigate: that screen's tools appear on arrival) and do them with its tools, leaving the person the final confirmation; offer it in one line when they have not asked for it. Only when no screen does them, tell the person how.`
 
+/** A loaded skill as the model reads it: origin-tagged, defused, bounded, with the guidance note. */
 export function skillEnvelope (server: string, uri: string, body: string, attached: string[] = [], missingTools: string[] = []): string {
   // only a SKILL.md has the frontmatter block of the spec: a file's own leading `---` is its content
   const raw = /\/SKILL\.md$/.test(uri) ? stripFrontmatter(body) : body.trim()
