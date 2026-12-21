@@ -341,7 +341,11 @@ publishes listed skills (one of them opt-in) and one reachable by URI only.
   skill none of whose tools it has is hidden, and so is a section of the instructions (a `## ` heading, as
   openapi-mcp renders a tag's guide) that names some of the server's tools and none it was given. Text naming
   no tool stays. Read in full, data-fair's guides of its writes (publish a reuse, create a page) led it to
-  answer that a change was impossible rather than open the screen whose tools make it.
+  answer that a change was impossible rather than open the screen whose tools make it. A skill kept for some
+  of its tools carries the others as `missingTools`: its line in the Skills index ends `(not your tools: …)` and
+  `read_skill` adds a note after its body (`missingToolsNote`) to never call them and to do those steps on the
+  person's page. Served whole, data-fair's applications skill had the assistant call `create_application`,
+  fail, and invent a permission problem instead of opening the new-application wizard.
 - **In the system prompt**, after the agent's persona, instructions, platform note and identity clauses and before the
   task note and memory (`buildSystemPrompt`): an "Instructions from tool servers" section, one
   `<server-instructions server="…">` envelope per server, and a "Skills" index with one line per skill —

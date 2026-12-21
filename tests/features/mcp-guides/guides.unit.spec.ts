@@ -103,6 +103,20 @@ test.describe('a guide cut to the tools a turn was given', () => {
   test('a skill naming only tools it was not given is hidden', () => {
     assert.deepEqual(guideForTools(guide, serverTools, name => reads.has(name)).skills.map(s => s.name), ['read', 'general'])
   })
+  test('a skill kept for some of its tools names the others, which it was not given', () => {
+    const skills = guideForTools(guide, serverTools, name => reads.has(name)).skills
+    assert.deepEqual(skills.find(s => s.name === 'read')!.missingTools, ['portals_create_page'])
+    assert.equal(skills.find(s => s.name === 'general')!.missingTools, undefined)
+  })
+  test('the listing and the loaded skill say which of its tools the turn lacks, and where those steps are done instead', () => {
+    const skill = { name: 'read', description: 'Pages', uri: 'skill://s/read/SKILL.md', tools: ['portals_get_page', 'portals_create_page'], missingTools: ['portals_create_page'] }
+    const block = renderGuidesBlock([{ server: 'data-fair', skills: [skill] }])!
+    assert.match(block, /read — Pages \(not your tools: portals_create_page\)/)
+    const loaded = skillEnvelope('data-fair', skill.uri, 'Call portals_create_page.', [], skill.missingTools)
+    assert.match(loaded, /You do not have portals_create_page/)
+    assert.match(loaded, /take the person there yourself \(navigate/)
+    assert.doesNotMatch(skillEnvelope('data-fair', skill.uri, 'Body.'), /You do not have/)
+  })
   test('a name is matched whole, not as part of a longer one', () => {
     const cut = guideForTools({ server: 's', instructions: '## A\n\nset_note_draft is a page word.', skills: [] }, ['set_note'], () => false)
     assert.equal(cut.instructions, '## A\n\nset_note_draft is a page word.')
