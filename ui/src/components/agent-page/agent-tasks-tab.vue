@@ -117,7 +117,6 @@
             color="primary"
             density="compact"
             class="flex-grow-0 me-2"
-            hide-details
             @update:model-value="setEnabled(task, !!$event)"
           />
           <v-btn

@@ -13,7 +13,7 @@
     >
       Open dialog
     </v-btn>
-    <personal-menu dark-mode-switch />
+    <df-personal-menu dark-mode-switch />
     <df-agent-chat-toggle />
   </v-app-bar>
 
@@ -132,8 +132,6 @@ import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { DfAgentChatToggle, DfAgentChatDrawer } from '@data-fair/lib-vuetify-agents'
 import { useFrameServer } from '@data-fair/lib-vue-agents'
-import personalMenu from '@data-fair/lib-vuetify/personal-menu.vue'
-import DfNavigationRight from '@data-fair/lib-vuetify/navigation-right.vue'
 
 const { t } = useI18n()
 

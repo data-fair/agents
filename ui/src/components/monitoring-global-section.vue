@@ -11,7 +11,6 @@
         :label="t('period')"
         density="compact"
         variant="outlined"
-        hide-details
       />
     </v-col>
     <v-col
@@ -25,7 +24,6 @@
         :label="t('breakdown')"
         density="compact"
         variant="outlined"
-        hide-details
       />
     </v-col>
   </v-row>

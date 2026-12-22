@@ -13,7 +13,7 @@
     >
       Open dialog
     </v-btn>
-    <personal-menu dark-mode-switch />
+    <df-personal-menu dark-mode-switch />
   </v-app-bar>
 
   <v-dialog
@@ -74,7 +74,6 @@ import { ref, onMounted, onUnmounted, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { DfAgentChatMenu } from '@data-fair/lib-vuetify-agents'
 import { useFrameServer } from '@data-fair/lib-vue-agents'
-import personalMenu from '@data-fair/lib-vuetify/personal-menu.vue'
 
 const { t } = useI18n()
 

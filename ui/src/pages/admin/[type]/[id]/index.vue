@@ -151,9 +151,6 @@ import { useRoute, useRouter } from 'vue-router'
 import { useSession } from '@data-fair/lib-vue/session.js'
 import type { Settings } from '#api/types'
 import { mdiAccountMultiple, mdiChartBar, mdiCog, mdiForum, mdiShieldCheckOutline } from '@mdi/js'
-import DfSectionTabs from '@data-fair/lib-vuetify/section-tabs.vue'
-import DfNavigationRight from '@data-fair/lib-vuetify/navigation-right.vue'
-import DfToc from '@data-fair/lib-vuetify/toc.vue'
 import { useSettingsForm } from '~/composables/use-settings-form'
 import FormActions from '~/components/form-actions.vue'
 import AccountSelector from '~/components/account-selector.vue'
@@ -163,7 +160,6 @@ import MonitoringGlobalSection from '~/components/monitoring-global-section.vue'
 import MonitoringIndividualSection from '~/components/monitoring-individual-section.vue'
 import ModerationSection from '~/components/moderation-section.vue'
 import ReviewList from '~/components/review-list.vue'
-import { setBreadcrumbs } from '~/utils/breadcrumbs'
 
 const { t, locale } = useI18n()
 const route = useRoute('/admin/[type]/[id]/')

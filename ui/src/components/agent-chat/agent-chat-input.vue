@@ -11,7 +11,6 @@
         density="compact"
         rows="1"
         max-rows="6"
-        hide-details
         auto-grow
         autofocus
         @keydown.enter.exact.prevent="handleSend"

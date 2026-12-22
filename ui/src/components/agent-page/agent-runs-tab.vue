@@ -15,7 +15,6 @@
         density="compact"
         class="flex-grow-0"
         data-testid="agent-runs-follow-up-filter"
-        hide-details
       />
       <v-spacer />
       <v-select
@@ -26,7 +25,6 @@
         variant="outlined"
         style="max-width: 260px; min-width: 160px"
         data-testid="agent-runs-task-filter"
-        hide-details
         clearable
       />
       <v-select
@@ -36,7 +34,6 @@
         density="compact"
         variant="outlined"
         style="max-width: 220px; min-width: 160px"
-        hide-details
         clearable
       />
     </div>
@@ -61,7 +58,7 @@
         data-testid="agent-run"
       >
         <template #prepend>
-          <owner-avatar
+          <df-owner-avatar
             v-if="agent.avatarOwner"
             :owner="agent.avatarOwner"
             :size="28"
@@ -125,7 +122,6 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { mdiFlagOutline } from '@mdi/js'
 import { useFetch } from '@data-fair/lib-vue/fetch.js'
-import OwnerAvatar from '@data-fair/lib-vuetify/owner-avatar.vue'
 import RunSummary from '~/components/agent-page/run-summary.vue'
 import { runStatuses, runStatusLabel } from '~/utils/run-statuses'
 import { isOpenFollowUp } from '~/utils/follow-ups'

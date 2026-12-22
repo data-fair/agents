@@ -77,7 +77,7 @@
         class="px-3 pt-2 text-body-medium d-flex align-center ga-2"
         data-testid="review-participants"
       >
-        <owner-avatar
+        <df-owner-avatar
           v-if="avatarOwner"
           :owner="avatarOwner"
           :size="24"
@@ -532,7 +532,6 @@ import { useI18n } from 'vue-i18n'
 import { useLocaleDayjs } from '@data-fair/lib-vue/locale-dayjs.js'
 import { useSession } from '@data-fair/lib-vue/session.js'
 import { mdiDownload } from '@mdi/js'
-import OwnerAvatar from '@data-fair/lib-vuetify/owner-avatar.vue'
 import AgentChatMessages from '~/components/agent-chat/agent-chat-messages.vue'
 import ToolGroupList from '~/components/agent-chat/tool-group-list.vue'
 import { groupTools, turnTools, type SourcedTools } from '~/utils/tool-groups'

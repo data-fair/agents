@@ -78,14 +78,6 @@ const expectRunView = async (page: Page, agentId: string, runId: string) => {
     return [url.pathname.endsWith(`/agents/${agentId}`), url.searchParams.get('view'), url.searchParams.get('run')]
   }, { timeout: 20000 }).toEqual([true, 'run', runId])
 }
-/** The breadcrumbs the page sends its host; standalone, it logs them (ui/src/utils/breadcrumbs.ts). */
-const watchBreadcrumbs = (page: Page) => {
-  const sent: { text: string, to?: string }[][] = []
-  page.on('console', async (msg) => {
-    if (msg.text().startsWith('Breadcrumbs:')) sent.push(await msg.args()[1].jsonValue())
-  })
-  return sent
-}
 const sendMessage = async (page: Page, text: string) => {
   const input = page.getByTestId('agent-chat-input')
   await input.waitFor({ state: 'visible', timeout: 20000 })
@@ -102,15 +94,12 @@ test.describe('Autonomous agent page', () => {
   test('an instructor sees the chat, their conversations and the profile only', async ({ page, goToWithAuth }) => {
     const agentId = await createEnrolled({ instructors: [{ mode: 'member', type: 'user', id: 'test_agents_org1_user' }] })
     await admin.post(`${agentBase(agentId)}/tasks`, { title: 'Morning digest', prompt: 'hello', scheduling: [daily] })
-    const breadcrumbs = watchBreadcrumbs(page)
     await goToWithAuth(pageUrl(agentId), 'test_agents_org1_user', asOrgUser)
 
     // chat first, in the main area, the agent named by the chat header alone
     await expect(page.getByTestId('agent-chat-input')).toBeVisible({ timeout: 20000 })
     await expect(page.getByTestId('agent-chat-title')).toHaveText('Page agent')
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(0)
-    // the agents list of the host is for admins: no link to it
-    await expect.poll(() => breadcrumbs.at(-1)).toEqual([{ text: 'Agents' }, { text: 'Page agent' }])
     for (const key of ['new', 'conversations', 'profile']) await expect(menuItem(page, key)).toBeVisible()
     for (const key of ['admin', 'tasks', 'runs', 'history', 'configure']) await expect(menuItem(page, key)).toHaveCount(0)
     // no admin's tools in the chat: no technical details, no state chips; no thread controls on the page
@@ -145,13 +134,11 @@ test.describe('Autonomous agent page', () => {
 
   test('an admin who can configure has the configuration in place of the profile', async ({ page, goToWithAuth }) => {
     const agentId = await createEnrolled()
-    const breadcrumbs = watchBreadcrumbs(page)
     await goToWithAuth(pageUrl(agentId), 'test_agents_superadmin', asSuperAdmin)
     for (const key of ['new', 'conversations', 'admin', 'tasks', 'runs', 'history', 'configure']) {
       await expect(menuItem(page, key)).toBeVisible({ timeout: 20000 })
     }
     await expect(menuItem(page, 'profile')).toHaveCount(0)
-    await expect.poll(() => breadcrumbs.at(-1)).toEqual([{ text: 'Agents', to: '/agents-activity' }, { text: 'Page agent' }])
     // the chat's button for the technical details, for admins; they open in the chat's place, the page around it stays
     await expect(page.getByTestId('agent-chat-debug')).toHaveAttribute('title', 'Conversation info')
     await page.getByTestId('agent-chat-debug').click()

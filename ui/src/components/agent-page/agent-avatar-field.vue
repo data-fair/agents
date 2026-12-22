@@ -3,7 +3,7 @@
     class="d-flex align-center ga-4"
     data-testid="agent-avatar-field"
   >
-    <owner-avatar
+    <df-owner-avatar
       :key="version"
       :owner="agent.avatarOwner"
       :size="64"
@@ -19,7 +19,6 @@
         density="compact"
         variant="outlined"
         style="min-width: 260px"
-        hide-details
         @update:model-value="onPick"
       />
       <div class="text-body-small text-medium-emphasis mt-1">
@@ -46,7 +45,6 @@ import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { mdiCamera } from '@mdi/js'
 import { useAsyncAction } from '@data-fair/lib-vue/async-action.js'
-import OwnerAvatar from '@data-fair/lib-vuetify/owner-avatar.vue'
 
 /**
  * The agent's avatar, set by the admins of its organization: a multipart POST to simple-directory's own

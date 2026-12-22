@@ -17,7 +17,6 @@
         density="compact"
         class="flex-grow-0"
         data-testid="autonomous-agent-enabled"
-        hide-details
         inline
         @update:model-value="(value: boolean | null) => emit('toggleEnabled', !!value)"
       />
@@ -26,7 +25,7 @@
         data-testid="autonomous-agent-identity"
       >
         <template v-if="agent.nhi?.clientId">
-          <owner-avatar
+          <df-owner-avatar
             v-if="agent.avatarOwner"
             :owner="agent.avatarOwner"
             :size="24"
@@ -337,8 +336,6 @@ import { computed, ref, shallowRef, toRaw, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { mdiBrain, mdiCardAccountDetailsOutline, mdiDelete, mdiShieldLockOutline, mdiToolboxOutline } from '@mdi/js'
-import DfSectionTabs from '@data-fair/lib-vuetify/section-tabs.vue'
-import OwnerAvatar from '@data-fair/lib-vuetify/owner-avatar.vue'
 import { useAsyncAction } from '@data-fair/lib-vue/async-action.js'
 import { useLeaveGuard } from '@data-fair/lib-vue/leave-guard.js'
 import { autonomousAgentNhiName, identityPatch, membershipPatch, type IdentityMembership } from '@agents/shared/autonomous-agent-identity'

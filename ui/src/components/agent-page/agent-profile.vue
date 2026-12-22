@@ -14,7 +14,7 @@
       data-testid="autonomous-agents-gated"
     />
     <div class="d-flex align-center ga-4 mb-4">
-      <owner-avatar
+      <df-owner-avatar
         v-if="agent.avatarOwner"
         :owner="agent.avatarOwner"
         :size="64"
@@ -141,7 +141,6 @@ import { useI18n } from 'vue-i18n'
 import { mdiCalendarClock, mdiServerNetwork, mdiServerNetworkOutline, mdiWeb } from '@mdi/js'
 import { useFetch } from '@data-fair/lib-vue/fetch.js'
 import { describeScheduling } from '@agents/shared/task-schedule'
-import OwnerAvatar from '@data-fair/lib-vuetify/owner-avatar.vue'
 import { $apiPath } from '~/context'
 
 const props = defineProps<{

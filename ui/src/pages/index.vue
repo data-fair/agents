@@ -7,7 +7,7 @@
     >
       {{ t('activity') }}
     </v-btn>
-    <personal-menu dark-mode-switch />
+    <df-personal-menu dark-mode-switch />
   </v-app-bar>
   <v-container class="fill-height">
     <v-row
@@ -46,7 +46,6 @@ fr:
 <script lang="ts" setup>
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import personalMenu from '@data-fair/lib-vuetify/personal-menu.vue'
 import { useSession } from '@data-fair/lib-vue/session.js'
 
 const { t } = useI18n()

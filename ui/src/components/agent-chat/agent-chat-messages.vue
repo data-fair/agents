@@ -76,7 +76,7 @@
               class="text-body-medium"
             >
               <!-- The agent's face, once per answer: on the first of its consecutive messages. -->
-              <owner-avatar
+              <df-owner-avatar
                 v-if="avatarOwner && messages[index - 1]?.role !== 'assistant'"
                 :owner="avatarOwner"
                 :size="24"
@@ -512,7 +512,6 @@ import ApprovalCard from './approval-card.vue'
 import ToolCallDetail from './tool-call-detail.vue'
 import ToolChip from './tool-chip.vue'
 import FoldedNote from './folded-note.vue'
-import OwnerAvatar from '@data-fair/lib-vuetify/owner-avatar.vue'
 import { builtinToolLabel } from '~/utils/builtin-tool-labels'
 import { WAIT_TOOL_NAME } from '@agents/shared/agent-activity'
 import type { MermaidFailure } from '~/utils/mermaid'

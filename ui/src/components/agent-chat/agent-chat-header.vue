@@ -4,7 +4,7 @@
     class="agent-chat-header d-flex align-center flex-wrap ga-2 py-2 px-4"
     data-testid="agent-chat-header"
   >
-    <owner-avatar
+    <df-owner-avatar
       v-if="avatarOwner"
       :owner="avatarOwner"
       :size="28"
@@ -143,7 +143,6 @@ fr:
 import type { AvatarOwner } from '@agents/shared/autonomous-agent-identity'
 import { useI18n } from 'vue-i18n'
 import { mdiInformationOutline, mdiRefresh, mdiHistory, mdiRobotOutline } from '@mdi/js'
-import OwnerAvatar from '@data-fair/lib-vuetify/owner-avatar.vue'
 import type { ConversationSummary } from '~/utils/chat-agents'
 
 defineProps<{

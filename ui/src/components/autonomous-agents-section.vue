@@ -41,7 +41,7 @@
                 :to="`/${accountType}/${accountId}/agents/${agent.id}`"
               >
                 <template #prepend>
-                  <owner-avatar
+                  <df-owner-avatar
                     v-if="agent.avatarOwner"
                     :owner="agent.avatarOwner"
                     :size="32"
@@ -123,9 +123,7 @@ fr:
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { mdiRobotOutline } from '@mdi/js'
-import DfSectionTabs from '@data-fair/lib-vuetify/section-tabs.vue'
 import { useFetch } from '@data-fair/lib-vue/fetch.js'
-import OwnerAvatar from '@data-fair/lib-vuetify/owner-avatar.vue'
 import AutonomousAgentCreateDialog from '~/components/autonomous-agent-create-dialog.vue'
 import AutonomousAgentStateChips from '~/components/autonomous-agent-state-chips.vue'
 import { useCanCreateAgents } from '~/composables/use-can-create-agents'

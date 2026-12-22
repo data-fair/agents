@@ -1,3 +1,5 @@
+import type mermaid from 'mermaid'
+
 // Maps the live Vuetify theme palette (useTheme().current.value.colors) to Mermaid
 // `themeVariables`, reusing the variable set proven in the Mermaid theme of our documentation site.
 // Keeping it pure makes it unit-testable and independent of the mermaid import.
@@ -42,7 +44,7 @@ export interface MermaidFailure {
   error: string
 }
 
-let mermaidModule: typeof import('mermaid').default | null = null
+let mermaidModule: typeof mermaid | null = null
 let lastThemeKey = ''
 let idCounter = 0
 
