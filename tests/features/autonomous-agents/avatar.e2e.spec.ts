@@ -39,6 +39,7 @@ test.describe('Agent avatar', () => {
 
     await page.getByRole('tab', { name: 'Stored conversations' }).click()
     const reviewRow = page.getByTestId('review-row').first()
+    await reviewRow.scrollIntoViewIfNeeded({ timeout: 20000 })
     await expect(reviewRow.locator('img')).toHaveAttribute('src', AVATAR, { timeout: 20000 })
     await reviewRow.click()
     await expect(page.getByTestId('review-participants').locator('img')).toHaveAttribute('src', AVATAR, { timeout: 20000 })

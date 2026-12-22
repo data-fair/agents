@@ -47,6 +47,7 @@
             :label="t('title')"
             variant="outlined"
             density="compact"
+            class="mb-4"
           />
           <v-btn
             :disabled="!titleValid"

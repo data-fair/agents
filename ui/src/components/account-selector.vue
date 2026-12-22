@@ -14,7 +14,6 @@
     density="compact"
     max-width="300"
     variant="outlined"
-    hide-details
     hide-no-data
     @update:model-value="onSelect"
   >

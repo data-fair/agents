@@ -79,7 +79,7 @@
           value="settings"
         >
           <v-defaults-provider
-            :defaults="{ VSwitch: { hideDetails: true, density: 'compact', color: 'primary' } }"
+            :defaults="{ VSwitch: { density: 'compact', color: 'primary' } }"
           >
             <div class="pa-3">
               <df-tutorial-alert
@@ -141,7 +141,6 @@ import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { mdiArrowLeft, mdiOpenInNew } from '@mdi/js'
-import DfTutorialAlert from '@data-fair/lib-vuetify/tutorial-alert.vue'
 import type { SelfUsage } from '../../../../api/src/usage/operations'
 import AgentChatConsumption from './agent-chat-consumption.vue'
 import type { Tool } from 'ai'

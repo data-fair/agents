@@ -47,7 +47,6 @@
                 variant="outlined"
                 max-width="220"
                 clearable
-                hide-details
               />
               <v-text-field
                 v-model="userInput"
@@ -56,7 +55,6 @@
                 variant="outlined"
                 max-width="240"
                 clearable
-                hide-details
               />
               <v-text-field
                 v-model="idInput"
@@ -65,7 +63,6 @@
                 density="compact"
                 variant="outlined"
                 max-width="320"
-                hide-details="auto"
                 @keydown.enter="openConversation"
               />
             </div>
@@ -113,13 +110,11 @@ import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useSession } from '@data-fair/lib-vue/session.js'
-import DfSectionTabs from '@data-fair/lib-vuetify/section-tabs.vue'
 import AccountSelector from '~/components/account-selector.vue'
 import MonitoringPlatformSection from '~/components/monitoring-platform-section.vue'
 import ReviewList from '~/components/review-list.vue'
 import { conversationIdFromInput } from '~/review/conversation-id'
 import { $apiPath } from '~/context'
-import { setBreadcrumbs } from '~/utils/breadcrumbs'
 
 const { t } = useI18n()
 const router = useRouter()

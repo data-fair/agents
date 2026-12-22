@@ -1,7 +1,7 @@
 <template>
   <v-app-bar density="comfortable">
     <v-spacer />
-    <personal-menu dark-mode-switch />
+    <df-personal-menu dark-mode-switch />
   </v-app-bar>
   <v-container>
     <v-row class="justify-center">
@@ -54,7 +54,6 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
-import personalMenu from '@data-fair/lib-vuetify/personal-menu.vue'
 import { useSession } from '@data-fair/lib-vue/session.js'
 
 const router = useRouter()

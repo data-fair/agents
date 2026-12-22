@@ -66,7 +66,6 @@
               min="0"
               density="compact"
               variant="outlined"
-              hide-details="auto"
               class="my-1"
               @update:model-value="(value: string) => setMonthlyLimit(role, value)"
             />

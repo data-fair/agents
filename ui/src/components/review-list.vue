@@ -36,7 +36,7 @@
           v-if="!agentId && row.avatarOwner"
           #prepend
         >
-          <owner-avatar
+          <df-owner-avatar
             :owner="row.avatarOwner"
             :size="28"
             :show-tooltip="false"
@@ -77,7 +77,6 @@ fr:
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useLocaleDayjs } from '@data-fair/lib-vue/locale-dayjs.js'
-import OwnerAvatar from '@data-fair/lib-vuetify/owner-avatar.vue'
 import { useFetch } from '@data-fair/lib-vue/fetch.js'
 import { $apiPath } from '~/context'
 import { useAccountNames } from '~/composables/use-account-names'

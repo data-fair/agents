@@ -11,7 +11,6 @@
         :label="t('breakdown')"
         density="compact"
         variant="outlined"
-        hide-details
       />
     </v-col>
     <v-col
@@ -27,7 +26,6 @@
         density="compact"
         variant="outlined"
         clearable
-        hide-details
       />
     </v-col>
   </v-row>

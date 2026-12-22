@@ -14,7 +14,6 @@
             variant="outlined"
             max-width="300"
             class="mb-4"
-            hide-details
           />
 
           <v-btn-toggle

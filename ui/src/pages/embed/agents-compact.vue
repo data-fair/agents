@@ -24,7 +24,7 @@
           data-testid="agents-compact-item"
         >
           <template #prepend>
-            <owner-avatar
+            <df-owner-avatar
               v-if="agent.avatarOwner"
               :owner="agent.avatarOwner"
               :size="28"
@@ -80,7 +80,6 @@ import { useI18n } from 'vue-i18n'
 import { useFetch } from '@data-fair/lib-vue/fetch.js'
 import { useSession } from '@data-fair/lib-vue/session.js'
 import { useVueRouterDFrameContent } from '@data-fair/frame/lib/vue-router/d-frame-content.js'
-import OwnerAvatar from '@data-fair/lib-vuetify/owner-avatar.vue'
 import { $apiPath, $siteUrl } from '~/context'
 
 const { t } = useI18n()

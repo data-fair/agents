@@ -4,7 +4,7 @@
     flat
   >
     <v-spacer />
-    <personal-menu dark-mode-switch />
+    <df-personal-menu dark-mode-switch />
     <df-agent-chat-toggle />
   </v-app-bar>
 
@@ -115,7 +115,6 @@ import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { DfAgentChatToggle, DfAgentChatDrawer, DfAgentChatAction } from '@data-fair/lib-vuetify-agents'
 import { useFrameServer } from '@data-fair/lib-vue-agents'
-import personalMenu from '@data-fair/lib-vuetify/personal-menu.vue'
 import { useSession } from '@data-fair/lib-vue/session.js'
 
 const { t } = useI18n()

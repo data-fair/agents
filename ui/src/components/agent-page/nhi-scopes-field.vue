@@ -9,7 +9,6 @@
       multiple
       chips
       closable-chips
-      hide-details
       @update:model-value="(value: string[]) => emit('update:modelValue', value)"
     >
       <template #item="{ props: itemProps, item }">
