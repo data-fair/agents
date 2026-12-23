@@ -58,14 +58,24 @@
           </span>
         </template>
       </div>
-      <v-btn
-        :prepend-icon="mdiDelete"
-        :text="t('delete')"
-        color="warning"
-        variant="text"
-        data-testid="autonomous-agent-delete"
-        @click="emit('delete')"
-      />
+      <confirm-menu
+        :action="removeAction"
+        :title="t('deleteTitle')"
+        :text="t('confirmDelete')"
+        :yes-text="t('delete')"
+        location="bottom end"
+      >
+        <template #activator="{ props: activatorProps }">
+          <v-btn
+            v-bind="activatorProps"
+            :prepend-icon="mdiDelete"
+            :text="t('delete')"
+            color="warning"
+            variant="text"
+            data-testid="autonomous-agent-delete"
+          />
+        </template>
+      </confirm-menu>
     </div>
   </v-card>
 
@@ -293,6 +303,8 @@ en:
   identity: "Acts as its own identity: {name}"
   noIdentity: No identity yet, the agent cannot work.
   delete: Delete
+  deleteTitle: Delete this autonomous agent?
+  confirmDelete: Delete the autonomous agent, its conversations, its tasks and its identity?
   saved: Changes have been saved
   tabs:
     mission: Mission
@@ -314,6 +326,8 @@ fr:
   identity: "Agit sous sa propre identité : {name}"
   noIdentity: Pas encore d'identité, l'agent ne peut pas travailler.
   delete: Supprimer
+  deleteTitle: Supprimer cet agent autonome ?
+  confirmDelete: Supprimer l'agent, ses conversations, ses tâches et son identité ?
   saved: Les modifications ont été enregistrées
   tabs:
     mission: Mission
@@ -352,6 +366,7 @@ import VjsfAutonomousAgentFormApproval from '~/components/vjsf/vjsf-autonomous-a
 import VjsfAutonomousAgentFormMemory from '~/components/vjsf/vjsf-autonomous-agent-form-memory.vue'
 import AgentMemoryPanel from '~/components/agent-memory-panel.vue'
 import AgentAvatarField from '~/components/agent-page/agent-avatar-field.vue'
+import ConfirmMenu from '~/components/confirm-menu.vue'
 import FormActions from '~/components/form-actions.vue'
 import NhiScopesField from '~/components/agent-page/nhi-scopes-field.vue'
 import IdentityMembershipFields from '~/components/agent-page/identity-membership-fields.vue'
@@ -369,9 +384,11 @@ const props = defineProps<{
   accountId: string
   /** The on/off switch is saving (the page saves it, from the stored agent). */
   toggling?: boolean
+  /** The deletion of the agent, which leaves the page: the page's. */
+  removeAction: ReturnType<typeof useAsyncAction>
 }>()
 // The page owns the agent, its on/off state and its deletion: a change here asks it to re-read, or to act.
-const emit = defineEmits<{ changed: [], toggleEnabled: [enabled: boolean], delete: [] }>()
+const emit = defineEmits<{ changed: [], toggleEnabled: [enabled: boolean] }>()
 
 const { t, locale } = useI18n()
 const route = useRoute()
@@ -596,7 +613,7 @@ watch([tab, () => props.agent.nhi?.clientId], async ([current, clientId]) => {
   }
 }, { immediate: true })
 
-// Arriving from the creation dialog whose enrolment failed: its reason (a transient notification there) is
+// Arriving from the creation menu whose enrolment failed: its reason (a transient notification there) is
 // shown persistently, beside the retry button.
 const arrivedWith = (window.history.state as any)?.enrolError
 if (typeof arrivedWith === 'string' && arrivedWith) enrolError.value = arrivedWith

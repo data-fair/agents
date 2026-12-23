@@ -199,7 +199,7 @@ sites does not move it.
 - Enrolment is driven from the admin UI, **client-side**: the browser calls simple-directory's NHI
   API with the admin's own session (`ui/src/composables/use-autonomous-agent-enrolment.ts`), taking
   the subject from `shared/autonomous-agent-identity.ts` and the issuer from this service's discovery
-  document, so neither is restated. It happens **at creation**: the dialog asks for the organization
+  document, so neither is restated. It happens **at creation**: the creation menu asks for the organization
   role (listed by simple-directory, default `user`) and department (optional, when the organization has
   some) the identity gets, POSTs the agent, then enrols the NHI with them. The role and department, like
   the maximum scopes, are the identity's only and never stored on the agent: the organization's members
@@ -633,7 +633,7 @@ label reads "Awaiting your approval", with a static icon rather than a spinner, 
 An agent has ONE page, `ui/src/pages/[type]/[id]/agents/[agentId]/index.vue`, for using and configuring it. In
 data-fair it is reached at `/data-fair/agents-activity/agents/<agentId>` (the catch-all frame of that page), so
 each view is deep-linkable. The organization list (`ui/src/components/autonomous-agents-section.vue`) creates an
-agent, then opens its page, and links to it; it has no edit dialog. Creation asks for a name, a role and the
+agent, then opens its page, and links to it; it has no edit form. Creation asks for a name, a role and the
 identity's scopes only; the agent starts with a minimal standard persona naming it and no instructions
 (`ui/src/utils/autonomous-agent-defaults.ts`): it is specialised afterwards, by its instructions and skills, not by
 a template chosen at creation.

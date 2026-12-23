@@ -9,32 +9,48 @@
       v-if="canConfigure"
       :prepend-icon="mdiPlus"
       :text="t('newTask')"
+      :to="{ query: { view: 'task' } }"
+      :active="false"
       color="primary"
       variant="flat"
       data-testid="agent-task-new"
-      @click="openForm()"
     />
   </div>
 
-  <p
-    v-if="tasksFetch.data.value && !tasks.length"
-    class="text-body-medium text-medium-emphasis"
-  >
-    {{ t('noTasks') }}
-  </p>
+  <df-layout-fetch-error
+    v-if="tasksFetch.error.value"
+    :error="tasksFetch.error.value"
+    :retry="tasksFetch.refresh"
+  />
 
-  <!-- The same list as the conversations and task runs views: one row per task, what it does at a glance,
-       its last run, its switch and Run now at hand, the rest in its menu. -->
+  <df-layout-empty-state
+    v-else-if="tasksFetch.data.value && !tasks.length"
+    :icon="mdiCalendarClock"
+    :no-data-text="t('noTasks')"
+    :can-create="canConfigure"
+    :btn-text="t('newTask')"
+    btn-to="?view=task"
+    class="text-center"
+  />
+
+  <!-- One bordered row per task: what it does at a glance, its last run, its switch and Run now at hand, the
+       rest in its menu. -->
   <v-list
-    v-if="tasks.length"
+    v-else-if="tasks.length"
+    :lines="false"
     density="compact"
+    bg-color="transparent"
+    class="d-flex flex-column ga-2 py-0"
   >
     <v-list-item
       v-for="task of tasks"
       :key="task.id"
+      class="bg-surface py-2"
       data-testid="agent-task"
+      border
+      rounded
     >
-      <v-list-item-title class="text-body-medium text-wrap">
+      <v-list-item-title class="text-title-medium text-wrap">
         {{ task.title }}<span
           v-if="!canConfigure && !task.enabled"
           class="text-medium-emphasis"
@@ -111,7 +127,8 @@
         <template v-if="canConfigure">
           <v-switch
             :model-value="task.enabled"
-            :label="t('enabled')"
+            :label="$vuetify.display.xs ? undefined : t('enabled')"
+            :aria-label="t('enabled')"
             :loading="busy[task.id] === 'enabled'"
             :disabled="!!busy[task.id]"
             color="primary"
@@ -135,6 +152,7 @@
           <template #activator="{ props: activatorProps }">
             <v-btn
               v-bind="activatorProps"
+              :id="`agent-task-actions-${task.id}`"
               :icon="mdiDotsVertical"
               :aria-label="t('actions')"
               :title="t('actions')"
@@ -148,8 +166,9 @@
               v-if="canConfigure"
               :prepend-icon="mdiPencil"
               :title="t('edit')"
+              :to="{ query: { view: 'task', task: task.id } }"
+              :active="false"
               data-testid="agent-task-edit"
-              @click="openForm(task)"
             />
             <!-- Who hears of a task's runs is who subscribed to its topics in the events service, as for
                  data-fair processings: the subscription page of the events service, embedded, for this
@@ -158,7 +177,7 @@
               :prepend-icon="mdiBell"
               :title="t('notifications')"
               data-testid="agent-task-notifications"
-              @click="notificationsTask = task"
+              @click="openMenu('notifications', task)"
             />
             <template v-if="canConfigure">
               <v-list-item
@@ -173,7 +192,7 @@
                 :disabled="!!busy[task.id]"
                 base-color="warning"
                 data-testid="agent-task-delete"
-                @click="deletedTask = task"
+                @click="openMenu('delete', task)"
               />
             </template>
           </v-list>
@@ -182,107 +201,46 @@
     </v-list-item>
   </v-list>
 
-  <!-- Wide: the embedded subscription page lists each topic's full title, which names the task (it is
-       what the person reads later in their subscriptions, away from this page). -->
-  <v-dialog
-    :model-value="!!notificationsTask"
-    max-width="900"
-    @update:model-value="notificationsTask = null"
+  <!-- Opened from a task's menu, on its button: that menu closes as they open. -->
+  <v-menu
+    v-model="notificationsMenu"
+    :activator="actionsButton"
+    :open-on-click="false"
+    :close-on-content-click="false"
+    location="bottom end"
+    max-width="500"
   >
     <v-card
-      v-if="notificationsTask"
+      v-if="menuTask"
       :title="t('notifications')"
+      width="500"
+      max-width="100%"
+      data-iframe-height
     >
       <v-card-text class="pa-0">
-        <d-frame :src="eventsSubscribeUrl(notificationsTask)" />
+        <d-frame :src="eventsSubscribeUrl(menuTask)" />
       </v-card-text>
-      <v-card-actions>
-        <v-spacer />
-        <v-btn
-          :text="t('close')"
-          variant="text"
-          @click="notificationsTask = null"
-        />
-      </v-card-actions>
     </v-card>
-  </v-dialog>
-
-  <v-dialog
-    :model-value="!!deletedTask"
-    max-width="400"
-    @update:model-value="deletedTask = null"
-  >
-    <v-card v-if="deletedTask">
-      <v-card-text>{{ t('confirmDelete', { title: deletedTask.title }) }}</v-card-text>
-      <v-card-actions>
-        <v-spacer />
-        <v-btn
-          :text="t('cancel')"
-          variant="text"
-          @click="deletedTask = null"
-        />
-        <v-btn
-          :text="t('confirmDeletion')"
-          color="warning"
-          variant="flat"
-          @click="remove(deletedTask)"
-        />
-      </v-card-actions>
-    </v-card>
-  </v-dialog>
-
-  <!-- The one task form, for create and edit. A refusal (the per-agent cap, the minimum interval, a
-       schedule with no next slot) is shown here and keeps the dialog open with the admin's input. -->
-  <v-dialog
-    v-model="formDialog"
-    max-width="720"
-    scrollable
-  >
-    <v-card :title="editedId ? t('editTask') : t('newTask')">
-      <v-card-text>
-        <v-form
-          ref="formRef"
-          v-model="valid"
-        >
-          <vjsf-task-write-req
-            v-model="draft"
-            :locale="locale"
-            :options="vjsfOptions"
-          />
-        </v-form>
-        <v-alert
-          v-if="formError"
-          :text="formError"
-          type="warning"
-          variant="outlined"
-          density="compact"
-          class="mt-4"
-          data-testid="agent-task-form-error"
-        />
-      </v-card-text>
-      <v-card-actions>
-        <v-spacer />
-        <v-btn
-          :text="t('cancel')"
-          variant="text"
-          @click="formDialog = false"
-        />
-        <v-btn
-          :loading="saving"
-          :disabled="valid === false"
-          :text="t('save')"
-          color="primary"
-          variant="flat"
-          @click="saveForm()"
-        />
-      </v-card-actions>
-    </v-card>
-  </v-dialog>
+  </v-menu>
+  <confirm-menu
+    v-model="deleteMenu"
+    :action="remove"
+    :target="menuTask"
+    :activator="actionsButton"
+    :title="t('deleteTitle')"
+    :text="t('confirmDelete', { title: menuTask?.title })"
+    :yes-text="t('confirmDeletion')"
+    location="bottom end"
+  />
 
   <!-- The task's trigger URL (docs/architecture/planned-tasks.md, "Webhook triggers"): its key is fetched on
        demand from the key route, never part of the task read. -->
   <v-dialog
     v-model="triggerDialog"
+    :activator="actionsButton"
+    :open-on-click="false"
+    :aria-label="t('triggerUrl')"
+    :fullscreen="$vuetify.display.xs"
     max-width="720"
   >
     <v-card :title="t('triggerUrl')">
@@ -365,7 +323,6 @@ en:
   neverRan: Never ran yet
   seeRuns: See its runs
   newTask: New task
-  editTask: Edit task
   noTasks: No planned task yet. A task runs an instruction on a schedule, without anyone in the conversation.
   nextRun: "Next run: {date}"
   paused: Paused
@@ -378,11 +335,11 @@ en:
   delete: Delete
   confirmDelete: "Delete the task \"{title}\"? Its past runs stay in the task runs."
   confirmDeletion: Confirm deletion
+  deleteTitle: Delete the task
   cancel: Cancel
-  save: Save
-  saved: The task has been saved
   deleted: The task has been deleted
   failed: The task could not be saved
+  deleteFailed: The task could not be deleted
   triggerUrl: Trigger URL
   triggerHelp: "A POST to this URL, with the secret key below, runs the task, with the request body given to the agent as data. Set them in an events webhook subscription on a dataset topic to run the task when the dataset changes. Triggers closer than the minimum interval are merged into one run."
   triggerKeyHelp: "The secret key, sent in the header"
@@ -405,7 +362,6 @@ fr:
   neverRan: Jamais exécutée
   seeRuns: Voir ses exécutions
   newTask: Nouvelle tâche
-  editTask: Modifier la tâche
   noTasks: Aucune tâche planifiée. Une tâche exécute une consigne selon une planification, sans personne dans la conversation.
   nextRun: "Prochaine exécution : {date}"
   paused: En pause
@@ -418,11 +374,11 @@ fr:
   delete: Supprimer
   confirmDelete: "Supprimer la tâche « {title} » ? Ses exécutions passées restent dans les exécutions de tâches."
   confirmDeletion: Confirmer la suppression
+  deleteTitle: Supprimer la tâche
   cancel: Annuler
-  save: Enregistrer
-  saved: La tâche a été enregistrée
   deleted: La tâche a été supprimée
   failed: La tâche n'a pas pu être enregistrée
+  deleteFailed: La tâche n'a pas pu être supprimée
   triggerUrl: URL de déclenchement
   triggerHelp: "Une requête POST sur cette URL, avec la clé secrète ci-dessous, exécute la tâche, et le corps de la requête est transmis à l'agent comme donnée. Renseignez-les dans un abonnement webhook du service d'événements sur un sujet de jeu de données pour exécuter la tâche quand le jeu de données change. Les déclenchements plus rapprochés que l'intervalle minimal sont regroupés en une seule exécution."
   triggerKeyHelp: "La clé secrète, envoyée dans l'en-tête"
@@ -444,11 +400,12 @@ fr:
 import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useLocaleDayjs } from '@data-fair/lib-vue/locale-dayjs.js'
-import { mdiBell, mdiContentCopy, mdiDelete, mdiDotsVertical, mdiPencil, mdiPlay, mdiPlus, mdiRefresh, mdiWebhook } from '@mdi/js'
+import { mdiBell, mdiCalendarClock, mdiContentCopy, mdiDelete, mdiDotsVertical, mdiPencil, mdiPlay, mdiPlus, mdiRefresh, mdiWebhook } from '@mdi/js'
+import { useAsyncAction } from '@data-fair/lib-vue/async-action.js'
 import { useFetch } from '@data-fair/lib-vue/fetch.js'
 import { useUiNotif } from '@data-fair/lib-vue/ui-notif.js'
 import { describeScheduling } from '@agents/shared/task-schedule'
-import VjsfTaskWriteReq from '~/components/vjsf/vjsf-task-write-req.vue'
+import ConfirmMenu from '~/components/confirm-menu.vue'
 import RunOutcomeChip from '~/components/agent-page/run-outcome-chip.vue'
 import { apiErrorMessage } from '~/utils/api-error'
 import { runStatusLabel } from '~/utils/run-statuses'
@@ -469,7 +426,7 @@ const { sendUiNotif } = useUiNotif()
 const lang = computed(() => locale.value === 'fr' ? 'fr' : 'en')
 
 const tasksUrl = computed(() => `${$apiPath}/autonomous-agents/${props.accountType}/${props.accountId}/${props.agent.id}/tasks`)
-const tasksFetch = useFetch<{ results: any[] }>(tasksUrl)
+const tasksFetch = useFetch<{ results: any[] }>(tasksUrl, { notifError: false })
 const tasks = computed(() => tasksFetch.data.value?.results ?? [])
 
 /**
@@ -493,12 +450,12 @@ watch(tasks, readLastRuns)
 
 /**
  * The body every write sends: the PUT replaces the whole writable task, so the switch sends the task
- * as it is with only `enabled` changed, and the form starts from the same four keys.
+ * as it is with only `enabled` changed.
  */
 const writable = (task: any) => ({ title: task.title, prompt: task.prompt, scheduling: task.scheduling, enabled: task.enabled })
 
 // One action at a time per task, by kind, so its button spins and the others wait.
-const busy = reactive<Record<string, 'enabled' | 'run' | 'delete' | undefined>>({})
+const busy = reactive<Record<string, 'enabled' | 'run' | undefined>>({})
 // Shown in place, next to the task: "run now" is refused rather than queued (a disabled agent, a run
 // still going), and an admin pressing it must see that it did not run.
 const runErrors = reactive<Record<string, string>>({})
@@ -528,22 +485,21 @@ const runNow = async (task: any) => {
   }
 }
 
-const notificationsTask = ref<any>(null)
-const deletedTask = ref<any>(null)
-
-const remove = async (task: any) => {
-  deletedTask.value = null
-  busy[task.id] = 'delete'
-  try {
-    await $fetch(`${tasksUrl.value}/${task.id}`, { method: 'DELETE', credentials: 'include' })
-    sendUiNotif({ type: 'success', msg: t('deleted') })
-    await tasksFetch.refresh()
-  } catch (error) {
-    sendUiNotif({ type: 'error', msg: apiErrorMessage(error) ?? t('failed'), error: error as any })
-  } finally {
-    busy[task.id] = undefined
-  }
+// ---- the menus opened from a task's own menu, on the same button ----
+const menuTask = ref<any>(null)
+const actionsButton = computed(() => menuTask.value ? `#agent-task-actions-${menuTask.value.id}` : undefined)
+const notificationsMenu = ref(false)
+const deleteMenu = ref(false)
+const openMenu = (kind: 'notifications' | 'delete', task: any) => {
+  menuTask.value = task
+  if (kind === 'delete') deleteMenu.value = true
+  else notificationsMenu.value = true
 }
+
+const remove = useAsyncAction(async (task: any) => {
+  await $fetch(`${tasksUrl.value}/${task.id}`, { method: 'DELETE', credentials: 'include' })
+  await tasksFetch.refresh()
+}, { success: t('deleted'), error: t('deleteFailed') })
 
 // ---- notifications ----
 // The topics are the ones taskEvent pushes (api/src/tasks/operations.ts), the subscribe page and its parameters
@@ -565,17 +521,16 @@ const eventsSubscribeUrl = (task: any) => {
 
 // ---- the trigger URL ----
 const triggerDialog = ref(false)
-const triggerTask = ref<any>(null)
 const triggerKey = ref('')
 const keyUrl = (task: any) => `${tasksUrl.value}/${task.id}/webhook-key`
-const triggerUrl = computed(() => triggerTask.value
-  ? new URL(`${tasksUrl.value}/${triggerTask.value.id}/_trigger`, window.location.origin).href
+const triggerUrl = computed(() => menuTask.value
+  ? new URL(`${tasksUrl.value}/${menuTask.value.id}/_trigger`, window.location.origin).href
   : '')
 
 const openTrigger = async (task: any) => {
   try {
     triggerKey.value = await $fetch<string>(keyUrl(task), { credentials: 'include' })
-    triggerTask.value = task
+    menuTask.value = task
     triggerDialog.value = true
   } catch (error) {
     sendUiNotif({ type: 'error', msg: apiErrorMessage(error) ?? t('failed'), error: error as any })
@@ -583,7 +538,7 @@ const openTrigger = async (task: any) => {
 }
 const regenerateKey = async () => {
   try {
-    triggerKey.value = await $fetch<string>(keyUrl(triggerTask.value), { method: 'DELETE', credentials: 'include' })
+    triggerKey.value = await $fetch<string>(keyUrl(menuTask.value), { method: 'DELETE', credentials: 'include' })
   } catch (error) {
     sendUiNotif({ type: 'error', msg: apiErrorMessage(error) ?? t('failed'), error: error as any })
   }
@@ -591,50 +546,5 @@ const regenerateKey = async () => {
 const copy = async (text: string) => {
   await navigator.clipboard.writeText(text)
   sendUiNotif({ type: 'success', msg: t('copied') })
-}
-
-// ---- the form ----
-const formDialog = ref(false)
-const formRef = ref<any>(null)
-const valid = ref<boolean | null>(null)
-const draft = ref<any>({})
-const editedId = ref<string | null>(null)
-const formError = ref<string | null>(null)
-const saving = ref(false)
-
-const vjsfOptions = computed(() => ({
-  // 'input', as the agent form: a value that reaches the model only on blur is missed by a Save
-  // clicked right after typing it.
-  validateOn: 'input' as const,
-  updateOn: 'input' as const,
-  density: 'comfortable' as const,
-  titleDepth: 4,
-  readOnlyPropertiesMode: 'hide' as const
-}))
-
-const openForm = (task?: any) => {
-  editedId.value = task?.id ?? null
-  draft.value = task ? writable(task) : {}
-  formError.value = null
-  formDialog.value = true
-}
-
-const saveForm = async () => {
-  const validation = await formRef.value?.validate()
-  if (validation && validation.valid === false) return
-  saving.value = true
-  formError.value = null
-  try {
-    await $fetch(editedId.value ? `${tasksUrl.value}/${editedId.value}` : tasksUrl.value, {
-      method: editedId.value ? 'PUT' : 'POST', body: draft.value, credentials: 'include'
-    })
-    formDialog.value = false
-    sendUiNotif({ type: 'success', msg: t('saved') })
-    await tasksFetch.refresh()
-  } catch (error) {
-    formError.value = apiErrorMessage(error) ?? t('failed')
-  } finally {
-    saving.value = false
-  }
 }
 </script>

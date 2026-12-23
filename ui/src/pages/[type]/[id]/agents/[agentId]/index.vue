@@ -99,6 +99,15 @@
         :account-id="accountId"
         :can-configure="canConfigure"
       />
+      <agent-task-form
+        v-else-if="view === 'task'"
+        :key="String(route.query.task ?? '')"
+        :agent-id="agentId"
+        :account-type="accountType"
+        :account-id="accountId"
+        :task-id="typeof route.query.task === 'string' ? route.query.task : undefined"
+        @label="label => taskLabel = label"
+      />
       <agent-runs-tab
         v-else-if="view === 'runs'"
         :agent="agent"
@@ -130,9 +139,9 @@
           :account-type="accountType"
           :account-id="accountId"
           :toggling="toggling"
+          :remove-action="removeAction"
           @changed="agentFetch.refresh()"
           @toggle-enabled="toggleEnabled"
-          @delete="deleteDialog = true"
         />
       </div>
 
@@ -145,32 +154,6 @@
           :follow-ups="followUps"
         />
       </df-navigation-right>
-
-      <v-dialog
-        v-model="deleteDialog"
-        max-width="480"
-      >
-        <v-card :title="t('deleteTitle')">
-          <v-card-text>{{ t('confirmDelete') }}</v-card-text>
-          <v-card-actions>
-            <v-spacer />
-            <v-btn
-              :disabled="deleting"
-              :text="t('cancel')"
-              variant="text"
-              @click="deleteDialog = false"
-            />
-            <v-btn
-              :loading="deleting"
-              :text="t('delete')"
-              color="warning"
-              variant="flat"
-              data-testid="autonomous-agent-delete-confirm"
-              @click="remove()"
-            />
-          </v-card-actions>
-        </v-card>
-      </v-dialog>
     </template>
   </v-container>
 </template>
@@ -186,10 +169,6 @@ en:
   memory: Memory
   configure: Configuration
   enableFailed: The autonomous agent could not be switched on or off
-  delete: Delete
-  deleteTitle: Delete this autonomous agent?
-  confirmDelete: Delete the autonomous agent, its conversations, its tasks and its identity?
-  cancel: Cancel
   deleteFailed: The autonomous agent could not be deleted
   identityNotDeleted: "The identity of the autonomous agent could not be deleted from the directory: {reason}. Delete it there."
   notFound: This autonomous agent does not exist, or no longer does.
@@ -208,10 +187,6 @@ fr:
   memory: Mémoire
   configure: Configuration
   enableFailed: L'agent autonome n'a pas pu être activé ou désactivé
-  delete: Supprimer
-  deleteTitle: Supprimer cet agent autonome ?
-  confirmDelete: Supprimer l'agent, ses conversations, ses tâches et son identité ?
-  cancel: Annuler
   deleteFailed: L'agent autonome n'a pas pu être supprimé
   identityNotDeleted: "L'identité de l'agent autonome n'a pas pu être supprimée de l'annuaire : {reason}. Supprimez-la depuis l'annuaire."
   notFound: Cet agent autonome n'existe pas, ou plus.
@@ -235,6 +210,7 @@ import { useRoute, useRouter } from 'vue-router'
 import AgentMemoryPanel from '~/components/agent-memory-panel.vue'
 import { useFetch } from '@data-fair/lib-vue/fetch.js'
 import { getAccountRole, useSession } from '@data-fair/lib-vue/session.js'
+import { useAsyncAction } from '@data-fair/lib-vue/async-action.js'
 import { useUiNotif } from '@data-fair/lib-vue/ui-notif.js'
 import { useLocaleDayjs } from '@data-fair/lib-vue/locale-dayjs.js'
 import AgentChat from '~/components/agent-chat.vue'
@@ -245,6 +221,7 @@ import AgentHistory from '~/components/agent-page/agent-history.vue'
 import AgentPageMenu from '~/components/agent-page/agent-page-menu.vue'
 import AgentProfile from '~/components/agent-page/agent-profile.vue'
 import AgentRunView from '~/components/agent-page/agent-run-view.vue'
+import AgentTaskForm from '~/components/agent-page/agent-task-form.vue'
 import AgentTasksTab from '~/components/agent-page/agent-tasks-tab.vue'
 import AgentRunsTab from '~/components/agent-page/agent-runs-tab.vue'
 import { agentPageCrumbs } from '~/utils/agent-page-crumbs'
@@ -363,43 +340,35 @@ const toggleEnabled = async (enabled: boolean) => {
 // ---- delete ----
 
 const { removeIdentity } = useAutonomousAgentEnrolment(accountType, accountId)
-const deleteDialog = ref(false)
-const deleting = ref(false)
 // Set once deleted: the page content (the configuration's leave guard with it) is gone before leaving.
 const deleted = ref(false)
-const remove = async () => {
-  deleting.value = true
-  try {
-    // The agent first: if that fails, the agent keeps its working identity and nothing is half-done. Its
-    // identity goes after, best effort: one whose subject names a deleted agent is inert (nothing signs
-    // for it), so a directory that refuses only leaves the admin a clean-up to do there.
-    const clientId = agent.value.nhi?.clientId
-    await $fetch(agentUrl, { method: 'DELETE', credentials: 'include' })
-    if (clientId) {
-      try {
-        await removeIdentity(clientId)
-      } catch (error) {
-        sendUiNotif({ type: 'warning', msg: t('identityNotDeleted', { reason: enrolmentErrorMessage(error) }) })
-      }
+const removeAction = useAsyncAction(async () => {
+  // The agent first: if that fails, the agent keeps its working identity and nothing is half-done. Its
+  // identity goes after, best effort: one whose subject names a deleted agent is inert (nothing signs
+  // for it), so a directory that refuses only leaves the admin a clean-up to do there.
+  const clientId = agent.value.nhi?.clientId
+  await $fetch(agentUrl, { method: 'DELETE', credentials: 'include' })
+  if (clientId) {
+    try {
+      await removeIdentity(clientId)
+    } catch (error) {
+      sendUiNotif({ type: 'warning', msg: t('identityNotDeleted', { reason: enrolmentErrorMessage(error) }) })
     }
-  } catch (error) {
-    sendUiNotif({ type: 'error', msg: apiErrorMessage(error) ?? t('deleteFailed'), error: error as any })
-    deleting.value = false
-    return
   }
   deleted.value = true
-  deleteDialog.value = false
   await nextTick()
   await router.push(`/${accountType}/${accountId}`)
-}
+}, { error: t('deleteFailed') })
 
 // ---- the host's breadcrumbs, per view ----
 
 // The open item of the views that show one, as each reads it.
 const historyLabel = ref<string>()
 const runLabel = ref<string>()
+const taskLabel = ref<string>()
 watch(() => route.query.conversation, () => { historyLabel.value = undefined })
 watch(() => route.query.run, () => { runLabel.value = undefined })
+watch(() => route.query.task, () => { taskLabel.value = undefined })
 const conversationLabel = computed(() => {
   const thread = conversation.value
   if (!thread) return undefined
@@ -409,6 +378,7 @@ const crumbItem = computed(() => {
   if (view.value === 'conversation') return conversationLabel.value
   if (view.value === 'history-conversation') return historyLabel.value
   if (view.value === 'run') return runLabel.value
+  if (view.value === 'task') return taskLabel.value
   return undefined
 })
 

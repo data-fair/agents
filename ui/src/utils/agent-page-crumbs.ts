@@ -24,6 +24,7 @@ export const agentHostPath = (agentId: string) => `/agents-activity/agents/${enc
 const PARENT: Partial<Record<AgentPageView, { label: keyof CrumbLabels, view: string }>> = {
   conversation: { label: 'conversations', view: 'conversations' },
   'history-conversation': { label: 'history', view: 'history' },
+  task: { label: 'tasks', view: 'tasks' },
   run: { label: 'runs', view: 'runs' }
 }
 
@@ -34,7 +35,7 @@ export const agentPageCrumbs = (opts: {
   /** The Agents level links to the account page, which is for admins. */
   isAdmin: boolean
   labels: CrumbLabels
-  /** The open item of a view that shows one (a conversation, a run): its title, or its date. */
+  /** The open item of a view that shows one (a conversation, a task, a run): its title, or its date. */
   item?: string
 }): Crumb[] => {
   const { view, agentId, agentTitle, isAdmin, labels, item } = opts

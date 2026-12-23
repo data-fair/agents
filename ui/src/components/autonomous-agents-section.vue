@@ -13,8 +13,8 @@
             <v-alert
               v-if="!canConfigure"
               :text="t('gated')"
-              type="info"
-              variant="tonal"
+              color="primary"
+              variant="outlined"
               density="comfortable"
               data-testid="autonomous-agents-gated"
             />
@@ -24,12 +24,10 @@
               color="error"
               variant="outlined"
             />
-            <v-alert
+            <df-layout-empty-state
               v-else-if="agentsFetch.data.value && !agents.length"
-              :text="t('none')"
-              type="info"
-              variant="tonal"
-              density="comfortable"
+              :icon="mdiRobotOutline"
+              :no-data-text="t('none')"
             />
 
             <v-list
@@ -75,7 +73,7 @@
                     :text="t('followUps', { count: followUpCount(agent.id) })"
                     color="warning"
                     size="small"
-                    variant="tonal"
+                    variant="outlined"
                     class="mr-2"
                     data-testid="autonomous-agent-follow-ups"
                   />
@@ -84,33 +82,26 @@
               </v-list-item>
             </v-list>
 
-            <v-btn
+            <div
               v-if="canConfigure"
-              :text="t('add')"
-              color="primary"
-              variant="flat"
-              class="mt-2"
-              data-testid="autonomous-agents-add"
-              @click="startCreate()"
-            />
+              :class="agents.length ? 'mt-2' : 'mt-4 text-center'"
+            >
+              <autonomous-agent-create-menu
+                :account-type="accountType"
+                :account-id="accountId"
+              />
+            </div>
           </v-card-text>
         </v-card>
       </v-tabs-window-item>
     </template>
   </df-section-tabs>
-
-  <autonomous-agent-create-dialog
-    v-model="dialog"
-    :account-type="accountType"
-    :account-id="accountId"
-  />
 </template>
 
 <i18n lang="yaml">
 en:
   autonomousAgents: Autonomous agents
   list: Autonomous agents
-  add: Create an autonomous agent
   none: No autonomous agent yet.
   gated: Autonomous agents are still being rolled out. A superadmin in admin mode configures them for now.
   servers: "{count} MCP server(s)"
@@ -118,7 +109,6 @@ en:
 fr:
   autonomousAgents: Agents autonomes
   list: Agents autonomes
-  add: Créer un agent autonome
   none: Aucun agent autonome pour le moment.
   gated: Les agents autonomes sont en cours de déploiement progressif. Pour l'instant, un superadministrateur en mode administration les configure.
   servers: "{count} serveur(s) MCP"
@@ -131,7 +121,7 @@ import { useI18n } from 'vue-i18n'
 import { mdiRobotOutline } from '@mdi/js'
 import { useFetch } from '@data-fair/lib-vue/fetch.js'
 import { getErrorMsg } from '@data-fair/lib-vue/ui-notif.js'
-import AutonomousAgentCreateDialog from '~/components/autonomous-agent-create-dialog.vue'
+import AutonomousAgentCreateMenu from '~/components/autonomous-agent-create-menu.vue'
 import AutonomousAgentStateChips from '~/components/autonomous-agent-state-chips.vue'
 import { useCanCreateAgents } from '~/composables/use-can-create-agents'
 import { $apiPath } from '~/context'
@@ -161,7 +151,4 @@ const followUpsFetch = useFetch<{ results: Array<{ agentId: string, count: numbe
 const followUpCount = (agentId: string) => followUpsFetch.data.value?.results.find(row => row.agentId === agentId)?.count ?? 0
 
 const subtitle = (agent: any) => t('servers', { count: agent.mcpServers?.length ?? 0 })
-
-const dialog = ref(false)
-const startCreate = () => { dialog.value = true }
 </script>

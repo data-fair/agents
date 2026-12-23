@@ -42,6 +42,13 @@ test.describe('agent page view', () => {
     assert.equal(resolveView({ view: 'run', run: 'r1' }, instructor), 'chat')
   })
 
+  test('the task form is for whoever can write a task, anyone else reads the list', () => {
+    assert.equal(resolveView({ view: 'task' }, admin), 'task')
+    assert.equal(resolveView({ view: 'task', task: 't1' }, admin), 'task')
+    assert.equal(resolveView({ view: 'task', task: 't1' }, gatedAdmin), 'tasks')
+    assert.equal(resolveView({ view: 'task' }, instructor), 'chat')
+  })
+
   test('the organization\'s conversations, and one of them, are an admin\'s', () => {
     assert.equal(resolveView({ view: 'history', conversation: 'c1' }, admin), 'history-conversation')
     assert.equal(resolveView({ view: 'history', conversation: 'c1' }, instructor), 'chat')
@@ -78,6 +85,7 @@ test.describe('agent page crumbs', () => {
     assert.deepEqual(crumbs('conversation', false, 'Morning'), [{ text: 'Agents' }, agent, { text: 'Conversations', to: '/agents-activity/agents/a1?view=conversations' }, { text: 'Morning' }])
     assert.deepEqual(crumbs('history-conversation', true, 'A thread'), [agents, agent, { text: 'History', to: '/agents-activity/agents/a1?view=history' }, { text: 'A thread' }])
     assert.deepEqual(crumbs('run', true, 'Check, Dec 3'), [agents, agent, { text: 'Runs', to: '/agents-activity/agents/a1?view=runs' }, { text: 'Check, Dec 3' }])
+    assert.deepEqual(crumbs('task', true, 'Digest'), [agents, agent, { text: 'Tasks', to: '/agents-activity/agents/a1?view=tasks' }, { text: 'Digest' }])
     // until the item is read, its list is the last level
     assert.deepEqual(crumbs('run'), [agents, agent, { text: 'Runs' }])
   })

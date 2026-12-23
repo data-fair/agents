@@ -1,6 +1,8 @@
 <template>
   <v-dialog
     :model-value="modelValue"
+    :aria-label="t('title', { agent: agent?.title ?? '' })"
+    :fullscreen="$vuetify.display.xs"
     max-width="960"
     scrollable
     @update:model-value="emit('update:modelValue', $event)"

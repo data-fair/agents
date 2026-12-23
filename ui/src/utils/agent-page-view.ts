@@ -2,7 +2,7 @@
  * The agent page's views, held in its query so that each is deep-linkable through the host's frame.
  */
 export type AgentPageView = 'chat' | 'conversation' | 'conversations' | 'history' | 'history-conversation' |
-  'tasks' | 'runs' | 'run' | 'profile' | 'memory' | 'configure'
+  'tasks' | 'task' | 'runs' | 'run' | 'profile' | 'memory' | 'configure'
 
 type Query = Record<string, unknown>
 
@@ -14,7 +14,7 @@ export type AgentPageViewer = { isAdmin: boolean, canConfigure: boolean, memory:
 
 // The memory too: what the agent remembers is what it may repeat to anyone it talks with.
 const INSTRUCTOR_VIEWS = ['conversation', 'conversations', 'profile', 'memory']
-const ADMIN_VIEWS = ['history', 'tasks', 'runs', 'run', 'configure']
+const ADMIN_VIEWS = ['history', 'tasks', 'task', 'runs', 'run', 'configure']
 
 /**
  * The view the query asks for, as this person may see it: an admin view asked by someone who is not an
@@ -30,6 +30,8 @@ export const resolveView = (query: Query, viewer: AgentPageViewer): AgentPageVie
   if (view === 'memory' && !viewer.memory) return 'chat'
   if (view === 'history' && typeof query.conversation === 'string') return 'history-conversation'
   if (view === 'run' && typeof query.run !== 'string') return 'runs'
+  // the task form (a new task without `task`): whoever cannot write one reads the list
+  if (view === 'task' && !viewer.canConfigure) return 'tasks'
   if (view === 'profile' && viewer.canConfigure) return 'configure'
   if (view === 'configure' && !viewer.canConfigure) return 'profile'
   return view as AgentPageView

@@ -41,8 +41,8 @@ const menuItem = (page: Page, key: string) => page.getByTestId(`agent-menu-${key
 /** Delete is a configuration act: from the status block at the top of the configuration. */
 const deleteFromConfiguration = async (page: Page) => {
   await page.getByTestId('autonomous-agent-delete').click({ timeout: 20000 })
-  await expect(page.getByRole('dialog')).toContainText('Delete the autonomous agent, its conversations, its tasks and its identity?')
-  await page.getByTestId('autonomous-agent-delete-confirm').click()
+  await expect(page.getByTestId('confirm-menu')).toContainText('Delete the autonomous agent, its conversations, its tasks and its identity?')
+  await page.getByTestId('confirm-menu-yes').click()
 }
 const daily = { type: 'daily', month: '*', dayOfWeek: '*', dayOfMonth: '*', hour: 8, minute: 0, timeZone: 'Europe/Paris' }
 /** A task run, seeded and waited to its end as history.e2e.spec.ts does it. */

@@ -46,7 +46,7 @@ test.describe('Agent memory dialog', () => {
     await rows.nth(1).click()
     await rows.nth(1).getByTestId('memory-version-restore').click()
     await expect(rows).toHaveCount(3)
-    await page.getByTestId('memory-history').getByRole('button', { name: 'Close' }).click()
+    await page.getByTestId('memory-history-back').click()
 
     await expect.poll(() => editorValue(page)).toBe('- first fact')
   })
@@ -80,7 +80,7 @@ test.describe('Agent memory dialog', () => {
     await expect(rows).toHaveCount(2)
     await rows.nth(1).click()
     await rows.nth(1).getByTestId('memory-version-restore').click()
-    await page.getByTestId('memory-history').getByRole('button', { name: 'Close' }).click()
+    await page.getByTestId('memory-history-back').click()
 
     await expect(page.getByTestId('memory-document-notes.md')).toBeVisible()
     await expect(page.getByTestId('memory-deleted-notes.md')).toBeHidden()
