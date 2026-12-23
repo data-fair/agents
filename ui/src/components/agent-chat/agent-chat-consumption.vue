@@ -12,7 +12,7 @@
       v-if="error"
       :text="t('loadError')"
       type="error"
-      variant="tonal"
+      variant="outlined"
       density="compact"
     />
     <v-progress-linear
@@ -54,7 +54,7 @@
         v-if="usage.account.status === 'exhausted'"
         :text="t('accountExhausted', { date: formatDate(usage.account.resetsAt!) })"
         type="warning"
-        variant="tonal"
+        variant="outlined"
         density="compact"
         class="mt-2"
       />

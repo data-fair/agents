@@ -39,8 +39,9 @@
 
     <v-btn
       :loading="probe.loading.value"
+      color="primary"
       size="small"
-      variant="tonal"
+      variant="flat"
       class="mb-2"
       @click="probe.execute()"
     >

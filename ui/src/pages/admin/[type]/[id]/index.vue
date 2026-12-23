@@ -34,7 +34,7 @@
               v-if="modelErrors.length"
               :title="t('modelErrorsTitle')"
               type="warning"
-              variant="tonal"
+              variant="outlined"
               class="mb-4"
             >
               <ul class="ms-4 mt-2">

@@ -55,7 +55,7 @@
         <v-alert
           v-if="invocation.tripwire"
           type="warning"
-          variant="tonal"
+          variant="outlined"
           density="compact"
           class="mb-2"
           data-testid="tool-call-tripwire"

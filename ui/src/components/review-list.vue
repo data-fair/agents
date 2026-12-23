@@ -3,7 +3,7 @@
     <v-alert
       v-if="personalAssistantHidden"
       type="warning"
-      variant="tonal"
+      variant="outlined"
       density="compact"
       class="mb-3"
       data-testid="review-personal-assistant-hidden"
