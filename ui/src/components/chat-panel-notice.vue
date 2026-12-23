@@ -2,8 +2,8 @@
   <v-container data-iframe-height>
     <v-alert
       :text="t('account')"
-      type="info"
-      variant="tonal"
+      color="primary"
+      variant="outlined"
       data-testid="chat-panel-notice"
     />
   </v-container>
