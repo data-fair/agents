@@ -20,7 +20,7 @@
       {{ loadError }}
     </p>
     <p
-      v-else-if="!rows.length"
+      v-else-if="rowsFetch.data.value && !rows.length"
       class="text-body-small text-medium-emphasis"
     >
       {{ t('noConversations') }}
