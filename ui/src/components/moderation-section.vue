@@ -110,7 +110,7 @@
       {{ t('recentBlocks') }}
     </h4>
     <p
-      v-if="!blocks.length"
+      v-if="blocksFetch.data.value && !blocks.length"
       class="text-body-small text-medium-emphasis"
     >
       {{ t('noBlocks') }}

@@ -19,7 +19,13 @@
               data-testid="autonomous-agents-gated"
             />
             <v-alert
-              v-else-if="!agents.length"
+              v-else-if="agentsFetch.error.value"
+              :text="getErrorMsg(agentsFetch.error.value)"
+              color="error"
+              variant="outlined"
+            />
+            <v-alert
+              v-else-if="agentsFetch.data.value && !agents.length"
               :text="t('none')"
               type="info"
               variant="tonal"
@@ -124,6 +130,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { mdiRobotOutline } from '@mdi/js'
 import { useFetch } from '@data-fair/lib-vue/fetch.js'
+import { getErrorMsg } from '@data-fair/lib-vue/ui-notif.js'
 import AutonomousAgentCreateDialog from '~/components/autonomous-agent-create-dialog.vue'
 import AutonomousAgentStateChips from '~/components/autonomous-agent-state-chips.vue'
 import { useCanCreateAgents } from '~/composables/use-can-create-agents'
@@ -144,7 +151,7 @@ const tabs = computed(() => [{ key: 'list', title: t('list'), icon: mdiRobotOutl
 const canConfigure = useCanCreateAgents(() => ({ type: props.accountType, id: props.accountId }))
 
 const apiBase = computed(() => `${$apiPath}/autonomous-agents/${props.accountType}/${props.accountId}`)
-const agentsFetch = useFetch<{ results: any[] }>(apiBase)
+const agentsFetch = useFetch<{ results: any[] }>(apiBase, { notifError: false })
 const agents = computed(() => agentsFetch.data.value?.results ?? [])
 
 // The open follow-ups of each agent, in one request: the admin list does not carry them.
