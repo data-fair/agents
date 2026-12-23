@@ -1,9 +1,23 @@
 <template>
-  <v-dialog
+  <v-menu
     v-model="open"
-    max-width="560"
+    :close-on-content-click="false"
+    location="bottom start"
   >
-    <v-card :title="t('title')">
+    <template #activator="{ props: activatorProps }">
+      <v-btn
+        v-bind="activatorProps"
+        :text="t('title')"
+        color="primary"
+        variant="flat"
+        data-testid="autonomous-agents-add"
+      />
+    </template>
+    <v-card
+      :title="t('title')"
+      max-width="500"
+      data-iframe-height
+    >
       <v-card-text>
         <v-form
           ref="formRef"
@@ -48,7 +62,7 @@
         />
       </v-card-actions>
     </v-card>
-  </v-dialog>
+  </v-menu>
 </template>
 
 <i18n lang="yaml">

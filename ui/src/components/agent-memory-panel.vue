@@ -6,8 +6,8 @@
     <v-alert
       v-if="memory && !memory.enabled"
       :text="t('disabled')"
-      type="info"
-      variant="tonal"
+      color="primary"
+      variant="outlined"
       density="compact"
       class="mb-4"
     />
@@ -27,7 +27,7 @@
             :title="doc.path"
             :subtitle="doc.description"
             :active="selected?.path === doc.path"
-            @click="open(doc.path)"
+            @click="pick(doc.path)"
           />
         </v-list>
         <v-btn
@@ -56,7 +56,130 @@
         cols="12"
         md="8"
       >
-        <template v-if="selected">
+        <!-- A document's history, in the document's place. -->
+        <div
+          v-if="history"
+          data-testid="memory-history"
+        >
+          <div class="d-flex flex-wrap align-center ga-2 mb-2">
+            <div class="text-title-large flex-grow-1">
+              {{ t('historyOf', { path: history.path }) }}
+            </div>
+            <v-btn
+              :prepend-icon="mdiArrowLeft"
+              :text="t('back')"
+              variant="text"
+              data-testid="memory-history-back"
+              @click="history = null"
+            />
+          </div>
+          <v-expansion-panels
+            v-model="history.opened"
+            variant="accordion"
+            elevation="0"
+            class="border rounded"
+            multiple
+          >
+            <v-expansion-panel
+              v-for="entry of historyView"
+              :key="entry.version.id"
+              :value="entry.version.id"
+              data-testid="memory-version"
+            >
+              <v-expansion-panel-title>
+                <div>
+                  <div>{{ opLabel(entry.version) }}</div>
+                  <div class="text-body-small text-medium-emphasis">
+                    {{ formatDate(entry.version.createdAt) }} · {{ authorLabel(entry.version.author) }}
+                  </div>
+                </div>
+              </v-expansion-panel-title>
+              <v-expansion-panel-text>
+                <div
+                  v-if="entry.description"
+                  class="text-body-medium mb-2"
+                >
+                  {{ t('descriptionChanged', entry.description) }}
+                </div>
+                <div
+                  v-if="entry.version.redacted"
+                  class="text-medium-emphasis"
+                >
+                  {{ t('redacted') }}
+                </div>
+                <div
+                  v-else-if="entry.baselineUnknown"
+                  class="text-medium-emphasis"
+                >
+                  {{ t('noBaseline') }}
+                </div>
+                <div
+                  v-else-if="entry.lines.length"
+                  class="memory-diff text-body-small"
+                >
+                  <div
+                    v-for="(line, i) of entry.lines"
+                    :key="i"
+                    :class="`memory-diff-${line.kind}`"
+                    v-text="diffLineText(line)"
+                  />
+                </div>
+                <div
+                  v-else-if="entry.version.op === 'update' || entry.version.op === 'restore'"
+                  class="text-medium-emphasis"
+                >
+                  {{ t('noTextChange') }}
+                </div>
+                <div class="d-flex ga-2 mt-2">
+                  <v-btn
+                    v-if="entry.version.author.conversationId"
+                    :to="`/${accountType}/${accountId}/review/${entry.version.author.conversationId}`"
+                    :text="t('source')"
+                    variant="text"
+                    size="small"
+                  />
+                  <v-spacer />
+                  <v-btn
+                    v-if="entry.version.content !== undefined && !entry.version.redacted"
+                    :text="t('restore')"
+                    variant="text"
+                    size="small"
+                    data-testid="memory-version-restore"
+                    @click="restore(entry.version.id)"
+                  />
+                  <confirm-menu
+                    v-if="entry.version.content !== undefined && !entry.version.redacted"
+                    :action="redactAction"
+                    :target="entry.version.id"
+                    :title="t('redactTitle')"
+                    :text="t('confirmRedact')"
+                    :yes-text="t('redact')"
+                    location="bottom end"
+                  >
+                    <template #activator="{ props: activatorProps }">
+                      <v-btn
+                        v-bind="activatorProps"
+                        :text="t('redact')"
+                        variant="text"
+                        size="small"
+                        color="warning"
+                      />
+                    </template>
+                  </confirm-menu>
+                </div>
+              </v-expansion-panel-text>
+            </v-expansion-panel>
+          </v-expansion-panels>
+          <v-btn
+            v-if="history.versions.length < history.count"
+            :text="t('loadMore')"
+            variant="text"
+            data-testid="memory-load-more"
+            class="mt-2"
+            @click="loadMoreHistory()"
+          />
+        </div>
+        <template v-else-if="selected">
           <v-text-field
             v-if="selected.isNew"
             v-model="selected.path"
@@ -144,122 +267,6 @@
         </div>
       </v-col>
     </v-row>
-
-    <v-dialog
-      :model-value="!!history"
-      max-width="800"
-      scrollable
-      @update:model-value="history = null"
-    >
-      <v-card
-        v-if="history"
-        :title="t('historyOf', { path: history.path })"
-        data-testid="memory-history"
-      >
-        <v-card-text>
-          <v-expansion-panels
-            v-model="history.opened"
-            variant="accordion"
-            multiple
-          >
-            <v-expansion-panel
-              v-for="entry of historyView"
-              :key="entry.version.id"
-              :value="entry.version.id"
-              data-testid="memory-version"
-            >
-              <v-expansion-panel-title>
-                <div>
-                  <div>{{ opLabel(entry.version) }}</div>
-                  <div class="text-body-small text-medium-emphasis">
-                    {{ formatDate(entry.version.createdAt) }} · {{ authorLabel(entry.version.author) }}
-                  </div>
-                </div>
-              </v-expansion-panel-title>
-              <v-expansion-panel-text>
-                <div
-                  v-if="entry.description"
-                  class="text-body-medium mb-2"
-                >
-                  {{ t('descriptionChanged', entry.description) }}
-                </div>
-                <div
-                  v-if="entry.version.redacted"
-                  class="text-medium-emphasis"
-                >
-                  {{ t('redacted') }}
-                </div>
-                <div
-                  v-else-if="entry.baselineUnknown"
-                  class="text-medium-emphasis"
-                >
-                  {{ t('noBaseline') }}
-                </div>
-                <div
-                  v-else-if="entry.lines.length"
-                  class="memory-diff text-body-small"
-                >
-                  <div
-                    v-for="(line, i) of entry.lines"
-                    :key="i"
-                    :class="`memory-diff-${line.kind}`"
-                    v-text="diffLineText(line)"
-                  />
-                </div>
-                <div
-                  v-else-if="entry.version.op === 'update' || entry.version.op === 'restore'"
-                  class="text-medium-emphasis"
-                >
-                  {{ t('noTextChange') }}
-                </div>
-                <div class="d-flex ga-2 mt-2">
-                  <v-btn
-                    v-if="entry.version.author.conversationId"
-                    :to="`/${accountType}/${accountId}/review/${entry.version.author.conversationId}`"
-                    :text="t('source')"
-                    variant="text"
-                    size="small"
-                  />
-                  <v-spacer />
-                  <v-btn
-                    v-if="entry.version.content !== undefined && !entry.version.redacted"
-                    :text="t('restore')"
-                    variant="text"
-                    size="small"
-                    data-testid="memory-version-restore"
-                    @click="restore(entry.version.id)"
-                  />
-                  <v-btn
-                    v-if="entry.version.content !== undefined && !entry.version.redacted"
-                    :text="t('redact')"
-                    variant="text"
-                    size="small"
-                    color="warning"
-                    @click="redact(entry.version.id)"
-                  />
-                </div>
-              </v-expansion-panel-text>
-            </v-expansion-panel>
-          </v-expansion-panels>
-          <v-btn
-            v-if="history.versions.length < history.count"
-            :text="t('loadMore')"
-            variant="text"
-            data-testid="memory-load-more"
-            class="mt-2"
-            @click="loadMoreHistory()"
-          />
-        </v-card-text>
-        <v-card-actions>
-          <v-spacer />
-          <v-btn
-            :text="t('close')"
-            variant="text"
-            @click="history = null"
-          />
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
   </div>
 </template>
 
@@ -275,11 +282,12 @@ en:
   pathHint: 'A name ending in .md, such as topics/datasets.md'
   save: Save
   delete: Delete
-  close: Close
+  back: Back
   pick: Select a document.
   source: Source conversation
   restore: Restore this version
   redact: Redact
+  redactTitle: Redact this version
   loadMore: Load older versions
   opCreate: Created
   opUpdate: Edited
@@ -294,7 +302,7 @@ en:
   byAgentTask: by the agent, in a planned task run
   byConsolidation: by the agent's daily memory review
   byUser: 'by {name}'
-  confirmRedact: "Redact this version? This blanks the text in the memory history (who changed what, and when, is kept). It does NOT remove copies elsewhere - the conversations' recorded tool calls and, for MEMORY.md, the recorded system prompts of runs that saw it. To remove those, delete the conversations."
+  confirmRedact: "This blanks the text in the memory history (who changed what, and when, is kept). It does NOT remove copies elsewhere - the conversations' recorded tool calls and, for MEMORY.md, the recorded system prompts of runs that saw it. To remove those, delete the conversations."
 fr:
   history: Historique
   historyOf: Historique de {path}
@@ -306,11 +314,12 @@ fr:
   pathHint: 'Un nom terminé par .md, par exemple sujets/jeux-de-donnees.md'
   save: Enregistrer
   delete: Supprimer
-  close: Fermer
+  back: Retour
   pick: Sélectionnez un document.
   source: Conversation d'origine
   restore: Restaurer cette version
-  redact: Caviarder
+  redact: Effacer le contenu
+  redactTitle: Effacer le contenu de cette version
   loadMore: Charger les versions plus anciennes
   opCreate: Créé
   opUpdate: Modifié
@@ -318,24 +327,27 @@ fr:
   opRename: 'Renommé depuis {path}'
   opRestore: Restauré depuis une version antérieure
   descriptionChanged: 'Description : « {before} » → « {after} »'
-  redacted: Cette version a été caviardée.
-  noBaseline: La version précédente est caviardée ou pas encore chargée, la modification ne peut pas être affichée.
+  redacted: Le contenu de cette version a été effacé.
+  noBaseline: Le contenu de la version précédente est effacé ou pas encore chargé, la modification ne peut pas être affichée.
   noTextChange: Le texte n'a pas changé.
   byAgentConversation: par l'agent, dans une conversation
   byAgentTask: par l'agent, pendant l'exécution d'une tâche planifiée
   byConsolidation: par la révision quotidienne de sa mémoire par l'agent
   byUser: 'par {name}'
-  confirmRedact: "Caviarder cette version ? Cela efface le texte dans l'historique de la mémoire (qui a modifié quoi, et quand, est conservé). Cela ne supprime PAS les copies ailleurs : les appels d'outils enregistrés dans les conversations et, pour MEMORY.md, les prompts système enregistrés des exécutions qui l'ont vu. Pour les supprimer, supprimez les conversations."
+  confirmRedact: "Cela efface le texte dans l'historique de la mémoire (qui a modifié quoi, et quand, est conservé). Cela ne supprime PAS les copies ailleurs : les appels d'outils enregistrés dans les conversations et, pour MEMORY.md, les prompts système enregistrés des exécutions qui l'ont vu. Pour les supprimer, supprimez les conversations."
 </i18n>
 
 <script lang="ts" setup>
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { mdiArrowLeft } from '@mdi/js'
 import { useLocaleDayjs } from '@data-fair/lib-vue/locale-dayjs.js'
+import { useAsyncAction } from '@data-fair/lib-vue/async-action.js'
 import { useUiNotif } from '@data-fair/lib-vue/ui-notif.js'
 import { $apiPath, $fetch } from '~/context'
 import { historyEntries, type DiffLine, type MemoryVersionRow } from '~/utils/memory-history'
 import VjsfMemoryDocumentForm from '~/components/vjsf/vjsf-memory-document-form.vue'
+import ConfirmMenu from '~/components/confirm-menu.vue'
 import MarkdownContent from '~/components/agent-chat/markdown-content.vue'
 import { renderMarkdown } from '~/utils/markdown'
 
@@ -397,9 +409,11 @@ const fetchHistoryPage = async (path: string, page: number) => {
 }
 
 const openHistory = async (path: string) => {
+  const before = history.value
   try {
     const vers = await fetchHistoryPage(path, 1)
-    if (!vers) return
+    // left meanwhile: a refresh must not bring it back
+    if (!vers || history.value !== before) return
     history.value = { path, versions: vers.results, count: vers.count, page: 1, opened: vers.results.slice(0, 1).map(v => v.id) }
   } catch (error) { report(error) }
 }
@@ -436,7 +450,14 @@ watch(() => props.agent?.id, () => {
 // The "turned off" notice follows the stored setting: saving it in the configuration must not leave it stale.
 watch(() => props.agent?.memory?.enabled, () => { load().catch(report) })
 
-const startNew = () => { selected.value = { isNew: true, path: '', description: '', content: '' } }
+const pick = (path: string) => {
+  history.value = null
+  return open(path)
+}
+const startNew = () => {
+  history.value = null
+  selected.value = { isNew: true, path: '', description: '', content: '' }
+}
 
 // Every action reports its failure: a 409 (someone, or the agent, changed it meanwhile) or a 400 (a
 // limit) must reach the admin rather than leave the panel looking as if it saved. The reload is
@@ -471,10 +492,9 @@ const restore = (id: string) => act(async () => {
   const written = await $fetch<any>(`${base(props.agent?.id)}/versions/${id}/restore`, { method: 'POST', credentials: 'include' })
   selected.value = written
 })
-const redact = (id: string) => act(async () => {
-  if (!window.confirm(t('confirmRedact'))) return
+const redactAction = useAsyncAction((id: string) => act(async () => {
   await $fetch(`${base(props.agent?.id)}/versions/${id}/redact`, { method: 'POST', credentials: 'include' })
-})
+}))
 
 const diffLineText = (line: DiffLine) => line.kind === 'skipped'
   ? '⋯'

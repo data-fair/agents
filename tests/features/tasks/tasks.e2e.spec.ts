@@ -41,7 +41,7 @@ const pausedTask = async (agentId: string) => {
 
 const openTasks = async (page: Page, goToWithAuth: any, agentId: string) => {
   await goToWithAuth(`/agents/organization/test_agents_org1/agents/${agentId}?view=tasks`, 'test_agents_superadmin', asSuperAdmin)
-  await expect(page.getByRole('button', { name: 'New task' })).toBeVisible({ timeout: 20000 })
+  await expect(page.getByTestId('agent-task-new')).toBeVisible({ timeout: 20000 })
 }
 const taskItem = (page: Page, title: string) => page.getByTestId('agent-task').filter({ hasText: title })
 /** Picks an action of a task's menu: edit, notifications, trigger or delete. */
@@ -52,21 +52,21 @@ const taskAction = async (page: Page, title: string, action: 'edit' | 'notificat
   await page.getByTestId(`agent-task-${action}`).dispatchEvent('click')
 }
 
-/** Adds a schedule rule of `type` at hour:minute to the dialog's form. */
+/** Adds a schedule rule of `type` at hour:minute to the task form. */
 const addRule = async (page: Page, type: string, hour: string, minute = '0') => {
-  const dialog = page.getByRole('dialog')
-  await dialog.getByRole('button', { name: 'Add a schedule' }).click()
+  const form = page.getByTestId('agent-task-form')
+  await form.getByRole('button', { name: 'Add a schedule' }).click()
   // the outer combobox wrapper, not the input it overlays (which intercepts clicks); a new rule
   // starts as the first variant
-  await dialog.getByRole('combobox').filter({ hasText: 'Monthly' }).last().click()
+  await form.getByRole('combobox').filter({ hasText: 'Monthly' }).last().click()
   await page.getByRole('option', { name: type, exact: true }).click()
-  await dialog.getByRole('textbox', { name: 'Hour' }).last().fill(hour)
-  await dialog.getByRole('textbox', { name: 'Minute' }).last().fill(minute)
+  await form.getByRole('textbox', { name: 'Hour' }).last().fill(hour)
+  await form.getByRole('textbox', { name: 'Minute' }).last().fill(minute)
 }
 const fillTaskForm = async (page: Page, title: string, type: string) => {
-  const dialog = page.getByRole('dialog')
-  await dialog.getByRole('textbox', { name: 'Title' }).fill(title)
-  await dialog.getByRole('textbox', { name: 'Instruction' }).fill('Summarize the news.')
+  const form = page.getByTestId('agent-task-form')
+  await form.getByRole('textbox', { name: 'Title' }).fill(title)
+  await form.getByRole('textbox', { name: 'Instruction' }).fill('Summarize the news.')
   await addRule(page, type, '8')
 }
 
@@ -79,11 +79,11 @@ test.describe('Agent page, Tasks tab', () => {
   test('a weekly task is created through the form, described and given a next run', async ({ page, goToWithAuth }) => {
     const agentId = await createAgent()
     await openTasks(page, goToWithAuth, agentId)
-    await page.getByRole('button', { name: 'New task' }).click()
+    await page.getByTestId('agent-task-new').click()
     await fillTaskForm(page, 'Weekly digest', 'Weekly')
-    await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click()
+    await page.getByTestId('agent-task-save').click()
 
-    await expect(page.getByRole('dialog')).toBeHidden()
+    await expect(page).toHaveURL(/view=tasks/)
     const item = taskItem(page, 'Weekly digest')
     await expect(item).toContainText('every Monday at 08:00 (Europe/Paris)')
     await expect(item.getByTestId('agent-task-next-run')).toContainText(/\d/)
@@ -91,18 +91,17 @@ test.describe('Agent page, Tasks tab', () => {
     expect(stored.map((t: any) => t.title)).toEqual(['Weekly digest'])
   })
 
-  test('a schedule under the minimum interval shows the refusal in the dialog, which stays open', async ({ page, goToWithAuth }) => {
+  test('a schedule under the minimum interval shows the refusal under the form, which stays open', async ({ page, goToWithAuth }) => {
     const agentId = await createAgent()
     await openTasks(page, goToWithAuth, agentId)
-    await page.getByRole('button', { name: 'New task' }).click()
+    await page.getByTestId('agent-task-new').click()
     await fillTaskForm(page, 'Too often', 'Daily')
     // a second daily rule ten minutes later: two runs within the minimum interval of 60 minutes
-    const dialog = page.getByRole('dialog')
     await addRule(page, 'Daily', '8', '10')
-    await dialog.getByRole('button', { name: 'Save' }).click()
+    await page.getByTestId('agent-task-save').click()
 
-    await expect(dialog.getByTestId('agent-task-form-error')).toContainText('minimum interval')
-    await expect(dialog).toBeVisible()
+    await expect(page.getByTestId('agent-task-form-error')).toContainText('minimum interval')
+    await expect(page.getByTestId('agent-task-form')).toBeVisible()
     expect((await admin.get(tasksUrl(agentId))).data.results).toEqual([])
   })
 
@@ -116,9 +115,9 @@ test.describe('Agent page, Tasks tab', () => {
     await expect(item).toContainText('Saving the task resumes it')
 
     await taskAction(page, 'Failing digest', 'edit')
-    await expect(page.getByRole('dialog').getByRole('textbox', { name: 'Title' })).toHaveValue('Failing digest')
-    await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click()
-    await expect(page.getByRole('dialog')).toBeHidden()
+    await expect(page.getByTestId('agent-task-form').getByRole('textbox', { name: 'Title' })).toHaveValue('Failing digest')
+    await page.getByTestId('agent-task-save').click()
+    await expect(page).toHaveURL(/view=tasks/)
     await expect(item.getByTestId('agent-task-paused')).toBeHidden()
     await expect(item.getByTestId('agent-task-next-run')).toContainText(/\d/)
   })
@@ -181,7 +180,7 @@ test.describe('Agent page, Tasks tab', () => {
     await openTasks(page, goToWithAuth, agentId)
     const item = taskItem(page, 'Morning digest')
     await taskAction(page, 'Morning digest', 'delete')
-    await page.getByRole('dialog').getByRole('button', { name: 'Confirm deletion' }).click()
+    await page.getByTestId('confirm-menu').getByRole('button', { name: 'Confirm deletion' }).click()
     await expect(item).toHaveCount(0)
     expect((await admin.get(tasksUrl(agentId))).data.results).toEqual([])
   })

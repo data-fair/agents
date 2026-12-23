@@ -41,7 +41,7 @@
     </v-list-subheader>
     <v-list-item
       :to="{ query: { view: 'tasks' } }"
-      :active="view === 'tasks'"
+      :active="view === 'tasks' || view === 'task'"
       :prepend-icon="mdiCalendarClock"
       :title="t('tasks')"
       class="agent-page-menu__item"
